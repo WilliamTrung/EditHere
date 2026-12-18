@@ -26,7 +26,7 @@ Commit `ee910cd`. Files: `team/mcp.mjs`, `team/server.mjs`, `team/handoff.mjs`, 
 ---
 
 ## T-02 — English/Vietnamese team web UI
-- **Status:** done
+- **Status:** merged
 - **Assignee:** any
 - **Lane:** parallel
 - **Depends on:** —

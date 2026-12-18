@@ -1,6 +1,6 @@
 # P-002 — MCP endpoint for the team hub + English/Vietnamese web UI
 
-- **Status:** approved
+- **Status:** complete
 - **Owner:** director (Claude)
 - **Created:** 2026-12-18T04:30:00Z
 - **Source:** user asks — "backend service expose a MCP connect so I can set up my agent to watch it"; "use vietnamese and english".
