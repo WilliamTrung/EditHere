@@ -9,7 +9,7 @@
 ## HTTP contracts (team/server.mjs)
 Public (team key via `X-Team-Key` or `?key=`, same rule as today):
 - `GET /api/projects` → `{items:[{id, name, description, screens:[string]}]}` (non-archived only).
-- `POST /api/feedback` and `POST /api/drafts` accept `project` and `screen`. On submit: if at least one non-archived project exists, `project` is **required** and must be a non-archived id → 400 `{error:"Unknown project."}` / `{error:"Project is required."}`. Drafts accept a missing project.
+- `POST /api/feedback` and `POST /api/drafts` accept `project` and `screen`. On submit: `project` is optional (missing = unassigned, admin assigns in inbox; keeps pre-picker clients working); if given it must be a non-archived id, else 400 `{error:"Unknown project."}`. Drafts accept a missing project.
 Admin (Bearer):
 - `GET /api/admin/projects` → items incl. archived + `counts:{new, accepted, sent, done, rejected}`.
 - `POST /api/admin/projects` `{id, name, description?}` → 201 project; 409 if id exists.

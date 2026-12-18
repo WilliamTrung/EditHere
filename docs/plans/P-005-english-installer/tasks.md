@@ -1,12 +1,12 @@
 # P-005 — Tasks
 
 ## T-01 — Translate installer and maintenance scripts to English
-- **Status:** todo
+- **Status:** in-progress
 - **Assignee:** any
 - **Lane:** parallel
 - **Depends on:** —
-- **Attempts:** 0
-- **Updated:** —
+- **Attempts:** 1
+- **Updated:** 2026-12-18T06:26:00Z
 
 ### Description
 Implement plan.md scope with design.md rules. Files: packaging/windows/edithere.nsi, packaging/windows/maintain.ps1, packaging/windows/integrate.ps1, scripts/check-packaging.py and tests/*installer*.py / tests/maintenance_test.py only where they assert old Chinese text.

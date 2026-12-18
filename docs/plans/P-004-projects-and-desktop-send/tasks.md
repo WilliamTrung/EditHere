@@ -1,25 +1,29 @@
 # P-004 — Tasks
 
 ## T-01 — Projects & screens: store, HTTP, MCP, CLI, inbox
-- **Status:** todo
+- **Status:** merged
 - **Assignee:** any
 - **Lane:** parallel
 - **Depends on:** —
-- **Attempts:** 0
-- **Updated:** —
+- **Attempts:** 1
+- **Updated:** 2026-12-18T06:35:00Z
 
 ### Description
 Implement design.md sections Data, HTTP contracts, MCP, CLI / handoff, Inbox. Files: team/store.mjs, team/server.mjs, team/mcp.mjs, team/handoff.mjs, team/cli.mjs, team/inbox.html, team/skill/SKILL.md, team/README.md, team/tests/*. Keep every existing test passing; add tests for: project CRUD + 409, submit requires project when projects exist (400s), unknown/archived project 400, legacy record shows project null and can be assigned, admin filters (project, __none__, screen), public /api/projects screens list, MCP list_projects / get_screen_feedback grouping + image items / wait_for_feedback project filter / set_feedback_status ids[], inbox HTML contains the project filter. Inbox strings in EN and VI (existing I18N table).
 
 ### Acceptance criteria
-- [ ] `node --test team/tests/*.test.mjs` passes (all old + new).
-- [ ] No npm dependencies added.
+- [x] `node --test team/tests/*.test.mjs` passes (all old + new).
+- [x] No npm dependencies added.
 
 ### Solution
 
 ### Feedback
 
 ### Recap
+- **Commit:** d6ad472b8b40aa9f1a417e86976bc785caabbb28
+- **Files:** team/store.mjs, team/server.mjs, team/mcp.mjs, team/cli.mjs, team/handoff.mjs, team/inbox.html, team/skill/SKILL.md, team/README.md, team/tests/mcp.test.mjs, team/tests/projects.test.mjs (new)
+- **Commands:** `node web/build.cjs` → OK; `node --test team/tests/*.test.mjs` → 37 pass; `node --check` on store/server/mcp/cli/handoff/projects.test.mjs → OK
+- **Criteria:** team tests PASS; no new npm deps PASS
 
 ---
 

@@ -26,12 +26,12 @@ Commit `1246623`. Files: `app/teambuild.h`, `app/teamclient.{h,cpp}`, settings/e
 ---
 
 ## T-02 — Vietnamese translation + EN/VI language choices (desktop)
-- **Status:** todo
+- **Status:** in-progress
 - **Assignee:** any
 - **Lane:** parallel
 - **Depends on:** T-01
-- **Attempts:** 0
-- **Updated:** —
+- **Attempts:** 1
+- **Updated:** 2026-12-18T04:54:00Z
 
 ### Description
 Implement design.md "T-02" exactly. Every translation must be real natural Vietnamese (no Chinese characters, no placeholder copies, no "(vi)" markers). Translate from the English .ts where it exists (it is the clearest source), checking the Chinese source for meaning.
