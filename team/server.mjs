@@ -208,7 +208,7 @@ export async function startServer({
         }
         if (pathname === '/api/drafts' && req.method === 'POST') {
           if (!drafts) { json(res, 404, {error: 'Drafts are disabled.'}); return; }
-          checkSubmitKey(req);
+          checkSubmitKey(req, url);
           const body = await readBody(req, maxBody);
           const result = store.saveDraft(body);
           json(res, 200, result);
@@ -217,13 +217,24 @@ export async function startServer({
         const discardMatch = /^\/api\/drafts\/([a-f0-9]{32})\/discard$/.exec(pathname);
         if (discardMatch && req.method === 'POST') {
           if (!drafts) { json(res, 404, {error: 'Drafts are disabled.'}); return; }
-          checkSubmitKey(req);
+          checkSubmitKey(req, url);
           await readBody(req, maxBody);
           json(res, 200, store.discardDraft(discardMatch[1]));
           return;
         }
+        if (pathname === '/api/projects' && req.method === 'GET') {
+          checkSubmitKey(req, url);
+          const items = store.listProjects().map((p) => ({
+            id: p.id,
+            name: p.name,
+            description: p.description,
+            screens: store.distinctScreens(p.id)
+          }));
+          json(res, 200, {items});
+          return;
+        }
         if (pathname === '/api/feedback' && req.method === 'POST') {
-          checkSubmitKey(req);
+          checkSubmitKey(req, url);
           const body = await readBody(req, maxBody);
           const result = store.submitFeedback(body);
           waitBus.emit('submit', result.meta);
@@ -232,9 +243,34 @@ export async function startServer({
         }
         if (pathname.startsWith('/api/admin/')) {
           checkAdmin(req);
+          if (pathname === '/api/admin/projects' && req.method === 'GET') {
+            const items = store.loadProjects().map((p) => ({
+              ...p,
+              counts: store.projectCounts(p.id)
+            }));
+            json(res, 200, {items});
+            return;
+          }
+          if (pathname === '/api/admin/projects' && req.method === 'POST') {
+            const body = await readBody(req, maxBody);
+            const project = store.createProject(body);
+            json(res, 201, project);
+            return;
+          }
+          const projectPatch = /^\/api\/admin\/projects\/([a-z0-9][a-z0-9-]{1,48})$/.exec(pathname);
+          if (projectPatch && req.method === 'POST') {
+            const body = await readBody(req, maxBody);
+            const project = store.updateProject(projectPatch[1], body);
+            json(res, 200, project);
+            return;
+          }
           if (pathname === '/api/admin/feedback' && req.method === 'GET') {
             const status = url.searchParams.get('status') || undefined;
-            json(res, 200, {items: store.listFeedback({status})});
+            const projectParam = url.searchParams.get('project');
+            const project = projectParam === null ? undefined : projectParam;
+            const screenParam = url.searchParams.get('screen');
+            const screen = screenParam === null ? undefined : screenParam;
+            json(res, 200, {items: store.listFeedback({status, project, screen})});
             return;
           }
           if (pathname === '/api/admin/drafts' && req.method === 'GET') {
@@ -256,6 +292,13 @@ export async function startServer({
               'Content-Length': buffer.length
             });
             res.end(buffer);
+            return;
+          }
+          const assignMatch = /^\/api\/admin\/feedback\/(\d{8}-\d{6}-[a-f0-9]{6})\/assign$/.exec(pathname);
+          if (assignMatch && req.method === 'POST') {
+            const body = await readBody(req, maxBody);
+            const meta = store.assignFeedback(assignMatch[1], body);
+            json(res, 200, {meta});
             return;
           }
           const statusMatch = /^\/api\/admin\/feedback\/(\d{8}-\d{6}-[a-f0-9]{6})\/status$/.exec(pathname);

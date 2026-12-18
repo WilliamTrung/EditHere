@@ -75,17 +75,20 @@ test('MCP initialize returns server info and instructions', async () => {
   assert.equal(status, 200);
   assert.equal(json.result.protocolVersion, '2025-06-18');
   assert.equal(json.result.serverInfo.name, 'edithere-team');
-  assert.match(json.result.instructions, /wait_for_feedback/);
+  assert.match(json.result.instructions, /get_screen_feedback/);
+  assert.match(json.result.instructions, /\.edithere-team\.json/);
 });
 
-test('MCP tools/list exposes five tools', async () => {
+test('MCP tools/list exposes seven tools', async () => {
   const {origin} = await boot();
   const {json} = await mcpFetch(origin, {jsonrpc: '2.0', id: 2, method: 'tools/list', params: {}});
   const names = json.result.tools.map((t) => t.name).sort();
   assert.deepEqual(names, [
     'get_feedback',
+    'get_screen_feedback',
     'list_drafts',
     'list_feedback',
+    'list_projects',
     'set_feedback_status',
     'wait_for_feedback'
   ]);

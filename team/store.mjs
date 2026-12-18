@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 
 export const FEEDBACK_ID_RE = /^\d{8}-\d{6}-[a-f0-9]{6}$/;
 export const CLIENT_ID_RE = /^[a-f0-9]{32}$/;
+export const PROJECT_ID_RE = /^[a-z0-9][a-z0-9-]{1,48}$/;
 
 function nowIso() {
   return new Date().toISOString();
@@ -26,6 +27,14 @@ function atomicWrite(file, data) {
   } finally {
     try { fs.unlinkSync(tmp); } catch (error) { if (error.code !== 'ENOENT') throw error; }
   }
+}
+
+export function normalizeScreen(value) {
+  if (value === undefined || value === null) return '';
+  if (typeof value !== 'string') throw Object.assign(new Error('Invalid screen.'), {status: 400});
+  const collapsed = value.trim().replace(/\s+/g, ' ');
+  if (collapsed.length > 120) throw Object.assign(new Error('screen is too long.'), {status: 400});
+  return collapsed;
 }
 
 function trimField(value, max, {required = false, name = 'field'} = {}) {
@@ -92,13 +101,124 @@ function decodePngDataUrl(dataUrl) {
 
 const STATUSES = new Set(['new', 'accepted', 'rejected', 'sent', 'done']);
 
+function normalizeMeta(meta) {
+  if (meta.project === undefined) meta.project = null;
+  if (meta.screen === undefined) meta.screen = '';
+  return meta;
+}
+
 export class TeamStore {
   constructor(dataDir) {
     this.dataDir = path.resolve(dataDir);
     this.feedbackDir = path.join(this.dataDir, 'feedback');
     this.draftsDir = path.join(this.dataDir, 'drafts');
+    this.projectsFile = path.join(this.dataDir, 'projects.json');
     fs.mkdirSync(this.feedbackDir, {recursive: true});
     fs.mkdirSync(this.draftsDir, {recursive: true});
+  }
+
+  loadProjects() {
+    try {
+      const raw = this.readJson(this.projectsFile);
+      if (!Array.isArray(raw)) return [];
+      return raw;
+    } catch (error) {
+      if (error.status === 404) return [];
+      throw error;
+    }
+  }
+
+  saveProjects(projects) {
+    atomicWrite(this.projectsFile, JSON.stringify(projects, null, 2));
+  }
+
+  listProjects({includeArchived = false} = {}) {
+    return this.loadProjects().filter((p) => includeArchived || !p.archived);
+  }
+
+  activeProjectIds() {
+    return new Set(this.listProjects().map((p) => p.id));
+  }
+
+  hasActiveProjects() {
+    return this.listProjects().length > 0;
+  }
+
+  getProject(id) {
+    return this.loadProjects().find((p) => p.id === id);
+  }
+
+  createProject({id, name, description = ''}) {
+    if (!PROJECT_ID_RE.test(id)) throw Object.assign(new Error('Invalid project id.'), {status: 400});
+    const projects = this.loadProjects();
+    if (projects.some((p) => p.id === id)) {
+      throw Object.assign(new Error('Project id already exists.'), {status: 409});
+    }
+    const now = nowIso();
+    const project = {
+      id,
+      name: trimField(name, 80, {required: true, name: 'name'}),
+      description: trimField(description, 500, {name: 'description'}),
+      archived: false,
+      createdAt: now,
+      updatedAt: now
+    };
+    projects.push(project);
+    this.saveProjects(projects);
+    return project;
+  }
+
+  updateProject(id, {name, description, archived}) {
+    if (!PROJECT_ID_RE.test(id)) throw Object.assign(new Error('Project not found.'), {status: 404});
+    const projects = this.loadProjects();
+    const index = projects.findIndex((p) => p.id === id);
+    if (index < 0) throw Object.assign(new Error('Project not found.'), {status: 404});
+    const project = projects[index];
+    const at = nowIso();
+    if (name !== undefined) project.name = trimField(name, 80, {required: true, name: 'name'});
+    if (description !== undefined) project.description = trimField(description, 500, {name: 'description'});
+    if (archived !== undefined) {
+      if (typeof archived !== 'boolean') throw Object.assign(new Error('Invalid archived.'), {status: 400});
+      project.archived = archived;
+    }
+    project.updatedAt = at;
+    projects[index] = project;
+    this.saveProjects(projects);
+    return project;
+  }
+
+  distinctScreens(projectId, {limit = 50} = {}) {
+    const items = this.listFeedback({project: projectId});
+    const seen = new Set();
+    const screens = [];
+    for (const meta of items) {
+      const screen = meta.screen || '';
+      if (seen.has(screen)) continue;
+      seen.add(screen);
+      screens.push(screen);
+      if (screens.length >= limit) break;
+    }
+    return screens;
+  }
+
+  projectCounts(projectId) {
+    const counts = {new: 0, accepted: 0, sent: 0, done: 0, rejected: 0};
+    for (const meta of this.listFeedback({project: projectId})) {
+      if (counts[meta.status] !== undefined) counts[meta.status] += 1;
+    }
+    return counts;
+  }
+
+  // Missing project is accepted as unassigned (project null) so clients older than the
+  // project picker keep working; the admin assigns it in the inbox. Unknown ids are rejected.
+  resolveTeamProject(body) {
+    if (body.project === undefined || body.project === null || body.project === '') return null;
+    if (typeof body.project !== 'string') throw Object.assign(new Error('Invalid project.'), {status: 400});
+    const id = body.project.trim();
+    if (!id) return null;
+    const project = this.getProject(id);
+    if (!project || project.archived) throw Object.assign(new Error('Unknown project.'), {status: 400});
+    return id;
   }
 
   feedbackPath(id) {
@@ -122,20 +242,41 @@ export class TeamStore {
 
   loadMeta(id) {
     const dir = this.feedbackPath(id);
-    const meta = this.readJson(path.join(dir, 'meta.json'));
+    const meta = normalizeMeta(this.readJson(path.join(dir, 'meta.json')));
     if (meta.id !== id) throw Object.assign(new Error('Invalid feedback record.'), {status: 500});
     return meta;
   }
 
-  listFeedback({status} = {}) {
+  assignFeedback(id, body) {
+    const dir = this.feedbackPath(id);
+    const metaPath = path.join(dir, 'meta.json');
+    const meta = normalizeMeta(this.readJson(metaPath));
+    const projectId = this.resolveTeamProject(body);
+    const screen = body.screen !== undefined ? normalizeScreen(body.screen) : meta.screen;
+    const at = nowIso();
+    meta.project = projectId;
+    meta.screen = screen;
+    meta.updatedAt = at;
+    meta.history.push({at, assigned: projectId});
+    atomicWrite(metaPath, JSON.stringify(meta, null, 2));
+    return meta;
+  }
+
+  listFeedback({status, project, screen} = {}) {
     let names;
     try { names = fs.readdirSync(this.feedbackDir); } catch { return []; }
     const items = [];
     for (const name of names) {
       if (!FEEDBACK_ID_RE.test(name)) continue;
       try {
-        const meta = this.readJson(path.join(this.feedbackDir, name, 'meta.json'));
+        const meta = normalizeMeta(this.readJson(path.join(this.feedbackDir, name, 'meta.json')));
         if (status && meta.status !== status) continue;
+        if (project !== undefined) {
+          if (project === '__none__') {
+            if (meta.project !== null) continue;
+          } else if (meta.project !== project) continue;
+        }
+        if (screen !== undefined && meta.screen !== screen) continue;
         items.push(meta);
       } catch { /* skip corrupt */ }
     }
@@ -173,6 +314,8 @@ export class TeamStore {
       annotatedFiles.push(name);
       pngs.push({name, buffer});
     }
+    const teamProject = this.resolveTeamProject(body);
+    const screen = normalizeScreen(body.screen);
     const id = generateId();
     const createdAt = nowIso();
     const summary = {pages: pageCount(body.feedback), annotations: countAnnotations(body.feedback)};
@@ -182,6 +325,8 @@ export class TeamStore {
       author,
       title,
       pageUrl,
+      project: teamProject,
+      screen,
       createdAt,
       updatedAt: createdAt,
       adminNote: '',
@@ -245,8 +390,24 @@ export class TeamStore {
     if (!body.project || typeof body.project !== 'object') {
       throw Object.assign(new Error('project is required.'), {status: 400});
     }
+    let teamProject = null;
+    if (body.teamProject !== undefined && body.teamProject !== null && body.teamProject !== '') {
+      if (typeof body.teamProject !== 'string') throw Object.assign(new Error('Invalid teamProject.'), {status: 400});
+      teamProject = this.resolveTeamProject({project: body.teamProject});
+    }
+    const screen = normalizeScreen(body.screen);
     const updatedAt = nowIso();
-    const record = {clientId: body.clientId, author, title, pageUrl, updatedAt, revision: body.revision, project: body.project};
+    const record = {
+      clientId: body.clientId,
+      author,
+      title,
+      pageUrl,
+      updatedAt,
+      revision: body.revision,
+      project: body.project,
+      teamProject,
+      screen
+    };
     atomicWrite(this.draftPath(body.clientId), JSON.stringify(record));
     return {ok: true, updatedAt};
   }

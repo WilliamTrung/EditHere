@@ -123,6 +123,9 @@ export function buildHandoffNotes(meta, feedback) {
   if (meta.title) lines.push(`# ${meta.title}`);
   lines.push(`Author: ${meta.author || ''}`);
   lines.push(`Created: ${meta.createdAt || ''}`);
+  if (meta.project != null) lines.push(`Project: ${meta.project}`);
+  else if (meta.project === null && 'project' in meta) lines.push(`Project: Unassigned`);
+  if (meta.screen) lines.push(`Screen: ${meta.screen}`);
   if (meta.pageUrl) lines.push(`Page URL: ${meta.pageUrl}`);
   lines.push('');
   for (const section of sections) {

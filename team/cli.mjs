@@ -4,7 +4,8 @@ import {writeHandoff} from './handoff.mjs';
 
 function usage() {
   console.error(`Usage:
-  node team/cli.mjs list [--status <new|accepted|rejected|sent|done>]
+  node team/cli.mjs list [--status <new|accepted|rejected|sent|done>] [--project <id>] [--screen s]
+  node team/cli.mjs projects
   node team/cli.mjs pull <id> --out <dir>
   node team/cli.mjs status <id> <status> [--note text]`);
 }
@@ -26,7 +27,7 @@ function adminToken() {
 
 function positionals() {
   const consumed = new Set();
-  for (const flag of ['--server', '--token', '--status', '--out', '--note']) {
+  for (const flag of ['--server', '--token', '--status', '--project', '--screen', '--out', '--note']) {
     const i = process.argv.indexOf(flag);
     if (i >= 0) {
       consumed.add(i);
@@ -51,9 +52,26 @@ async function api(pathname, {method = 'GET', body} = {}) {
   return data;
 }
 
+async function projectsCommand() {
+  const {items} = await api('/api/admin/projects');
+  if (!items.length) {
+    console.log('(no projects)');
+    return;
+  }
+  for (const p of items) {
+    const flag = p.archived ? ' [archived]' : '';
+    console.log(`${p.id}\t${p.name}${flag}`);
+  }
+}
+
 async function listCommand() {
   const status = flagValue('--status') || 'new';
-  const {items} = await api(`/api/admin/feedback?status=${encodeURIComponent(status)}`);
+  const params = new URLSearchParams({status});
+  const project = flagValue('--project');
+  if (project) params.set('project', project);
+  const screen = flagValue('--screen');
+  if (screen) params.set('screen', screen);
+  const {items} = await api(`/api/admin/feedback?${params}`);
   if (!items.length) {
     console.log('(no items)');
     return;
@@ -107,6 +125,7 @@ async function statusCommand(id, status) {
 const [cmd, a, b] = positionals();
 try {
   if (cmd === 'list') await listCommand();
+  else if (cmd === 'projects') await projectsCommand();
   else if (cmd === 'pull') await pullCommand(a);
   else if (cmd === 'status') await statusCommand(a, b);
   else { usage(); process.exitCode = 1; }

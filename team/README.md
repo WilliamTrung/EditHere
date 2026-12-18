@@ -32,7 +32,9 @@ Connect Claude Code or any MCP client over Streamable HTTP (JSON):
 claude mcp add --transport http edithere-team http://<host>:7340/mcp --header "Authorization: Bearer <TEAM_ADMIN_TOKEN>"
 ```
 
-Tools: `list_feedback`, `get_feedback`, `wait_for_feedback`, `set_feedback_status`, `list_drafts`. Auth uses the same `TEAM_ADMIN_TOKEN` as the CLI and inbox.
+Tools: `list_projects`, `get_screen_feedback`, `list_feedback`, `get_feedback`, `wait_for_feedback`, `set_feedback_status`, `list_drafts`. Auth uses the same `TEAM_ADMIN_TOKEN` as the CLI and inbox.
+
+Projects group submissions on the hub (admin creates them in the inbox). Agents read the repo's `.edithere-team.json` for the default project id.
 
 **Watch recipe:** In Claude Code, run a `/loop` (or similar) with a prompt along these lines: *Call `wait_for_feedback` with the last cursor and `timeoutSeconds` 50; for each new item call `get_feedback`, summarise the annotations for me, and ask before implementing; after I approve, implement and then `set_feedback_status` to `done` with a short note.*
 
@@ -42,7 +44,8 @@ Tools: `list_feedback`, `get_feedback`, `wait_for_feedback`, `set_feedback_statu
 export TEAM_ADMIN_TOKEN=...
 export TEAM_SERVER=http://127.0.0.1:7340   # optional
 
-node team/cli.mjs list [--status new]
+node team/cli.mjs list [--status new] [--project <id>] [--screen s]
+node team/cli.mjs projects
 node team/cli.mjs pull <id> --out ./.edithere-feedback/<id>
 node team/cli.mjs status <id> <accepted|rejected|sent|done> [--note "text"]
 ```
@@ -70,6 +73,10 @@ feedback/<id>/meta.json
 feedback/<id>/feedback.json
 feedback/<id>/annotated-1.png
 drafts/<clientId>.json
+projects.json
+```
+
+Submission `meta.json` includes `project` (hub project id or `null`) and `screen` (optional label). Legacy records without `project` read as unassigned.
 ```
 
 Submission ids look like `YYYYMMDD-HHMMSS-<6 hex>` (UTC).

@@ -7,7 +7,9 @@ description: Pull a teammate's EditHere UI feedback by id from the team hub and 
 
 When the owner assigns UI feedback from the team hub:
 
-**If MCP is connected** to `edithere-team` (`team/README.md`), prefer MCP tools: `wait_for_feedback` → `get_feedback` → implement → `set_feedback_status`. Use `list_feedback` / `list_drafts` when browsing.
+Add `.edithere-team.json` at the repo root with `{"project":"<hub-project-id>"}` so agents know which project records to read.
+
+**If MCP is connected** to `edithere-team` (`team/README.md`), prefer MCP tools: `get_screen_feedback` for one screen's records as a task, or `wait_for_feedback` → `get_feedback` → implement → `set_feedback_status`. Use `list_projects` / `list_feedback` / `list_drafts` when browsing.
 
 **Otherwise (CLI):**
 

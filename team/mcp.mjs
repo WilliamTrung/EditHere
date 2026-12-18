@@ -6,7 +6,7 @@ const STATUSES = new Set(['new', 'accepted', 'rejected', 'sent', 'done']);
 const MAX_ORIGINAL_IMAGE_BYTES = 8 * 1024 * 1024;
 
 const INSTRUCTIONS =
-  'EditHere team hub stores UI screenshot feedback from teammates. Typical flow: call wait_for_feedback with your last cursor to watch for new items; for each id use get_feedback to read notes and images; implement the requested changes in code; then set_feedback_status to done (or rejected) with an optional note. Use list_feedback to browse; list_drafts for work-in-progress teammate sessions.';
+  'EditHere team hub stores UI screenshot feedback from teammates. Read `.edithere-team.json` in the repo root for the project id; use get_screen_feedback to take a screen\'s records as one task. Typical flow: call wait_for_feedback with your last cursor to watch for new items; for each id use get_feedback to read notes and images; implement the requested changes in code; then set_feedback_status to done (or rejected) with an optional note. Use list_feedback to browse; list_projects for hub projects; list_drafts for work-in-progress teammate sessions.';
 
 const TOOLS = [
   {
@@ -16,8 +16,31 @@ const TOOLS = [
       type: 'object',
       properties: {
         status: {type: 'string', enum: ['new', 'accepted', 'rejected', 'sent', 'done']},
+        project: {type: 'string'},
+        screen: {type: 'string'},
         limit: {type: 'integer', minimum: 1, maximum: 100}
       },
+      additionalProperties: false
+    }
+  },
+  {
+    name: 'list_projects',
+    description: 'List team projects with screen suggestions and per-status counts.',
+    inputSchema: {type: 'object', additionalProperties: false}
+  },
+  {
+    name: 'get_screen_feedback',
+    description: 'Load feedback for a project, grouped by screen (markdown summary, JSON payload, annotated preview images).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        project: {type: 'string'},
+        screen: {type: 'string'},
+        status: {type: 'string', enum: ['new', 'accepted', 'rejected', 'sent', 'done']},
+        includeImages: {type: 'boolean'},
+        limit: {type: 'integer', minimum: 1, maximum: 50}
+      },
+      required: ['project'],
       additionalProperties: false
     }
   },
@@ -42,6 +65,7 @@ const TOOLS = [
       properties: {
         since: {type: 'string'},
         status: {type: 'string', enum: ['new', 'accepted', 'rejected', 'sent', 'done']},
+        project: {type: 'string'},
         timeoutSeconds: {type: 'integer', minimum: 1, maximum: 55}
       },
       additionalProperties: false
@@ -54,10 +78,11 @@ const TOOLS = [
       type: 'object',
       properties: {
         id: {type: 'string'},
+        ids: {type: 'array', items: {type: 'string'}, minItems: 1, maxItems: 50},
         status: {type: 'string', enum: ['new', 'accepted', 'rejected', 'sent', 'done']},
         note: {type: 'string', maxLength: 4000}
       },
-      required: ['id', 'status'],
+      required: ['status'],
       additionalProperties: false
     }
   },
@@ -75,9 +100,74 @@ function metaBrief(meta) {
     author: meta.author,
     title: meta.title,
     pageUrl: meta.pageUrl,
+    project: meta.project ?? null,
+    screen: meta.screen ?? '',
     createdAt: meta.createdAt,
     summary: meta.summary
   };
+}
+
+function notesForRecord(feedback) {
+  const lines = [];
+  function walk(value, out) {
+    if (!value || typeof value !== 'object') return;
+    if (Array.isArray(value.annotations)) {
+      for (const entry of value.annotations) {
+        if (entry && typeof entry.text === 'string' && entry.text.trim()) {
+          const num = entry.number != null ? entry.number : '?';
+          out.push(`${num}. ${entry.text.trim()}`);
+        }
+      }
+    }
+    if (Array.isArray(value.objects)) value.objects.forEach((o) => walk(o, out));
+    if (Array.isArray(value.children)) value.children.forEach((c) => walk(c, out));
+  }
+  if (feedback && Array.isArray(feedback.pages)) {
+    for (const page of feedback.pages) {
+      const pageNotes = [];
+      walk(page.feedback, pageNotes);
+      if (pageNotes.length) {
+        lines.push(`#### ${page?.name?.trim() || 'Page'}`);
+        lines.push(...pageNotes);
+      }
+    }
+    if (Array.isArray(feedback.groupNotes)) {
+      for (const note of feedback.groupNotes) {
+        if (note && typeof note.text === 'string' && note.text.trim()) {
+          const num = note.number != null ? note.number : '?';
+          lines.push(`${num}. ${note.text.trim()}`);
+        }
+      }
+    }
+    return lines;
+  }
+  walk(feedback, lines);
+  return lines;
+}
+
+function screenLabel(screen) {
+  return screen && screen.trim() ? screen.trim() : 'No screen';
+}
+
+function buildScreenMarkdown(items, feedbackById) {
+  const byScreen = new Map();
+  for (const meta of items) {
+    const key = meta.screen || '';
+    if (!byScreen.has(key)) byScreen.set(key, []);
+    byScreen.get(key).push(meta);
+  }
+  const lines = [];
+  for (const [screen, metas] of byScreen) {
+    lines.push(`## ${screenLabel(screen)}`);
+    for (const meta of metas) {
+      lines.push(`### ${meta.id} · ${meta.author} · ${meta.createdAt}`);
+      const feedback = feedbackById.get(meta.id);
+      const noteLines = notesForRecord(feedback);
+      lines.push(...noteLines);
+      lines.push('');
+    }
+  }
+  return lines.join('\n').trim();
 }
 
 function mimeFromDataUrl(dataUrl) {
@@ -145,9 +235,89 @@ export function createMcpHandler({store, waitBus}) {
         throw Object.assign(new Error('Invalid limit.'), {code: -32602});
       }
       const limit = args.limit ?? 20;
-      let items = store.listFeedback({status: args.status});
+      let items = store.listFeedback({
+        status: args.status,
+        project: args.project,
+        screen: args.screen
+      });
       items = items.map(metaBrief).slice(0, limit);
       return rpcResult(JSON.stringify(items, null, 2));
+    }
+    if (name === 'list_projects') {
+      if (Object.keys(args).length) throw Object.assign(new Error('Unexpected arguments.'), {code: -32602});
+      const items = store.listProjects().map((p) => ({
+        id: p.id,
+        name: p.name,
+        description: p.description,
+        screens: store.distinctScreens(p.id),
+        counts: store.projectCounts(p.id)
+      }));
+      return rpcResult(JSON.stringify(items, null, 2));
+    }
+    if (name === 'get_screen_feedback') {
+      if (typeof args.project !== 'string' || !args.project.trim()) {
+        throw Object.assign(new Error('project is required.'), {code: -32602});
+      }
+      const project = args.project.trim();
+      if (!store.getProject(project) || store.getProject(project).archived) {
+        throw Object.assign(new Error('Unknown project.'), {status: 400});
+      }
+      const status = args.status ?? 'new';
+      if (!STATUSES.has(status)) throw Object.assign(new Error('Invalid status.'), {code: -32602});
+      let limit = args.limit ?? 20;
+      if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+        throw Object.assign(new Error('Invalid limit.'), {code: -32602});
+      }
+      const includeImages = args.includeImages !== false;
+      const filter = {status, project};
+      if (args.screen !== undefined) filter.screen = args.screen;
+      let items = store.listFeedback(filter).slice(0, limit);
+      const feedbackById = new Map();
+      const jsonItems = [];
+      const strippedById = new Map();
+      const allOriginalImages = [];
+      let totalOriginalBytes = 0;
+      for (const meta of items) {
+        const feedback = store.readJson(path.join(store.feedbackPath(meta.id), 'feedback.json'));
+        feedbackById.set(meta.id, feedback);
+        const {stripped, images} = collectEmbeddedImages(feedback);
+        strippedById.set(meta.id, stripped);
+        for (const img of images) {
+          totalOriginalBytes += Buffer.byteLength(img.data, 'utf8');
+          allOriginalImages.push(img);
+        }
+      }
+      const includeOriginals = totalOriginalBytes <= MAX_ORIGINAL_IMAGE_BYTES;
+      for (const meta of items) {
+        jsonItems.push({
+          id: meta.id,
+          author: meta.author,
+          screen: meta.screen || '',
+          feedback: strippedById.get(meta.id)
+        });
+      }
+      const content = [
+        {type: 'text', text: buildScreenMarkdown(items, feedbackById)},
+        {type: 'text', text: JSON.stringify(jsonItems, null, 2)}
+      ];
+      if (!includeOriginals && allOriginalImages.length) {
+        content.push({type: 'text', text: 'Original page images skipped (total embedded base64 exceeds 8 MiB).'});
+      }
+      if (includeImages) {
+        for (const meta of items) {
+          for (let n = 1; n <= (meta.annotated?.length || 0); n++) {
+            content.push({type: 'text', text: `record ${meta.id} · ${meta.author} · annotated preview`});
+            const buffer = store.readAnnotatedPng(meta.id, n);
+            content.push({type: 'image', data: buffer.toString('base64'), mimeType: 'image/png'});
+          }
+        }
+        if (includeOriginals) {
+          for (const img of allOriginalImages) {
+            content.push({type: 'image', data: img.data, mimeType: img.mimeType});
+          }
+        }
+      }
+      return {content};
     }
     if (name === 'get_feedback') {
       if (typeof args.id !== 'string' || !args.id.trim()) throw Object.assign(new Error('id is required.'), {code: -32602});
@@ -179,12 +349,15 @@ export function createMcpHandler({store, waitBus}) {
       if (!Number.isInteger(timeoutSeconds) || timeoutSeconds < 1 || timeoutSeconds > 55) {
         throw Object.assign(new Error('Invalid timeoutSeconds.'), {code: -32602});
       }
-      const matching = () => store.listFeedback({status}).filter((m) => m.createdAt > since);
+      const projectFilter = typeof args.project === 'string' && args.project.trim() ? args.project.trim() : undefined;
+      const matching = () => store.listFeedback({status, project: projectFilter})
+        .filter((m) => m.createdAt > since);
       let items = matching();
       if (!items.length) {
         await new Promise((resolve) => {
           const timer = setTimeout(resolve, timeoutSeconds * 1000);
-          const onSubmit = () => {
+          const onSubmit = (meta) => {
+            if (projectFilter && meta?.project !== projectFilter) return;
             if (matching().length) {
               clearTimeout(timer);
               waitBus.off('submit', onSubmit);
@@ -202,16 +375,29 @@ export function createMcpHandler({store, waitBus}) {
       return rpcResult(JSON.stringify({items, cursor}, null, 2));
     }
     if (name === 'set_feedback_status') {
-      if (typeof args.id !== 'string' || !args.id.trim()) throw Object.assign(new Error('id is required.'), {code: -32602});
       if (!STATUSES.has(args.status)) throw Object.assign(new Error('Invalid status.'), {code: -32602});
       if (args.note !== undefined && (typeof args.note !== 'string' || args.note.length > 4000)) {
         throw Object.assign(new Error('Invalid note.'), {code: -32602});
       }
-      const meta = store.updateStatus(args.id, {
-        status: args.status,
-        ...(args.note !== undefined ? {adminNote: args.note} : {})
-      });
-      return rpcResult(JSON.stringify(metaBrief(meta), null, 2));
+      let ids;
+      if (Array.isArray(args.ids)) {
+        if (args.ids.length < 1 || args.ids.length > 50) throw Object.assign(new Error('Invalid ids.'), {code: -32602});
+        ids = args.ids;
+      } else if (typeof args.id === 'string' && args.id.trim()) {
+        ids = [args.id.trim()];
+      } else {
+        throw Object.assign(new Error('id or ids is required.'), {code: -32602});
+      }
+      const updated = [];
+      for (const id of ids) {
+        if (typeof id !== 'string' || !id.trim()) throw Object.assign(new Error('Invalid id.'), {code: -32602});
+        const meta = store.updateStatus(id.trim(), {
+          status: args.status,
+          ...(args.note !== undefined ? {adminNote: args.note} : {})
+        });
+        updated.push(metaBrief(meta));
+      }
+      return rpcResult(JSON.stringify(updated.length === 1 ? updated[0] : updated, null, 2));
     }
     if (name === 'list_drafts') {
       if (Object.keys(args).length) throw Object.assign(new Error('Unexpected arguments.'), {code: -32602});

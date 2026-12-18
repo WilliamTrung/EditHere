@@ -42,6 +42,17 @@ textarea { width: 100%; min-height: 4rem; font: inherit; padding: 0.5rem; border
 #lightbox { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.75); padding: 1rem; }
 #lightbox.open { display: flex; }
 #lightbox img { max-width: 95vw; max-height: 95vh; }
+#project-filter { font: inherit; padding: 0.35rem 0.5rem; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--text); max-width: 12rem; }
+.group-header { padding: 0.45rem 0.75rem; font-size: 0.8rem; font-weight: 600; color: var(--muted); background: color-mix(in srgb, var(--line) 35%, transparent); border-bottom: 1px solid var(--line); }
+#projects-dialog { border: 1px solid var(--line); border-radius: 8px; padding: 0; max-width: min(92vw, 36rem); }
+#projects-dialog::backdrop { background: rgba(0,0,0,0.45); }
+#projects-dialog .inner { padding: 1rem; }
+#projects-dialog form { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.75rem 0; }
+#projects-dialog input { font: inherit; padding: 0.35rem; flex: 1 1 8rem; }
+#projects-list { max-height: 14rem; overflow: auto; border: 1px solid var(--line); border-radius: 6px; margin-top: 0.5rem; }
+#projects-list .prow { display: flex; gap: 0.5rem; align-items: center; padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--line); }
+.assign-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.75rem 0; align-items: center; }
+.assign-row select, .assign-row input { font: inherit; padding: 0.35rem; }
 </style>
 </head>
 <body>
@@ -55,6 +66,8 @@ textarea { width: 100%; min-height: 4rem; font: inherit; padding: 0.5rem; border
 </div>
 <header>
   <h1 data-t="title">EditHere team inbox</h1>
+  <select id="project-filter" aria-label="Project filter"><option value="">All projects</option></select>
+  <button type="button" id="projects-btn" data-t="projectsBtn">Projects</button>
   <span id="status-line" class="row-meta"></span>
   <a href="/guide" style="margin-right:8px" data-t="guide">MCP guide</a>
   <button type="button" id="lang-switch" aria-label="Language / Ngôn ngữ" style="margin-right:8px">EN | VI</button>
@@ -68,6 +81,21 @@ textarea { width: 100%; min-height: 4rem; font: inherit; padding: 0.5rem; border
   <main id="detail"><p class="empty" data-t="select">Select a submission.</p></main>
 </div>
 <div id="lightbox"><img alt=""></div>
+<dialog id="projects-dialog">
+  <div class="inner">
+    <h2 data-t="projectsTitle">Projects</h2>
+    <form id="project-create-form">
+      <input name="id" required pattern="[a-z0-9][a-z0-9-]{1,48}" maxlength="50" placeholder="id" data-t-placeholder="projectIdPh">
+      <input name="name" required maxlength="80" placeholder="name" data-t-placeholder="projectNamePh">
+      <input name="description" maxlength="500" placeholder="description" data-t-placeholder="projectDescPh">
+      <button type="submit" class="primary" data-t="createProject">Create</button>
+    </form>
+    <div id="projects-list"></div>
+    <menu style="margin:0.75rem 0 0;padding:0;display:flex;justify-content:flex-end">
+      <button type="button" id="projects-close" data-t="close">Close</button>
+    </menu>
+  </div>
+</dialog>
 <script>
 'use strict';
 const LS_TOKEN = 'edithere-team-admin';
@@ -85,7 +113,11 @@ const I18N = {
     annotated: 'Annotated', adminNote: 'Admin note', accept: 'Accept', reject: 'Reject', markSent: 'Mark sent', markDone: 'Mark done',
     copyCmd: 'Copy agent command', downloadJson: 'Download JSON', copied: 'Agent command copied.',
     applyLine: (id) => 'Apply the UI feedback in ./.edithere-feedback/' + id + '/NOTES.md',
-    tokenShort: 'Token must be at least 16 characters.'
+    tokenShort: 'Token must be at least 16 characters.',
+    projectsBtn: 'Projects', projectsTitle: 'Projects', projectIdPh: 'id', projectNamePh: 'name', projectDescPh: 'description (optional)',
+    createProject: 'Create', close: 'Close', allProjects: 'All projects', unassigned: 'Unassigned', noScreen: 'No screen',
+    projectLabel: 'Project', screenLabel: 'Screen', reassign: 'Reassign', archive: 'Archive', unarchive: 'Unarchive', rename: 'Rename',
+    screenGroup: (screen, n) => (screen || 'No screen') + ' · ' + n
   },
   vi: {
     title: 'Hộp thư phản hồi EditHere', signInH: 'Đăng nhập quản trị', signInP: 'Dán token quản trị của nhóm', continue: 'Tiếp tục',
@@ -99,7 +131,11 @@ const I18N = {
     annotated: 'Ảnh có ghi chú', adminNote: 'Ghi chú của quản trị', accept: 'Nhận', reject: 'Từ chối', markSent: 'Đánh dấu đã giao', markDone: 'Đánh dấu hoàn thành',
     copyCmd: 'Sao chép lệnh cho agent', downloadJson: 'Tải JSON', copied: 'Đã sao chép lệnh cho agent.',
     applyLine: (id) => 'Áp dụng phản hồi giao diện trong ./.edithere-feedback/' + id + '/NOTES.md',
-    tokenShort: 'Token phải có ít nhất 16 ký tự.'
+    tokenShort: 'Token phải có ít nhất 16 ký tự.',
+    projectsBtn: 'Dự án', projectsTitle: 'Dự án', projectIdPh: 'mã', projectNamePh: 'tên', projectDescPh: 'mô tả (tùy chọn)',
+    createProject: 'Tạo', close: 'Đóng', allProjects: 'Tất cả dự án', unassigned: 'Chưa gán', noScreen: 'Không có màn hình',
+    projectLabel: 'Dự án', screenLabel: 'Màn hình', reassign: 'Gán lại', archive: 'Lưu trữ', unarchive: 'Bỏ lưu trữ', rename: 'Đổi tên',
+    screenGroup: (screen, n) => (screen || 'Không có màn hình') + ' · ' + n
   }
 };
 let lang = localStorage.getItem(LS_LANG);
@@ -126,6 +162,8 @@ let activeTab = 'new';
 let selectedId = null;
 let refreshTimer = null;
 let objectUrls = [];
+let projectFilter = '';
+let hubProjects = [];
 
 const $ = (id) => document.getElementById(id);
 
@@ -171,6 +209,24 @@ function renderTabs() {
   $('tabs').querySelectorAll('button').forEach((btn) => btn.addEventListener('click', () => setTab(btn.dataset.tab)));
 }
 
+async function loadHubProjects() {
+  const {items} = await api('/api/admin/projects');
+  hubProjects = items || [];
+  const select = $('project-filter');
+  const prev = projectFilter;
+  select.innerHTML = '<option value="">' + tr('allProjects') + '</option>' +
+    '<option value="__none__">' + tr('unassigned') + '</option>' +
+    hubProjects.filter((p) => !p.archived).map((p) =>
+      '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.name) + '</option>'
+    ).join('');
+  select.value = prev;
+}
+
+function activeProjectFilterParam() {
+  if (!projectFilter) return '';
+  return '&project=' + encodeURIComponent(projectFilter);
+}
+
 async function loadList() {
   const tab = TABS.find((t) => t.id === activeTab) || TABS[0];
   if (!$('list').children.length) $('list').innerHTML = '<p class="empty">' + tr('loading') + '</p>';
@@ -184,36 +240,56 @@ async function loadList() {
         notes: null,
         updatedAt: d.updatedAt,
         draft: true
-      })));
+      })), {groupScreens: false});
       return;
     }
-    const query = tab.status ? '?status=' + encodeURIComponent(tab.status) : '';
-    const {items} = await api('/api/admin/feedback' + query);
+    const params = new URLSearchParams();
+    if (tab.status) params.set('status', tab.status);
+    if (projectFilter) params.set('project', projectFilter);
+    const qs = params.toString();
+    const {items} = await api('/api/admin/feedback' + (qs ? '?' + qs : ''));
     renderList(items.map((item) => ({
       id: item.id,
       title: item.title || tr('noTitle'),
       author: item.author,
       notes: item.summary?.annotations ?? 0,
       updatedAt: item.updatedAt || item.createdAt,
+      screen: item.screen || '',
       draft: false
-    })));
+    })), {groupScreens: true});
   } catch (error) {
     $('list').innerHTML = '<p class="empty">' + error.message + '</p>';
   }
 }
 
-function renderList(items) {
+function renderList(items, {groupScreens = false} = {}) {
   if (!items.length) {
     $('list').innerHTML = '<p class="empty">' + tr('noItems') + '</p>';
     $('detail').innerHTML = '<p class="empty">' + tr('select') + '</p>';
     return;
   }
-  $('list').innerHTML = items.map((item) =>
-    '<button type="button" class="row' + (item.id === selectedId ? ' active' : '') + '" data-id="' + item.id + '"' +
+  let html = '';
+  if (groupScreens) {
+    const groups = new Map();
+    for (const item of items) {
+      const key = item.screen || '';
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(item);
+    }
+    for (const [screen, group] of groups) {
+      html += '<div class="group-header">' + escapeHtml(tr('screenGroup', screen, group.length)) + '</div>';
+      html += group.map((item) => rowHtml(item)).join('');
+    }
+  } else {
+    html = items.map((item) => rowHtml(item)).join('');
+  }
+  $('list').innerHTML = html;
+  function rowHtml(item) {
+    return '<button type="button" class="row' + (item.id === selectedId ? ' active' : '') + '" data-id="' + item.id + '"' +
     (item.draft ? ' data-draft="1"' : '') + '>' +
     '<div class="row-title">' + escapeHtml(item.title) + '</div>' +
-    '<div class="row-meta">' + escapeHtml(item.author) + ' · ' + (item.notes === null ? tr('draftNotes') : tr('notes', item.notes)) + ' · ' + relativeTime(item.updatedAt) + '</div></button>'
-  ).join('');
+    '<div class="row-meta">' + escapeHtml(item.author) + ' · ' + (item.notes === null ? tr('draftNotes') : tr('notes', item.notes)) + ' · ' + relativeTime(item.updatedAt) + '</div></button>';
+  }
   $('list').querySelectorAll('.row').forEach((row) => row.addEventListener('click', () => {
     selectedId = row.dataset.id;
     $('list').querySelectorAll('.row').forEach((r) => r.classList.toggle('active', r.dataset.id === selectedId));
@@ -300,12 +376,21 @@ async function loadFeedbackDetail(id, {quiet = false} = {}) {
       notesHtml += '</ol></section>';
     }
     notesHtml += '</div>';
+    const projectName = meta.project == null ? tr('unassigned') : (hubProjects.find((p) => p.id === meta.project)?.name || meta.project);
+    const projectOptions = hubProjects.filter((p) => !p.archived).map((p) =>
+      '<option value="' + escapeHtml(p.id) + '"' + (p.id === meta.project ? ' selected' : '') + '>' + escapeHtml(p.name) + '</option>'
+    ).join('');
     $('detail').innerHTML =
       '<article class="detail">' +
       '<h2>' + escapeHtml(meta.title || meta.id) + '</h2>' +
       '<p class="meta">' + escapeHtml(meta.author) + ' · ' + statusLabel(meta.status) + ' · ' + relativeTime(meta.createdAt) +
       (meta.pageUrl ? ' · <a href="' + escapeHtml(meta.pageUrl) + '" rel="noopener noreferrer">' + escapeHtml(meta.pageUrl) + '</a>' : '') +
       '</p>' +
+      '<p class="meta">' + tr('projectLabel') + ': ' + escapeHtml(projectName) + ' · ' + tr('screenLabel') + ': ' + escapeHtml(meta.screen || tr('noScreen')) + '</p>' +
+      '<div class="assign-row"><label>' + tr('projectLabel') +
+      ' <select id="assign-project"><option value="">' + tr('unassigned') + '</option>' + projectOptions + '</select></label>' +
+      '<label>' + tr('screenLabel') + ' <input id="assign-screen" maxlength="120" value="' + escapeHtml(meta.screen || '') + '"></label>' +
+      '<button type="button" id="assign-btn">' + tr('reassign') + '</button></div>' +
       '<div class="thumbs">' + thumbs + '</div>' +
       notesHtml +
       '<label>' + tr('adminNote') + '<textarea id="admin-note">' + escapeHtml(meta.adminNote || '') + '</textarea></label>' +
@@ -317,6 +402,7 @@ async function loadFeedbackDetail(id, {quiet = false} = {}) {
       '<button type="button" id="copy-cmd">' + tr('copyCmd') + '</button>' +
       '<button type="button" id="download-json">' + tr('downloadJson') + '</button>' +
       '</div></article>';
+    $('assign-btn').addEventListener('click', () => assignRecord(id));
     $('detail').querySelectorAll('[data-status]').forEach((btn) => btn.addEventListener('click', () => updateStatus(id, btn.dataset.status)));
     $('copy-cmd').addEventListener('click', () => copyAgentCommand(id));
     $('download-json').addEventListener('click', () => downloadJson(id, meta, feedback));
@@ -327,6 +413,53 @@ async function loadFeedbackDetail(id, {quiet = false} = {}) {
   } catch (error) {
     $('detail').innerHTML = '<p class="empty">' + error.message + '</p>';
   }
+}
+
+async function assignRecord(id) {
+  const project = $('assign-project').value;
+  const screen = $('assign-screen').value;
+  if (!project) { $('status-line').textContent = tr('projectLabel') + ' required'; return; }
+  try {
+    await api('/api/admin/feedback/' + encodeURIComponent(id) + '/assign', {
+      method: 'POST',
+      body: JSON.stringify({project, screen})
+    });
+    await loadHubProjects();
+    await loadList();
+    if (selectedId === id) await loadFeedbackDetail(id);
+  } catch (error) {
+    $('status-line').textContent = error.message;
+  }
+}
+
+async function renderProjectsDialog() {
+  const list = $('projects-list');
+  list.innerHTML = hubProjects.map((p) =>
+    '<div class="prow"><span style="flex:1"><strong>' + escapeHtml(p.id) + '</strong> ' + escapeHtml(p.name) +
+    (p.archived ? ' (' + tr('archive') + ')' : '') + '</span>' +
+    '<button type="button" data-rename="' + escapeHtml(p.id) + '">' + tr('rename') + '</button>' +
+    '<button type="button" data-archive="' + escapeHtml(p.id) + '" data-archived="' + (p.archived ? '1' : '0') + '">' +
+    tr(p.archived ? 'unarchive' : 'archive') + '</button></div>'
+  ).join('') || '<p class="empty">' + tr('noItems') + '</p>';
+  list.querySelectorAll('[data-rename]').forEach((btn) => btn.addEventListener('click', async () => {
+    const name = prompt(tr('rename') + ' ' + btn.dataset.rename);
+    if (!name || !name.trim()) return;
+    try {
+      await api('/api/admin/projects/' + encodeURIComponent(btn.dataset.rename), {method: 'POST', body: JSON.stringify({name: name.trim()})});
+      await loadHubProjects();
+      await renderProjectsDialog();
+      $('project-filter').value = projectFilter;
+    } catch (error) { $('status-line').textContent = error.message; }
+  }));
+  list.querySelectorAll('[data-archive]').forEach((btn) => btn.addEventListener('click', async () => {
+    const archived = btn.dataset.archived !== '1';
+    try {
+      await api('/api/admin/projects/' + encodeURIComponent(btn.dataset.archive), {method: 'POST', body: JSON.stringify({archived})});
+      await loadHubProjects();
+      await renderProjectsDialog();
+      $('project-filter').value = projectFilter;
+    } catch (error) { $('status-line').textContent = error.message; }
+  }));
 }
 
 async function updateStatus(id, status) {
@@ -374,7 +507,10 @@ function startRefresh() {
 function signedIn() {
   $('gate').style.display = 'none';
   renderTabs();
-  loadList();
+  loadHubProjects().then(() => {
+    $('project-filter').value = projectFilter;
+    loadList();
+  }).catch((error) => { $('status-line').textContent = error.message; });
   startRefresh();
 }
 
@@ -393,10 +529,44 @@ $('sign-out').addEventListener('click', () => {
   $('token-input').value = '';
 });
 
+$('project-filter').addEventListener('change', () => {
+  projectFilter = $('project-filter').value;
+  selectedId = null;
+  loadList();
+});
+
+$('projects-btn').addEventListener('click', () => {
+  renderProjectsDialog().then(() => $('projects-dialog').showModal()).catch((error) => {
+    $('status-line').textContent = error.message;
+  });
+});
+$('projects-close').addEventListener('click', () => $('projects-dialog').close());
+$('project-create-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  try {
+    await api('/api/admin/projects', {
+      method: 'POST',
+      body: JSON.stringify({
+        id: form.id.value.trim(),
+        name: form.name.value.trim(),
+        description: form.description.value.trim()
+      })
+    });
+    form.reset();
+    await loadHubProjects();
+    await renderProjectsDialog();
+    $('project-filter').value = projectFilter;
+  } catch (error) {
+    $('status-line').textContent = error.message;
+  }
+});
+
 $('lang-switch').addEventListener('click', () => {
   lang = lang === 'vi' ? 'en' : 'vi';
   localStorage.setItem(LS_LANG, lang);
   applyStatic();
+  $('projects-btn').textContent = tr('projectsBtn');
   renderTabs();
   if (token.length >= 16) {
     loadList();
