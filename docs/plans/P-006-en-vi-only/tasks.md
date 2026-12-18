@@ -100,12 +100,12 @@ design.md "Agent-facing + package (T-04)". Do not edit app/ (T-01 owns it). Same
 ---
 
 ## T-05 — Web team page: translate attributes and dynamic text
-- **Status:** todo
+- **Status:** merged
 - **Assignee:** any
 - **Lane:** parallel
 - **Depends on:** —
-- **Attempts:** 0
-- **Updated:** —
+- **Attempts:** 1
+- **Updated:** 2026-12-18T09:10:30Z
 
 ### Description
 Live check found CJK left in the team page (web/EditHere.team.html) in both EN and VI: attributes `title`, `placeholder`, `aria-label` (e.g. "复制 JSON 与图片 (Ctrl / ⌘ + S)", "视频进度", "希望这里怎么改？", "不针对某一页的整体要求，例如统一配色、导航位置、整体节奏……", "反馈 JSON"). Fix in web/src/team-i18n.js only (do not edit upstream web/src/app.js etc.):
@@ -115,14 +115,18 @@ Live check found CJK left in the team page (web/EditHere.team.html) in both EN a
 - Tests in team/tests: (1) every extracted CJK string has a DICT/PATTERN match; (2) no CJK and no placeholder text in en/vi values; (3) vi diacritics ≥ 70%.
 
 ### Acceptance criteria
-- [ ] `node web/build.cjs` OK, `web/EditHere.html` unchanged; `node --test team/tests/*.test.mjs` passes.
-- [ ] Coverage test reports 100% of extracted strings translated.
+- [x] `node web/build.cjs` OK, `web/EditHere.html` unchanged; `node --test team/tests/*.test.mjs` passes.
+- [x] Coverage test reports 100% of extracted strings translated.
 
 ### Solution
 
 ### Feedback
 
 ### Recap
+- **Commit:** `11f7a34a37aff166f334ba5e8b9f045f9dd021b3`
+- **Files:** `web/src/team-i18n.js`, `team/tests/i18n.test.mjs`, `web/EditHere.team.html` (rebuild only)
+- **Commands:** `node --check web/src/team-i18n.js` PASS; `node --check team/tests/i18n.test.mjs` PASS; `node web/build.cjs` PASS (EditHere.html not in diff); `node --test team/tests/*.test.mjs` PASS (38/38)
+- **Criteria:** build + tests PASS; coverage 457/457 extracted strings (100%) PASS
 
 ---
 
