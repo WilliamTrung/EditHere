@@ -576,6 +576,10 @@
       en: 'Sent to team as #{id} — {count} notes',
       vi: 'Đã gửi nhóm #{id} — {count} ghi chú',
     },
+    Project: {en: 'Project', vi: 'Dự án'},
+    Screen: {en: 'Screen', vi: 'Màn hình'},
+    Send: {en: 'Send', vi: 'Gửi'},
+    'Select a project': {en: 'Select a project', vi: 'Chọn dự án'},
   };
 
   function t(key) {
@@ -726,5 +730,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 
-  globalThis.EditHereTeamI18n = {t, lang: () => lang, setLang, DICT, PATTERNS, BRAND_SAME};
+  globalThis.EditHereTeamI18n = {t, lang: () => lang, setLang, DICT, PATTERNS, BRAND_SAME, TRANSLATIONS_BRIDGE};
 })();

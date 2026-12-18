@@ -77,6 +77,17 @@ test('dictionary entries have en and vi', () => {
   }
 });
 
+test('bridge translation keys have en and vi', () => {
+  const {TRANSLATIONS_BRIDGE, BRAND_SAME} = loadI18n();
+  for (const [key, pair] of Object.entries(TRANSLATIONS_BRIDGE)) {
+    assert.ok(pair.en && String(pair.en).trim(), 'empty en for bridge ' + JSON.stringify(key));
+    assert.ok(pair.vi && String(pair.vi).trim(), 'empty vi for bridge ' + JSON.stringify(key));
+    if (pair.en === pair.vi && !BRAND_SAME.has(pair.en) && key !== 'name') {
+      assert.fail('vi equals en for bridge ' + JSON.stringify(key));
+    }
+  }
+});
+
 test('team HTML includes i18n before bridge; main HTML does not', () => {
   assert.ok(fs.existsSync(TEAM_HTML), 'run node web/build.cjs first');
   const team = fs.readFileSync(TEAM_HTML, 'utf8');
@@ -99,6 +110,11 @@ test('translations contain no Chinese and no placeholders', () => {
     if (cjk.test(value) || /\(vi\)|\(en\)|TODO|TBD/i.test(value)) bad.push(where + ' => ' + JSON.stringify(value));
   };
   for (const [zh, pair] of Object.entries(DICT)) { check('en ' + zh, pair.en); check('vi ' + zh, pair.vi); }
+  const {TRANSLATIONS_BRIDGE} = loadI18n();
+  for (const [key, pair] of Object.entries(TRANSLATIONS_BRIDGE)) {
+    check('bridge en ' + key, pair.en);
+    check('bridge vi ' + key, pair.vi);
+  }
   PATTERNS.forEach((p, i) => { check('pattern#' + i + ' en', p.en); check('pattern#' + i + ' vi', p.vi); });
   if (bad.length) console.log(bad.slice(0, 40).join('\n'));
   assert.equal(bad.length, 0, bad.length + ' untranslated values');

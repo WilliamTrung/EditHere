@@ -18,6 +18,9 @@ test('team HTML embeds bridge; server serves relaxed CSP', async () => {
   assert.ok(fs.existsSync(TEAM_HTML), 'run node web/build.cjs first');
   const built = fs.readFileSync(TEAM_HTML, 'utf8');
   assert.match(built, /data-edithere-team-bridge/);
+  assert.match(built, /edithere-team-project/);
+  assert.match(built, /apiFetch\('\/projects'\)/);
+  assert.match(built, /team-screen-list/);
   assert.match(built, /connect-src 'none'/);
   const handle = await startServer({port: 0, adminToken: ADMIN, htmlFile: TEAM_HTML});
   server = handle.server;

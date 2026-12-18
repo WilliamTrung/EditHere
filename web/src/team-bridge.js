@@ -9,6 +9,7 @@
 
   const LS_AUTHOR = 'edithere-team-author';
   const LS_KEY = 'edithere-team-key';
+  const LS_PROJECT = 'edithere-team-project';
   const API = '/api';
   let hub = false;
   let sending = false;
@@ -16,17 +17,45 @@
   let draftTimer = null;
   let lastDraftRevision = -1;
   let submitKey = localStorage.getItem(LS_KEY) || '';
+  let projectItems = [];
+  let hubProjectId = localStorage.getItem(LS_PROJECT) || '';
+  let hubScreen = '';
 
   const keyParam = new URL(location.href).searchParams.get('key');
   if (keyParam) {
     submitKey = keyParam;
     localStorage.setItem(LS_KEY, submitKey);
   }
+  const urlProject = new URL(location.href).searchParams.get('project');
+  if (urlProject) {
+    hubProjectId = urlProject.trim();
+    localStorage.setItem(LS_PROJECT, hubProjectId);
+  }
 
   function randomHex(bytes) {
     const array = new Uint8Array(bytes);
     crypto.getRandomValues(array);
     return Array.from(array, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function screenStorageKey(projectId) {
+    return 'edithere-team-screen-' + (projectId || '_none');
+  }
+
+  function rememberedScreen(projectId) {
+    try {
+      return (localStorage.getItem(screenStorageKey(projectId)) || '').trim();
+    } catch {
+      return '';
+    }
+  }
+
+  function normalizeScreen(raw) {
+    return String(raw || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+  }
+
+  function projectById(id) {
+    return projectItems.find((p) => p.id === id) || null;
   }
 
   async function apiFetch(path, {method = 'GET', body} = {}) {
@@ -60,20 +89,65 @@
     }
   }
 
+  async function loadProjects() {
+    try {
+      const data = await apiFetch('/projects');
+      projectItems = Array.isArray(data.items) ? data.items : [];
+    } catch {
+      projectItems = [];
+    }
+    if (hubProjectId && !projectById(hubProjectId)) hubProjectId = '';
+    return projectItems;
+  }
+
   function authorName() {
     const name = (localStorage.getItem(LS_AUTHOR) || '').trim();
     return name || null;
+  }
+
+  function hubProjectFields() {
+    const project = hubProjectId || null;
+    return {
+      project,
+      screen: project ? normalizeScreen(hubScreen) : ''
+    };
   }
 
   function identityFields() {
     return {
       author: authorName(),
       title: document.body.dataset.teamTitle || '',
-      pageUrl: document.body.dataset.teamPageUrl || location.href
+      pageUrl: document.body.dataset.teamPageUrl || location.href,
+      ...hubProjectFields()
     };
   }
 
-  function ensureIdentityDialog() {
+  function fillScreenDatalist(datalist, projectId) {
+    if (!datalist) return;
+    datalist.innerHTML = '';
+    const item = projectById(projectId);
+    if (!item || !Array.isArray(item.screens)) return;
+    for (const screen of item.screens) {
+      const option = document.createElement('option');
+      option.value = screen;
+      datalist.append(option);
+    }
+  }
+
+  function persistSendFields({author, projectId, screen, title}) {
+    localStorage.setItem(LS_AUTHOR, author);
+    hubProjectId = projectId || '';
+    hubScreen = normalizeScreen(screen);
+    if (hubProjectId) {
+      localStorage.setItem(LS_PROJECT, hubProjectId);
+      try { localStorage.setItem(screenStorageKey(hubProjectId), hubScreen); } catch { /* noop */ }
+    }
+    document.body.dataset.teamTitle = title;
+    document.body.dataset.teamPageUrl = document.body.dataset.teamPageUrl || location.href;
+  }
+
+  async function ensureSendDialog() {
+    await loadProjects();
     return new Promise((resolve) => {
       let dialog = $('team-identity-dialog');
       if (!dialog) {
@@ -82,29 +156,74 @@
         dialog.innerHTML = '<form method="dialog" class="card" style="min-width:min(92vw,28rem)">' +
           '<h2>' + t('Send to team') + '</h2>' +
           '<label>' + t('Name') + ' <input name="author" required maxlength="80" autocomplete="name"></label>' +
+          '<label id="team-project-label">' + t('Project') + ' <select name="project"></select></label>' +
+          '<label>' + t('Screen') + ' <input name="screen" maxlength="120" list="team-screen-list" autocomplete="off">' +
+          '<datalist id="team-screen-list"></datalist></label>' +
           '<label>' + t('Title') + ' <input name="title" maxlength="200"></label>' +
-          '<label>' + t('Page URL') + ' <input name="pageUrl" maxlength="2000"></label>' +
           '<menu><button value="cancel" type="submit">' + t('Cancel') + '</button>' +
-          '<button value="ok" class="primary" type="submit">' + t('Save') + '</button></menu></form>';
+          '<button value="ok" class="primary" type="submit">' + t('Send') + '</button></menu></form>';
         document.body.append(dialog);
-        dialog.querySelector('form').addEventListener('submit', (event) => {
+        const form = dialog.querySelector('form');
+        const projectSelect = form.project;
+        projectSelect.addEventListener('change', () => {
+          const datalist = $('team-screen-list');
+          fillScreenDatalist(datalist, projectSelect.value);
+          form.screen.value = rememberedScreen(projectSelect.value);
+        });
+        form.addEventListener('submit', (event) => {
           if (event.submitter?.value === 'cancel') return;
           event.preventDefault();
-          const form = event.currentTarget;
           const author = form.author.value.trim();
           if (!author) return;
-          localStorage.setItem(LS_AUTHOR, author);
-          document.body.dataset.teamTitle = form.title.value.trim();
-          document.body.dataset.teamPageUrl = form.pageUrl.value.trim() || location.href;
+          const requireProject = projectItems.length > 0;
+          const projectId = requireProject ? form.project.value : '';
+          if (requireProject && !projectId) {
+            form.project.focus();
+            return;
+          }
+          persistSendFields({
+            author,
+            projectId,
+            screen: form.screen.value,
+            title: form.title.value.trim()
+          });
           dialog.close('ok');
         });
       }
       const form = dialog.querySelector('form');
+      const projectLabel = $('team-project-label');
+      const projectSelect = form.project;
+      const requireProject = projectItems.length > 0;
+      if (requireProject) {
+        projectLabel.hidden = false;
+        projectSelect.required = true;
+        projectSelect.innerHTML = '';
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = t('Select a project');
+        projectSelect.append(placeholder);
+        for (const item of projectItems) {
+          const option = document.createElement('option');
+          option.value = item.id;
+          option.textContent = item.name;
+          projectSelect.append(option);
+        }
+        let pick = hubProjectId;
+        if (!projectById(pick)) pick = projectItems[0]?.id || '';
+        projectSelect.value = pick;
+      } else {
+        projectLabel.hidden = true;
+        projectSelect.required = false;
+        projectSelect.innerHTML = '';
+      }
+      const activeProject = requireProject ? projectSelect.value : '';
+      fillScreenDatalist($('team-screen-list'), activeProject);
       form.author.value = authorName() || '';
+      form.screen.value = hubScreen || rememberedScreen(activeProject);
       form.title.value = document.body.dataset.teamTitle || document.title || '';
-      form.pageUrl.value = document.body.dataset.teamPageUrl || location.href;
       dialog.addEventListener('close', () => resolve(dialog.returnValue === 'ok'), {once: true});
       dialog.showModal();
+      form.author.focus();
     });
   }
 
@@ -113,6 +232,7 @@
     if (!author) return;
     const revision = app.projectRevision();
     if (revision === lastDraftRevision) return;
+    const {project: teamProject, screen} = hubProjectFields();
     try {
       const result = await apiFetch('/drafts', {
         method: 'POST',
@@ -122,7 +242,9 @@
           title: document.body.dataset.teamTitle || '',
           pageUrl: document.body.dataset.teamPageUrl || location.href,
           revision,
-          project: app.project()
+          project: app.project(),
+          teamProject,
+          screen
         }
       });
       lastDraftRevision = revision;
@@ -148,7 +270,7 @@
       chip.className = 'button subtle';
       chip.style.marginLeft = '0.35rem';
       button.after(chip);
-      chip.addEventListener('click', () => { ensureIdentityDialog(); });
+      chip.addEventListener('click', () => { ensureSendDialog(); });
     }
     const name = authorName();
     chip.textContent = name ? '👤 ' + name : '👤 ' + t('name');
@@ -161,11 +283,6 @@
       app.notify(t('Close the note you are editing before sending.'));
       return;
     }
-    if (!authorName()) {
-      const ok = await ensureIdentityDialog();
-      if (!ok || !authorName()) return;
-      updateAuthorChip(button);
-    }
     let payload;
     try {
       payload = app.feedbackForDsh();
@@ -175,6 +292,13 @@
         return;
       }
       app.notify(error.message);
+      return;
+    }
+    const ok = await ensureSendDialog();
+    if (!ok || !authorName()) return;
+    updateAuthorChip(button);
+    if (projectItems.length > 0 && !hubProjectId) {
+      app.notify(t('Select a project'));
       return;
     }
     sending = true;
@@ -203,7 +327,9 @@
 
   function mount(button) {
     document.body.dataset.teamHub = 'true';
+    hubScreen = rememberedScreen(hubProjectId);
     updateAuthorChip(button);
+    loadProjects().catch(() => {});
     app.onProjectChange(scheduleDraft);
     if (authorName()) scheduleDraft();
   }
