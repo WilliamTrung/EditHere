@@ -8,6 +8,8 @@ $qt    = (Resolve-Path "E:/tools/edit-here/EditHere/.tools/qt/6.8.3/mingw_64").P
 $env:PATH = "$mingw;$env:PATH"
 # frontend/dist and build/WebView2Loader.dll are prerequisites: copy them from the main checkout
 # E:/tools/edit-here/EditHere/frontend/dist and E:/tools/edit-here/EditHere/build/WebView2*.{dll,txt}
+# FIRST configure once so FetchContent (QtKeychain) can verify TLS (WinLibs CMake has no CA store):
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=$qt -DCMAKE_CXX_COMPILER="$mingw\g++.exe" -DCMAKE_TLS_CAINFO="C:/Program Files/Git/mingw64/etc/ssl/certs/ca-bundle.crt"
 scripts\build-windows.ps1 -QtRoot $qt -Compiler "$mingw\g++.exe" -Ninja ninja.exe -SkipTests
 ctest --test-dir build --interactive-debug-mode 0 --output-on-failure --timeout 180 -R '^(core|ui|settings|updates|startup-flow|team)$'
 ```

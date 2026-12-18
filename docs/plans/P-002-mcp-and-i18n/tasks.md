@@ -26,12 +26,12 @@ Commit `ee910cd`. Files: `team/mcp.mjs`, `team/server.mjs`, `team/handoff.mjs`, 
 ---
 
 ## T-02 — English/Vietnamese team web UI
-- **Status:** todo
+- **Status:** in-progress
 - **Assignee:** any
 - **Lane:** parallel
 - **Depends on:** —
-- **Attempts:** 1
-- **Updated:** 2025-12-18T04:30:00Z
+- **Attempts:** 2
+- **Updated:** 2026-12-18T04:27:00Z
 
 ### Description
 Implement design.md "T-02 English/Vietnamese team web UI" exactly. Do not edit upstream sources other than `web/build.cjs` and `web/src/team-bridge.js`. Rebuild and commit `web/EditHere.team.html`. In Recap list any Chinese strings left untranslated.
