@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EditHere team inbox</title>
+<style>
+:root { color-scheme: light dark; --bg: #f4f6f8; --panel: #fff; --text: #1a1a1a; --muted: #5c6570; --line: #d8dee6; --accent: #2563eb; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0f1419; --panel: #1a222c; --text: #e8edf2; --muted: #9aa7b4; --line: #2d3845; --accent: #60a5fa; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 system-ui, sans-serif; background: var(--bg); color: var(--text); }
+header { display: flex; gap: 0.75rem; align-items: center; padding: 0.75rem 1rem; border-bottom: 1px solid var(--line); background: var(--panel); }
+header h1 { font-size: 1rem; margin: 0; flex: 1; }
+button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 6px; padding: 0.35rem 0.65rem; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button:disabled { opacity: 0.5; cursor: default; }
+.layout { display: grid; grid-template-columns: minmax(220px, 320px) 1fr; min-height: calc(100vh - 52px); }
+nav { border-right: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.5rem; border-bottom: 1px solid var(--line); }
+.tabs button.active { border-color: var(--accent); color: var(--accent); }
+.list { overflow: auto; flex: 1; }
+.row { width: 100%; text-align: left; padding: 0.65rem 0.75rem; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
+.row.active { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.row-title { font-weight: 600; }
+.row-meta { color: var(--muted); font-size: 0.85rem; margin-top: 0.15rem; }
+main { padding: 1rem; overflow: auto; }
+.empty { color: var(--muted); padding: 2rem 1rem; }
+.detail h2 { margin: 0 0 0.5rem; }
+.meta { color: var(--muted); margin-bottom: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
+textarea { width: 100%; min-height: 4rem; font: inherit; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--text); }
+.notes section { margin: 1rem 0; }
+.notes h3 { margin: 0 0 0.35rem; font-size: 0.95rem; }
+.notes ol { margin: 0; padding-left: 1.25rem; }
+.thumbs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
+.thumbs img { max-width: 200px; max-height: 140px; border: 1px solid var(--line); border-radius: 4px; cursor: zoom-in; background: var(--panel); }
+#gate { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--bg) 70%, #000); }
+#gate .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 1rem; width: min(92vw, 24rem); }
+#gate input { width: 100%; font: inherit; padding: 0.45rem; margin: 0.5rem 0 0.75rem; }
+#lightbox { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.75); padding: 1rem; }
+#lightbox.open { display: flex; }
+#lightbox img { max-width: 95vw; max-height: 95vh; }
+</style>
+</head>
+<body>
+<div id="gate">
+  <div class="card">
+    <h2>Admin sign-in</h2>
+    <p>Paste the team <code>TEAM_ADMIN_TOKEN</code>.</p>
+    <input id="token-input" type="password" autocomplete="off" placeholder="Bearer token">
+    <button type="button" class="primary" id="token-save">Continue</button>
+  </div>
+</div>
+<header>
+  <h1>EditHere team inbox</h1>
+  <span id="status-line" class="row-meta"></span>
+  <button type="button" id="sign-out">Sign out</button>
+</header>
+<div class="layout">
+  <nav>
+    <div class="tabs" id="tabs"></div>
+    <div class="list" id="list"></div>
+  </nav>
+  <main id="detail"><p class="empty">Select a submission.</p></main>
+</div>
+<div id="lightbox"><img alt=""></div>
+<script>
+'use strict';
+const LS_TOKEN = 'edithere-team-admin';
+const TABS = [
+  {id: 'new', label: 'New', status: 'new'},
+  {id: 'accepted', label: 'Accepted', status: 'accepted'},
+  {id: 'sent', label: 'Sent', status: 'sent'},
+  {id: 'done', label: 'Done', status: 'done'},
+  {id: 'rejected', label: 'Rejected', status: 'rejected'},
+  {id: 'all', label: 'All', status: ''},
+  {id: 'drafts', label: 'Drafts', drafts: true}
+];
+let token = localStorage.getItem(LS_TOKEN) || '';
+let activeTab = 'new';
+let selectedId = null;
+let refreshTimer = null;
+let objectUrls = [];
+
+const $ = (id) => document.getElementById(id);
+
+function authHeaders(json) {
+  const headers = {Authorization: 'Bearer ' + token};
+  if (json) headers['Content-Type'] = 'application/json';
+  return headers;
+}
+
+async function api(path, options = {}) {
+  const response = await fetch(path, {...options, headers: {...authHeaders(options.body !== undefined), ...options.headers}});
+  let data;
+  try { data = await response.json(); } catch { data = {}; }
+  if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+  return data;
+}
+
+function relativeTime(iso) {
+  if (!iso) return '';
+  const delta = Date.now() - Date.parse(iso);
+  if (delta < 60000) return 'just now';
+  if (delta < 3600000) return Math.floor(delta / 60000) + 'm ago';
+  if (delta < 86400000) return Math.floor(delta / 3600000) + 'h ago';
+  return Math.floor(delta / 86400000) + 'd ago';
+}
+
+function releaseUrls() {
+  for (const url of objectUrls) URL.revokeObjectURL(url);
+  objectUrls = [];
+}
+
+function setTab(id) {
+  activeTab = id;
+  selectedId = null;
+  renderTabs();
+  loadList();
+}
+
+function renderTabs() {
+  $('tabs').innerHTML = TABS.map((tab) =>
+    '<button type="button" data-tab="' + tab.id + '"' + (tab.id === activeTab ? ' class="active"' : '') + '>' + tab.label + '</button>'
+  ).join('');
+  $('tabs').querySelectorAll('button').forEach((btn) => btn.addEventListener('click', () => setTab(btn.dataset.tab)));
+}
+
+async function loadList() {
+  const tab = TABS.find((t) => t.id === activeTab) || TABS[0];
+  $('list').innerHTML = '<p class="empty">Loading…</p>';
+  try {
+    if (tab.drafts) {
+      const {items} = await api('/api/admin/drafts');
+      renderList(items.map((d) => ({
+        id: d.clientId,
+        title: d.title || '(untitled draft)',
+        author: d.author,
+        notes: '…',
+        updatedAt: d.updatedAt,
+        draft: true
+      })));
+      return;
+    }
+    const query = tab.status ? '?status=' + encodeURIComponent(tab.status) : '';
+    const {items} = await api('/api/admin/feedback' + query);
+    renderList(items.map((item) => ({
+      id: item.id,
+      title: item.title || '(no title)',
+      author: item.author,
+      notes: item.summary?.annotations ?? 0,
+      updatedAt: item.updatedAt || item.createdAt,
+      draft: false
+    })));
+  } catch (error) {
+    $('list').innerHTML = '<p class="empty">' + error.message + '</p>';
+  }
+}
+
+function renderList(items) {
+  if (!items.length) {
+    $('list').innerHTML = '<p class="empty">No items.</p>';
+    $('detail').innerHTML = '<p class="empty">Select a submission.</p>';
+    return;
+  }
+  $('list').innerHTML = items.map((item) =>
+    '<button type="button" class="row' + (item.id === selectedId ? ' active' : '') + '" data-id="' + item.id + '"' +
+    (item.draft ? ' data-draft="1"' : '') + '>' +
+    '<div class="row-title">' + escapeHtml(item.title) + '</div>' +
+    '<div class="row-meta">' + escapeHtml(item.author) + ' · ' + item.notes + ' notes · ' + relativeTime(item.updatedAt) + '</div></button>'
+  ).join('');
+  $('list').querySelectorAll('.row').forEach((row) => row.addEventListener('click', () => {
+    selectedId = row.dataset.id;
+    $('list').querySelectorAll('.row').forEach((r) => r.classList.toggle('active', r.dataset.id === selectedId));
+    if (row.dataset.draft) loadDraftDetail(selectedId);
+    else loadFeedbackDetail(selectedId);
+  }));
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function collectPageNotes(feedback) {
+  const sections = [];
+  if (feedback && Array.isArray(feedback.pages)) {
+    for (const page of feedback.pages) {
+      const notes = [];
+      walkObjects(page.feedback, notes);
+      sections.push({name: page.name || 'Page', notes});
+    }
+    const group = Array.isArray(feedback.groupNotes) ? feedback.groupNotes : [];
+    return {sections, group};
+  }
+  const notes = [];
+  walkObjects(feedback, notes);
+  return {sections: [{name: 'Page', notes}], group: []};
+}
+
+function walkObjects(value, out) {
+  if (!value || typeof value !== 'object') return;
+  if (Array.isArray(value.annotations)) {
+    for (const note of value.annotations) {
+      if (note && note.text) out.push(note);
+    }
+  }
+  if (Array.isArray(value.objects)) value.objects.forEach((o) => walkObjects(o, out));
+  if (Array.isArray(value.children)) value.children.forEach((c) => walkObjects(c, out));
+}
+
+async function loadDraftDetail(clientId) {
+  releaseUrls();
+  $('detail').innerHTML = '<p class="empty">Loading draft…</p>';
+  try {
+    const draft = await api('/api/admin/drafts/' + encodeURIComponent(clientId));
+    $('detail').innerHTML =
+      '<article class="detail"><h2>' + escapeHtml(draft.title || 'Draft') + '</h2>' +
+      '<p class="meta">In progress · ' + escapeHtml(draft.author) + ' · updated ' + relativeTime(draft.updatedAt) + '</p>' +
+      '<p>Revision ' + draft.revision + '</p></article>';
+  } catch (error) {
+    $('detail').innerHTML = '<p class="empty">' + error.message + '</p>';
+  }
+}
+
+async function loadFeedbackDetail(id) {
+  releaseUrls();
+  $('detail').innerHTML = '<p class="empty">Loading…</p>';
+  try {
+    const {meta, feedback} = await api('/api/admin/feedback/' + encodeURIComponent(id));
+    const notes = collectPageNotes(feedback);
+    let thumbs = '';
+    for (let n = 1; n <= (meta.annotated?.length || 0); n++) {
+      const response = await fetch('/api/admin/feedback/' + encodeURIComponent(id) + '/annotated/' + n, {headers: authHeaders()});
+      if (!response.ok) continue;
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      objectUrls.push(url);
+      thumbs += '<img src="' + url + '" alt="Annotated ' + n + '" data-full="' + url + '">';
+    }
+    let notesHtml = '<div class="notes">';
+    for (const section of notes.sections) {
+      if (!section.notes.length) continue;
+      notesHtml += '<section><h3>' + escapeHtml(section.name) + '</h3><ol>';
+      for (const note of section.notes) {
+        notesHtml += '<li><strong>' + (note.number ?? '') + '</strong> ' + escapeHtml(note.text) + '</li>';
+      }
+      notesHtml += '</ol></section>';
+    }
+    if (notes.group.length) {
+      notesHtml += '<section><h3>Group notes</h3><ol>';
+      for (const note of notes.group) {
+        notesHtml += '<li><strong>' + (note.number ?? '') + '</strong> ' + escapeHtml(note.text) + '</li>';
+      }
+      notesHtml += '</ol></section>';
+    }
+    notesHtml += '</div>';
+    $('detail').innerHTML =
+      '<article class="detail">' +
+      '<h2>' + escapeHtml(meta.title || meta.id) + '</h2>' +
+      '<p class="meta">' + escapeHtml(meta.author) + ' · ' + meta.status + ' · ' + relativeTime(meta.createdAt) +
+      (meta.pageUrl ? ' · <a href="' + escapeHtml(meta.pageUrl) + '" rel="noopener noreferrer">' + escapeHtml(meta.pageUrl) + '</a>' : '') +
+      '</p>' +
+      '<div class="thumbs">' + thumbs + '</div>' +
+      notesHtml +
+      '<label>Admin note<textarea id="admin-note">' + escapeHtml(meta.adminNote || '') + '</textarea></label>' +
+      '<div class="actions">' +
+      '<button type="button" data-status="accepted">Accept</button>' +
+      '<button type="button" data-status="rejected">Reject</button>' +
+      '<button type="button" data-status="sent">Mark sent</button>' +
+      '<button type="button" data-status="done">Mark done</button>' +
+      '<button type="button" id="copy-cmd">Copy agent command</button>' +
+      '<button type="button" id="download-json">Download JSON</button>' +
+      '</div></article>';
+    $('detail').querySelectorAll('[data-status]').forEach((btn) => btn.addEventListener('click', () => updateStatus(id, btn.dataset.status)));
+    $('copy-cmd').addEventListener('click', () => copyAgentCommand(id));
+    $('download-json').addEventListener('click', () => downloadJson(id, meta, feedback));
+    $('detail').querySelectorAll('.thumbs img').forEach((img) => img.addEventListener('click', () => {
+      $('lightbox').querySelector('img').src = img.dataset.full;
+      $('lightbox').classList.add('open');
+    }));
+  } catch (error) {
+    $('detail').innerHTML = '<p class="empty">' + error.message + '</p>';
+  }
+}
+
+async function updateStatus(id, status) {
+  try {
+    await api('/api/admin/feedback/' + encodeURIComponent(id) + '/status', {
+      method: 'POST',
+      body: JSON.stringify({status, adminNote: $('admin-note').value})
+    });
+    await loadList();
+    if (selectedId === id) await loadFeedbackDetail(id);
+  } catch (error) {
+    $('status-line').textContent = error.message;
+  }
+}
+
+async function copyAgentCommand(id) {
+  const cmd = 'node team/cli.mjs pull ' + id + ' --out ./.edithere-feedback/' + id + '\n' +
+    'Apply the UI feedback in ./.edithere-feedback/' + id + '/NOTES.md';
+  try {
+    await navigator.clipboard.writeText(cmd);
+    $('status-line').textContent = 'Agent command copied.';
+  } catch {
+    $('status-line').textContent = cmd;
+  }
+}
+
+function downloadJson(id, meta, feedback) {
+  const blob = new Blob([JSON.stringify({meta, feedback}, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = id + '.json';
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function startRefresh() {
+  clearInterval(refreshTimer);
+  refreshTimer = setInterval(() => {
+    loadList().catch(() => {});
+    if (selectedId && activeTab !== 'drafts') loadFeedbackDetail(selectedId).catch(() => {});
+  }, 15000);
+}
+
+function signedIn() {
+  $('gate').style.display = 'none';
+  renderTabs();
+  loadList();
+  startRefresh();
+}
+
+$('token-save').addEventListener('click', () => {
+  token = $('token-input').value.trim();
+  if (token.length < 16) { $('status-line').textContent = 'Token must be at least 16 characters.'; return; }
+  localStorage.setItem(LS_TOKEN, token);
+  signedIn();
+});
+
+$('sign-out').addEventListener('click', () => {
+  localStorage.removeItem(LS_TOKEN);
+  token = '';
+  clearInterval(refreshTimer);
+  $('gate').style.display = 'flex';
+  $('token-input').value = '';
+});
+
+$('lightbox').addEventListener('click', () => $('lightbox').classList.remove('open'));
+
+if (token.length >= 16) signedIn();
+else $('gate').style.display = 'flex';
+</script>
+</body>
+</html>

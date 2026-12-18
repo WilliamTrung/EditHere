@@ -1,0 +1,26 @@
+---
+name: edithere-team
+description: Pull a teammate's EditHere UI feedback by id from the team hub and apply it to the codebase.
+---
+
+# EditHere team feedback handoff
+
+When the owner assigns UI feedback from the team hub:
+
+1. Pull the handoff folder (from the repo root):
+
+```bash
+node team/cli.mjs pull <id> --out ./.edithere-feedback/<id>
+```
+
+2. Read `./.edithere-feedback/<id>/NOTES.md`, `feedback.json`, and the PNG files (`page-*.png` originals, `annotated-*.png` previews).
+
+3. Implement the requested UI changes. Coordinates in `feedback.json` are **pixels of the original screenshot**. A `movement` field means the teammate asked for a move/resize of that region.
+
+4. When done, mark the item on the hub:
+
+```bash
+node team/cli.mjs status <id> done --note "<short summary of what you changed>"
+```
+
+Use `TEAM_ADMIN_TOKEN` (or `--token`) and `TEAM_SERVER` (or `--server`) if the hub is not on the default `http://127.0.0.1:7340`.

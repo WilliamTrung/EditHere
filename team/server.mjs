@@ -1,0 +1,275 @@
+#!/usr/bin/env node
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+import {TeamStore} from './store.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const DEFAULT_PORT = 7340;
+const DEFAULT_MAX_BODY = 64 * 1024 * 1024;
+const SERVICE = 'edithere-team';
+const TEAM_HTML = path.join(HERE, '..', 'web', 'EditHere.team.html');
+const INBOX_HTML = path.join(HERE, 'inbox.html');
+const INBOX_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'";
+
+function json(res, status, body, head = false) {
+  const text = JSON.stringify(body);
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+    'Content-Length': Buffer.byteLength(text)
+  });
+  res.end(head ? undefined : text);
+}
+
+function readBody(req, limit) {
+  return new Promise((resolve, reject) => {
+    let bytes = 0;
+    const chunks = [];
+    let failed = false;
+    req.on('data', (chunk) => {
+      bytes += chunk.length;
+      if (bytes > limit) {
+        if (!failed) {
+          const error = new Error('Request body is too large.');
+          error.status = 413;
+          reject(error);
+        }
+        failed = true;
+        chunks.length = 0;
+      } else if (!failed) chunks.push(chunk);
+    });
+    req.on('end', () => {
+      if (failed) return;
+      const raw = Buffer.concat(chunks).toString('utf8') || '{}';
+      try { resolve(JSON.parse(raw)); }
+      catch {
+        const error = new Error('Invalid JSON body.');
+        error.status = 400;
+        reject(error);
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function bearerEqual(header, expected) {
+  const supplied = typeof header === 'string' && header.startsWith('Bearer ') ? header.slice(7) : '';
+  const a = Buffer.from(supplied);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || a.length === 0) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+function resolveDataDir(dataDir) {
+  if (dataDir) return path.resolve(dataDir);
+  if (process.env.TEAM_DATA_DIR) return path.resolve(process.env.TEAM_DATA_DIR);
+  return path.join(HERE, 'data');
+}
+
+export async function startServer({
+  host = process.env.TEAM_HOST || '127.0.0.1',
+  port = Number(process.env.TEAM_PORT) || DEFAULT_PORT,
+  dataDir,
+  adminToken = process.env.TEAM_ADMIN_TOKEN,
+  submitKey = process.env.TEAM_SUBMIT_KEY || '',
+  drafts = process.env.TEAM_DRAFTS !== '0',
+  htmlFile,
+  inboxFile,
+  maxBody = DEFAULT_MAX_BODY
+} = {}) {
+  if (typeof adminToken !== 'string' || adminToken.length < 16) {
+    throw new Error('TEAM_ADMIN_TOKEN must be at least 16 characters.');
+  }
+  const teamHtmlPath = htmlFile ? path.resolve(htmlFile) : TEAM_HTML;
+  if (!fs.existsSync(teamHtmlPath)) {
+    throw new Error('run node web/build.cjs');
+  }
+  const inboxHtmlPath = inboxFile ? path.resolve(inboxFile) : INBOX_HTML;
+  let teamHtml = fs.readFileSync(teamHtmlPath, 'utf8');
+  teamHtml = teamHtml.replace("connect-src 'none'", "connect-src 'self'");
+  const store = new TeamStore(resolveDataDir(dataDir));
+  const submitKeyRequired = Boolean(submitKey);
+
+  function checkSubmitKey(req) {
+    if (!submitKeyRequired) return;
+    const key = req.headers['x-team-key'];
+    if (typeof key !== 'string' || key !== submitKey) {
+      const error = new Error('Invalid submit key.');
+      error.status = 401;
+      throw error;
+    }
+  }
+
+  function checkAdmin(req) {
+    if (!bearerEqual(req.headers.authorization, adminToken)) {
+      const error = new Error('Admin authentication required.');
+      error.status = 401;
+      throw error;
+    }
+  }
+
+  const server = http.createServer(async (req, res) => {
+    const actualPort = server.address()?.port || port;
+    let url;
+    try { url = new URL(req.url, `http://127.0.0.1:${actualPort}`); }
+    catch { json(res, 400, {error: 'Invalid request URL.'}); return; }
+    const pathname = url.pathname;
+    try {
+      if (pathname === '/api/health' && req.method === 'GET') {
+        json(res, 200, {service: SERVICE, version: 1});
+        return;
+      }
+      if (pathname === '/api/config' && req.method === 'GET') {
+        json(res, 200, {submitKeyRequired, drafts});
+        return;
+      }
+      if (pathname.startsWith('/api/')) {
+        const needsJson = req.method === 'POST';
+        if (needsJson && !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] || '')) {
+          json(res, 415, {error: 'application/json is required.'});
+          return;
+        }
+        if (pathname === '/api/drafts' && req.method === 'POST') {
+          if (!drafts) { json(res, 404, {error: 'Drafts are disabled.'}); return; }
+          checkSubmitKey(req);
+          const body = await readBody(req, maxBody);
+          const result = store.saveDraft(body);
+          json(res, 200, result);
+          return;
+        }
+        const discardMatch = /^\/api\/drafts\/([a-f0-9]{32})\/discard$/.exec(pathname);
+        if (discardMatch && req.method === 'POST') {
+          if (!drafts) { json(res, 404, {error: 'Drafts are disabled.'}); return; }
+          checkSubmitKey(req);
+          await readBody(req, maxBody);
+          json(res, 200, store.discardDraft(discardMatch[1]));
+          return;
+        }
+        if (pathname === '/api/feedback' && req.method === 'POST') {
+          checkSubmitKey(req);
+          const body = await readBody(req, maxBody);
+          const result = store.submitFeedback(body);
+          json(res, 201, {id: result.id, status: result.status, summary: result.summary});
+          return;
+        }
+        if (pathname.startsWith('/api/admin/')) {
+          checkAdmin(req);
+          if (pathname === '/api/admin/feedback' && req.method === 'GET') {
+            const status = url.searchParams.get('status') || undefined;
+            json(res, 200, {items: store.listFeedback({status})});
+            return;
+          }
+          if (pathname === '/api/admin/drafts' && req.method === 'GET') {
+            json(res, 200, {items: store.listDrafts()});
+            return;
+          }
+          const draftDetail = /^\/api\/admin\/drafts\/([a-f0-9]{32})$/.exec(pathname);
+          if (draftDetail && req.method === 'GET') {
+            json(res, 200, store.getDraft(draftDetail[1]));
+            return;
+          }
+          const annotatedMatch = /^\/api\/admin\/feedback\/(\d{8}-\d{6}-[a-f0-9]{6})\/annotated\/(\d+)$/.exec(pathname);
+          if (annotatedMatch && req.method === 'GET') {
+            const buffer = store.readAnnotatedPng(annotatedMatch[1], annotatedMatch[2]);
+            res.writeHead(200, {
+              'Content-Type': 'image/png',
+              'Cache-Control': 'no-store',
+              'X-Content-Type-Options': 'nosniff',
+              'Content-Length': buffer.length
+            });
+            res.end(buffer);
+            return;
+          }
+          const statusMatch = /^\/api\/admin\/feedback\/(\d{8}-\d{6}-[a-f0-9]{6})\/status$/.exec(pathname);
+          if (statusMatch && req.method === 'POST') {
+            const body = await readBody(req, maxBody);
+            const meta = store.updateStatus(statusMatch[1], body);
+            json(res, 200, {meta});
+            return;
+          }
+          const detailMatch = /^\/api\/admin\/feedback\/(\d{8}-\d{6}-[a-f0-9]{6})$/.exec(pathname);
+          if (detailMatch && req.method === 'GET') {
+            const id = detailMatch[1];
+            const meta = store.loadMeta(id);
+            const feedback = store.readJson(path.join(store.feedbackPath(id), 'feedback.json'));
+            json(res, 200, {meta, feedback});
+            return;
+          }
+          json(res, 404, {error: 'Not found.'});
+          return;
+        }
+        json(res, 404, {error: 'Not found.'});
+        return;
+      }
+      if (pathname === '/inbox') {
+        if (req.method !== 'GET' && req.method !== 'HEAD') {
+          res.writeHead(405, {Allow: 'GET, HEAD'});
+          res.end();
+          return;
+        }
+        if (!fs.existsSync(inboxHtmlPath)) {
+          res.writeHead(503, {'Content-Type': 'text/plain; charset=utf-8'});
+          res.end(req.method === 'HEAD' ? undefined : 'inbox not built');
+          return;
+        }
+        const body = fs.readFileSync(inboxHtmlPath, 'utf8');
+        res.writeHead(200, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Content-Security-Policy': INBOX_CSP,
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+          'Referrer-Policy': 'no-referrer'
+        });
+        res.end(req.method === 'HEAD' ? undefined : body);
+        return;
+      }
+      if ((pathname === '/' || pathname === '/EditHere.team.html') && (req.method === 'GET' || req.method === 'HEAD')) {
+        res.writeHead(200, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+          'Referrer-Policy': 'no-referrer'
+        });
+        res.end(req.method === 'HEAD' ? undefined : teamHtml);
+        return;
+      }
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        res.writeHead(405);
+        res.end();
+        return;
+      }
+      res.writeHead(404);
+      res.end();
+    } catch (error) {
+      if (!res.headersSent) json(res, error.status || 500, {error: error.message});
+      else try { res.end(); } catch { /* closed */ }
+    }
+  });
+
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, host, () => {
+      server.off('error', reject);
+      resolve();
+    });
+  });
+  return {server, port: server.address().port, store};
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const hostArg = process.argv.indexOf('--host');
+  const portArg = process.argv.indexOf('--port');
+  const host = hostArg >= 0 ? process.argv[hostArg + 1] : process.env.TEAM_HOST || '127.0.0.1';
+  const port = portArg >= 0 ? Number(process.argv[portArg + 1]) : Number(process.env.TEAM_PORT) || DEFAULT_PORT;
+  startServer({host, port}).then(({port: listening}) => {
+    console.log(`EditHere team hub listening on http://${host}:${listening}`);
+  }).catch((error) => {
+    console.error('EditHere team hub:', error.message);
+    process.exitCode = 1;
+  });
+}
