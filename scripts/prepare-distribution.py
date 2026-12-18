@@ -28,7 +28,7 @@ DSH_ARCHIVE = "EditHere-dsh.zip"
 MCP_REQUIRED_SOURCES = {"web/src/mcp-app.js", "web/mcp/server.mjs", "web/mcp/package-lock.json", "web/mcp/build.mjs",
                         "assets/ui-icons/manifest.json", "assets/ui-icons/LICENSE"}
 MCP_REQUIRED_ARTIFACTS = {"web/EditHere.mcp.html", "web/mcp/server.bundle.cjs", "web/MCP-THIRD-PARTY-NOTICES.md"}
-WEB_GUIDES = ("AI-SETUP.md", "AI-SETUP.en.md")
+WEB_GUIDES = ("AI-SETUP.md", "AI-SETUP.md")
 SKILL_SHARED_FILES = (
     "SKILL.md",
     "skill-version.json",

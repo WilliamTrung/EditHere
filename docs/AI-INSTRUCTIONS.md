@@ -1,39 +1,38 @@
-# AI 解析（实验室）
+# AI Analysis (Labs)
 
-[English](AI-INSTRUCTIONS.en.md)
 
-桌面 EditHere 可以把截图、组件移动和批注整理为纯文本修改意见。图片在独立的 API 请求中处理，复制到目标 Agent 对话的内容只含文字，便于控制该对话的上下文占用。识图请求本身仍会消耗提供商的 API 额度。这是预览功能：模型给出的判断需要你核对后再使用。
+Desktop EditHere can turn screenshots, component moves and annotations into plain-text modification instructions. Images are processed in a separate API request. Only text is copied to the target agent conversation, reducing image context in that conversation. The vision request still uses your provider's API credits. This is a preview feature: check the model's interpretation before using it.
 
-## 设置一次
+## Set up once
 
-1. 打开「设置 → 实验室」，手动开启「AI 解析」，然后选择模型服务。此功能默认关闭，不影响「完成并返回 AI」或复制 JSON。
-2. 填写该提供商普通开放平台的 API Key。地址、模型和协议已预填，可以按需修改。
-3. 点击「测试连接」。测试使用当前填写的 Key，只发送程序内置的小图，不发送当前截图。
-4. 点击「保存配置」或「保存设置」。密钥进入系统凭据库，其余配置存入普通设置。关闭实验室开关会隐藏入口，已保存的服务配置仍会保留。
+1. Open **Settings → Labs**, enable **AI Analysis**, and choose a provider. This feature is off by default. You can always return feedback to your agent or copy JSON.
+2. Enter an API key from that provider's standard developer platform. The address, model and protocol are prefilled and can be changed.
+3. Click **Test connection**. The test uses the key currently entered and sends only a built-in small image, never the current screenshot.
+4. Click **Save Configuration** or **Save settings**. Keys go into the system credential store. Other options go into ordinary settings. Turning off AI Analysis hides the controls and preserves your saved configuration.
 
-在原生设置窗口中，可通过带品牌图标的下拉框选择服务商，API Key、模型和 API 地址直接可见；GLM、Kimi 可切换中国站与全球站。中国站、全球站及 Coding Plan 可能使用不同账号与额度。常规配置可直接编辑；「高级选项」只放接口协议、超时和补充要求，也可选择自定义服务。各平台依据和开源来源见 [提供商预设](ai-providers.md)。「系统提示词」按钮会把当前使用的提示词完整打开，可以直接手动修改，也可以一键恢复默认；改完点「保存」并保存设置后生效。补充要求适合指定输出语言或措辞。清空密钥后保存会删除此提供商已存的密钥。
+The native settings dialog has a provider selector with brand icons, with the API key, model and API address always visible; GLM and Kimi offer China and global region selectors. China, global and Coding Plan services may use different accounts and credits. Edit the common settings directly; **Advanced options** contains only the protocol, timeout and additional instructions. You can also choose a custom service. See [provider presets and open-source sources (Chinese)](ai-providers.md). **System prompt** opens the prompt currently in use for direct editing, with a one-click restore to the default; save it, then save settings to apply. Additional instructions can specify an output language or wording. Clear a key and save to delete that provider's stored key.
 
-## 生成和交付
+## Generate and hand off
 
-1. 批注完成后，点击工作台底部的「AI 解析」。原生编辑器的「查看 JSON」窗口也有同名入口。
-2. 左侧核对画面、提供商与模型，点击「开始解析」。窗口处理的是打开时的批注快照；仅打开窗口不会发送请求。
-3. 核对对象、用户原话、精确数值和「待核对」项，可直接编辑结果。
-4. 点击「复制文字」交给 Agent，或「另存为…」导出 UTF-8 TXT / Markdown。
+1. Finish annotating, then click **AI analysis** directly on the editor's bottom toolbar. The native editor also offers this action in **View JSON**.
+2. Check the images, provider and model on the left, then click **Start analysis**. The dialog processes a snapshot taken when it was opened; opening it does not send a request.
+3. Review the identified objects, original comments, exact values and items marked for review. You can edit the result directly.
+4. Click **Copy text** to hand it to an agent, or **Save as…** to export UTF-8 TXT / Markdown.
 
-组图解析只向模型发送有批注或布局调整的页面，结果带页名和页号。只写了「整组意见」时发送文字，不附截图。若图片数量或请求体积超过单次上限，程序按页分批，保留同一页的原图和结果图，全部成功后合成一份文字。
+Image set analysis sends only pages with annotations or layout adjustments. The result identifies each page by number and name. Feedback about the whole set can be sent as text alone. When a set exceeds the image count or request size limit, EditHere batches it by page, keeps the original and adjusted image together, and combines the results once all batches succeed.
 
-关闭窗口或点击停止会取消仍在进行的请求；请求失败、取消及超时不会自动重试。原图和批注仍在当前项目中。需要持久保存时，另行保存工程。
+Closing the dialog or clicking **Stop** cancels a running request. Failed, cancelled and timed-out requests are not automatically retried. The original images and annotations remain in the current project; save the project separately to keep them between sessions.
 
-结果逐条对应批注对象。原始坐标、位移、缩放、视频时间戳和用户原话由程序保留；模型补充对象身份、相邻关系和修改描述。移动对象使用原图坐标，普通批注和子批注使用布局结果坐标，坐标单位为图像像素，不能直接当作 CSS 像素。每个有布局变化的画面同时提供原图与完整分辨率结果图。
+Results correspond to the annotation objects. The app preserves original coordinates, displacement, scaling, video timestamps and the user's exact comments; the model adds object identity, spatial relationships and the modification description. Moves use original-image coordinates; ordinary and child annotations use the adjusted layout's coordinates. Values are image pixels and must not be assumed to be CSS pixels. Each frame with layout changes supplies both the original and a full-resolution adjusted image.
 
-编辑器底部「复制 JSON 内容」右侧的「⋯」位于按钮内部，用于选择是否携带原图编码，不再单独占用工具栏位置。
+The **⋯** menu sits inside **Copy JSON content** on the editor's bottom toolbar. It controls whether original-image bytes are included, without taking a separate toolbar slot.
 
-## 当前边界
+## Current limits
 
-一轮最多处理 100 个对象、8 个视频帧；单个请求最多 16 张图片、32 MiB，单张 PNG 最多 5 MiB。特定提供商还有图片边长限制。组图分批后仍超出限制时会报错，不会自动缩图或静默丢弃页面。模型响应被截断或遗漏对象时不输出一份看似完整的修改清单。
+An analysis can cover at most 100 objects and 8 video frames. Each request can carry up to 16 images and 32 MiB, with up to 5 MiB per PNG. Providers may impose additional image dimension limits. If the input still exceeds a limit, the app reports an error instead of silently downscaling or dropping pages. A truncated response or a response missing objects is rejected instead of presented as a complete instruction list.
 
-结构和数值校验不能证明模型的视觉判断完全正确。纯文本结果应核对后使用；涉及复杂视觉样式时保留原工程，必要时重新理解相应区域。
+Structural and numeric checks cannot prove that the model understood every visual detail correctly. Review the text before using it. Keep the original project for complex visual changes so the relevant area can be interpreted again if needed.
 
-API Key 不进入项目、批注 JSON、普通设置文件或诊断日志。QtKeychain 使用 Windows Credential Store、macOS Keychain，或 Linux 桌面提供的密钥服务；系统凭据库不可用时明确报错，不退回明文存储。该功能不会自动读取其他 Agent 工具的密钥或修改其配置。
+API keys do not enter the project, annotation JSON, ordinary settings files or diagnostic logs. QtKeychain uses Windows Credential Store, macOS Keychain, or the Linux desktop's credential service. An unavailable credential store produces an explicit error without falling back to plaintext. This feature does not automatically read other agent tools' keys or change their settings.
 
-本版本先实现桌面独立 API 模式，MCP 的宿主独立 Agent 会话模式尚未接入。
+This version implements the desktop's separate API mode. The MCP mode that delegates interpretation to an independent host-agent conversation is not connected yet.

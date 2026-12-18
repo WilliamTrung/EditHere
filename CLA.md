@@ -1,35 +1,37 @@
-# EditHere 贡献者许可协议（CLA）
+# EditHere Contributor License Agreement (CLA)
 
-当前协议为 **v2**，完整条款与中文说明见 **[固定版本协议：cla/v2.md](cla/v2.md)**。确认记录关联该文件的版本与 SHA-256 摘要；发布后不能在原版本内改变条款，条款变更需要新版本和新的确认。
+English translation of the upstream document. The upstream original (https://github.com/Inginnng/EditHere) is the authoritative version.
 
-你保留贡献的著作权，并授权项目作者将贡献用于项目发布、商业授权及其他许可发布。普通用户取得的权限以作者实际提供的许可证为准；贡献协议不会自动给所有接收者商业使用权。
+Current agreement: **v2**. Full terms: **[cla/v2.md](cla/v2.md)**. Consent records tie to that file’s version and SHA-256; terms do not change in place after publication—new versions need new acceptance.
 
-## 如何确认
+You keep copyright and grant the project author rights to distribute the contribution, offer commercial licenses, and release under other licenses. End-user rights follow whatever license the author actually grants; the CLA does not automatically grant commercial rights to everyone.
 
-1. 首次提交 PR 时，阅读完整协议，在 PR 模板中由**你本人**勾选“我已阅读并同意……”后提交；也可以提交后自行编辑 PR 描述勾选。
-2. 工作流核对操作账号与 PR 作者一致，记录协议版本、文件摘要、GitHub 账号 ID、PR、时间与确认来源。
-3. **同一账号对同一版本只需确认一次**；后续 PR 自动复用记录，无需另发签署评论。
+## How to accept
 
-如果 PR 有其他作者，他们需要用自己的 GitHub 账号在该 PR 评论中提交下面的勾选确认。普通 PR 提交者不能代替其他作者确认；企业授权按下方流程处理。
+1. On your first PR, read the full agreement and **check the box yourself** in the PR template (or edit the PR description after opening).
+2. Automation verifies the GitHub account matches the PR author and records version, file digest, account ID, PR, time, and source.
+3. **One acceptance per account per version**; later PRs reuse the record.
+
+Other authors on a PR must comment with the checkbox text using their own GitHub accounts. Submitters cannot accept for others; corporate authorization follows the entity process below.
 
 ```markdown
-- [x] 我已阅读并同意 [EditHere 贡献者许可协议 v2](https://github.com/Inginnng/EditHere/blob/codex/native/cla/v2.md)，确认有权提交这些贡献，并授权项目作者按协议进行商业授权及其他许可发布。
+- [x] I have read and agree to the [EditHere Contributor License Agreement v2](https://github.com/Inginnng/EditHere/blob/codex/native/cla/v2.md), confirm I have the right to submit these contributions, and authorize the project author to offer commercial and other licenses as described in the agreement.
 ```
 
-确认记录自动保存到本仓库独立的 `cla-signatures` 分支，路径为 `signatures/v2/<GitHub数字账号ID>.json`。该分支用于授权留档，初始化时继承默认分支基线，不能配置成禁止工作流写入的保护分支；公开记录不收集电子邮箱、证件或住址。不要修改记录来代替贡献者确认。
+Records are stored on branch `cla-signatures` at `signatures/v2/<GitHub numeric ID>.json`. That branch is for archival consent; it must allow workflow writes. Public records omit email, ID documents, and addresses. Do not edit records instead of contributor acceptance.
 
-未确认的作者、无法识别的提交作者或无法完整核验的 PR 会保持 `CLA` 检查失败。含 `Co-authored-by` 共同作者声明或超过接口可完整列举范围的 PR 需要维护者人工核验，机器人不会用邮箱猜测账号。每位实际贡献者都应分别确认；维护者仍须核对第三方内容与权利归属，Git 提交身份不能单独证明著作权。账号改名不要求重新确认，因为记录使用数字账号 ID。旧 v1 记录不会被伪装成 v2 确认，旧协议已经授出的权利也不会因此自动撤销。
+PRs with unconfirmed authors, unidentifiable commit authors, or incomplete verification keep the `CLA` check failing. PRs with `Co-authored-by` or more authors than the API lists need maintainer review; bots do not guess accounts from email. Each contributor should confirm; maintainers still verify third-party content and rights. Account renames do not require re-acceptance (numeric ID is stored). v1 records are not treated as v2; v1 grants are not automatically revoked.
 
-## 企业贡献
+## Corporate contributions
 
-如果贡献的权利归雇主或其他组织所有，个人勾选不能替代该组织的授权。由有权代表组织的人向维护者提供 [v2 协议](cla/v2.md) 中要求的组织授权声明和覆盖的贡献者账号，维护者核验后安排合并；机器人不会把一个代表的勾选自动扩展到所有员工。
+If an employer or organization owns the rights, a personal checkbox does not replace organizational authorization. An authorized representative must provide the organizational declaration required in [v2](cla/v2.md) covering contributor accounts; maintainers verify before merge. A representative’s checkbox does not extend to all employees automatically.
 
-## 维护者配置
+## Maintainer configuration
 
-实现位于 [CLA 工作流](.github/workflows/cla.yml) 和 [配置](.github/cla/config.json)。工作流仅执行仓库可信基线代码，不检出或执行 PR 中的代码，不自动锁定合并后的讨论。
+Implementation: [CLA workflow](.github/workflows/cla.yml) and [config](.github/cla/config.json). The workflow runs trusted default-branch code only—it does not check out or run PR code and does not lock merged threads.
 
-启用后应将提交状态 **`CLA`** 设置为合并所需检查。工作流文件必须存在于 GitHub 默认分支，评论确认事件才能运行。分支保护和 Actions 权限需要在 GitHub 仓库设置中核实；仅修改本地文件不会自动启用远程合并限制。
+After enablement, require check **`CLA`** for merge. The workflow file must exist on the GitHub default branch for comment events. Branch protection and Actions permissions must be set in GitHub settings; local files alone do not enable remote rules.
 
-发生 API 查询或状态写入故障时，工作流会失败；若评论事件无法查询 PR 的 head，或 GitHub 拒绝写状态，就不能保证覆盖该 head 上已有的成功状态。此时维护者应排除故障并重新运行检查，不能把旧绿色状态当作本次核验已完成。
+API or status-write failures fail the workflow; if comment events cannot read the PR head or GitHub rejects status writes, prior green on that head is not proof of current verification—re-run after fixing.
 
-本地验证：`node --test tests/cla_check_test.cjs`。只读的 [测试工作流](.github/workflows/cla-tests.yml) 验证授权边界；它可以测试 PR 代码，但不会取得签署留档的写权限。
+Local check: `node --test tests/cla_check_test.cjs`. Read-only [test workflow](.github/workflows/cla-tests.yml) exercises authorization boundaries; it may test PR code but does not get signature write access.

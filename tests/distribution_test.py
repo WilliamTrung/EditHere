@@ -100,7 +100,7 @@ class DistributionTest(unittest.TestCase):
             self.assertIn("licenses/ui-icons/LICENSE", names)
             self.assertIn("web/src/layout.js", names)
             self.assertIn("AI-SETUP.md", names)
-            self.assertIn("AI-SETUP.en.md", names)
+            self.assertIn("AI-SETUP.md", names)
             self.assertIn("docs/PROJECT-REVIEW.md", names)
             self.assertIn("scripts/image-set.mjs", names)
             self.assertIn("web/skills/edithere-web/references/capture.md", names)

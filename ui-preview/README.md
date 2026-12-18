@@ -1,13 +1,13 @@
-# EditHere 桌面界面预览 · 0.13.0
+# EditHere desktop UI preview · 0.13.0
 
-使用 Electron + React + TypeScript + Radix UI 实现的 Windows 桌面界面预览，包含模型服务、批注工作台、AI 解析和设置四个页面。程序使用本地界面文件，不需要浏览器或本地网页服务。
+Electron + React + TypeScript + Radix UI preview of the Windows desktop UI: model services, annotation workbench, AI Analysis, and Settings. Uses local UI files; no browser or local web server required.
 
-## 直接查看
+## Run
 
-双击运行文件夹中的 `EditHere.exe`。请保留整个程序文件夹，不要只移动 exe。
-界面使用 Windows 系统字体，图标和示例画面随程序提供，不依赖网络加载。
+Double-click `EditHere.exe` in this folder. Keep the whole folder together—do not move only the exe.
+Uses Windows system fonts; icons and sample screens ship with the app—no network loading.
 
-## 开发
+## Development
 
 ```powershell
 npm install
@@ -15,26 +15,26 @@ node node_modules/electron/install.js
 npm run desktop
 ```
 
-`npm run build` 执行类型检查和前端生产构建。`npm run package:desktop` 生成 `desktop-dist/EditHere-win32-x64/` 运行文件夹，不生成 ZIP。输出目录已存在时会停止，避免覆盖先前成果。
+`npm run build` runs typecheck and a production frontend build. `npm run package:desktop` outputs `desktop-dist/EditHere-win32-x64/` (folder only, no ZIP). Stops if the output directory already exists to avoid overwriting prior work.
 
-`npm run test:desktop` 使用 Playwright 的 Electron 测试接口验证本地程序，使用隔离的测试配置目录；可通过 `EDITHERE_TEST_EXE` 指定已打包的 exe，`EDITHERE_TEST_ARTIFACTS` 指定截图和结果目录。打包时 `EDITHERE_DESKTOP_OUTPUT` 可指定新的输出父文件夹。
+`npm run test:desktop` drives the local app via Playwright Electron with an isolated test profile; `EDITHERE_TEST_EXE` can point at a packaged exe, `EDITHERE_TEST_ARTIFACTS` at screenshot/output dirs. When packaging, `EDITHERE_DESKTOP_OUTPUT` can set a new output parent folder.
 
-## 设计参考
+## Design reference
 
-先核对 Magpie 与新版 CC Switch 的官方截图和源码，再实现中性灰、同色导航、清晰状态和统一控件。完整来源、固定提交与实施规则见 [DESIGN-REFERENCE.md](DESIGN-REFERENCE.md)。模型服务首页展示配置列表；添加/编辑进入独立面板；设置采用分组行；菜单、开关、对话框复用 Radix 的焦点与键盘行为。
+Check Magpie and current CC Switch official screenshots and source before implementing neutral gray, same-color navigation, clear states, and consistent controls. Full sources, pinned commits, and rules: [DESIGN-REFERENCE.md](DESIGN-REFERENCE.md). Model service home shows the config list; add/edit use separate panels; settings use grouped rows; menus, switches, and dialogs reuse Radix focus and keyboard behavior.
 
-## 预览范围
+## Preview scope
 
-- 配置列表、默认解析服务、搜索；独立添加/编辑面板、服务商预设、地区、模型、协议、API 地址和 Key 显隐。取消丢弃草稿。
-- 图片导入、批注添加/编辑/删除、画面缩放、JSON 复制及下载。
-- AI 解析示例、文字编辑、复制和导出；导航切换保留当前页状态。
-- 深色/浅色/跟随系统、窄窗口布局、收起侧栏、紧凑间距和键盘导航（Ctrl/Cmd + 1/2/3/4）。
+- Config list, default analysis provider, search; separate add/edit panel, provider presets, region, model, protocol, API URL, and key visibility. Cancel discards drafts.
+- Image import; add/edit/delete annotations; canvas zoom; copy and download JSON.
+- AI Analysis sample, text edit, copy, export; navigation keeps per-page state.
+- Dark/light/system, narrow layout, collapsed sidebar, compact spacing, keyboard nav (Ctrl/Cmd + 1/2/3/4).
 
-AI 解析与连接测试使用明确标注的演示数据，不调用付费 API。解析页使用内置示例，未接收工作台自行导入的图片或新批注。配置仅保存在进程内存，退出后清除；请用占位 Key 体验。这是用于确认界面设计的独立桌面原型，尚未接入既有 C++ 业务后端。
+AI Analysis and connection test use clearly labeled demo data—no paid API calls. The analysis page uses built-in samples; it does not accept images or new annotations imported in the workbench. Config lives in process memory only and clears on exit; use placeholder keys. Standalone desktop prototype for visual design—not wired to the existing C++ backend.
 
-## 开源素材
+## Open-source assets
 
-品牌图标沿用项目已有的 Lobe Icons SVG，来源与固定版本见上级 `features/ai-text/resources/providers/README.md`，MIT 许可在 `public/licenses/lobe-icons-MIT.txt`。
-界面图标使用 Lucide React（ISC），许可在 `public/licenses/lucide-ISC.txt`。
-Radix UI 和 React 按各自 MIT 许可使用，原始许可随运行文件夹分发。只参考 Magpie 的设计原则，未复制其 GPL 实现。
-工作台中的 Morrow 家居设计稿为本预览使用 SVG 绘制的原创示例。
+Brand icons reuse project Lobe Icons SVG; source and pinned version in parent `features/ai-text/resources/providers/README.md`; MIT in `public/licenses/lobe-icons-MIT.txt`.
+UI icons: Lucide React (ISC), license in `public/licenses/lucide-ISC.txt`.
+Radix UI and React under their MIT licenses, shipped with the runtime folder. Magpie informed design principles only—no GPL code copied.
+Morrow home mockup in the workbench is an original SVG example for this preview.

@@ -1,768 +1,331 @@
-# 更新记录
+# Changelog
 
-[返回产品介绍](README.md) · [开发说明](docs/DEVELOPMENT.md)
+[Product overview](README.md) · [Development](docs/DEVELOPMENT.md)
 
-以下保留各版本发布时的变更记录；旧版本中的名称、图标与实现描述反映当时状态，当前功能请以产品介绍与使用指南为准。原记录未提供发布日期，本页不补写日期。
+This page keeps the release notes as they were written for each version. Older entries may use names or descriptions that differ from the current product; see the README and guides for today’s behaviour. Release dates were not recorded in the original notes and are not added here.
 
 ## 0.14.23
 
-- 网页版开启「大爆炸」后，使用「智能」拖框会切出可移动的组件，单击识别区域仍可写批注。
-- 「大爆炸」的自动框和手动切片都可以点击「取消选框」或按 Delete 移除。按钮跟随选框，上方空间不足时移到下方。
-- 取消已移动或缩放的选框时，内容会复位，文字批注保留。撤销一次可恢复选框和原有调整。
+In Exploded View, you can now remove both hand-drawn slices and automatically detected outlines.
 
+- On the web, drag with Smart Select (B) in Exploded View to cut out a movable slice. A click still opens a comment on the detected region.
+- Draw a slice or select a box, then click **Remove outline** or press **Delete**. The button follows the selection and moves below it when there isn't enough room above.
+- Removing the outline restores the original position and size of the content and keeps your written comments. Undo once to bring back the outline and your adjustments.
 ## 0.14.22
 
-- Windows 工作台切到设置或 AI 解析再返回时，会保留当前项目的撤销和重做记录。删除图片后可直接撤销其余页面上的操作，新项目不会带入上一份记录。
-- 连续使用画笔和高亮笔时，只追加新笔画。快速划过画布时会补上抬笔位置。移动组件、使用马赛克和导出图片时仍按原有图层顺序合成。
-- 修复图集反馈以文件方式导出后无法重新打开的问题。将反馈 JSON 和配套图片放在同一目录，打开时会核对文件名、尺寸和校验值。
-- 修复仅含贴图的视频帧在保存时被遗漏的问题。重新打开视频项目后，仍能调整贴图。读取视频项目时不再为每一帧写入临时文件。
-- Windows 批量粘贴多张图片时只刷新一次图集。改名和排序时不再重复检查系统配置。减少了打开项目时的 PNG 重复编码和导出图集时的 JSON 重复解析。
-- Web 端新增文字批注、撤销和重做时，未变化的切片无需重绘。修复 AI 打开组图中的指定图片时可能沿用第一张图尺寸的问题。
+You can now cut out exactly what you want to move in Exploded View, even when a blue detection outline surrounds the whole area.
 
+**Manual slices and automatic detection**
+
+- Turn on Exploded View, select the rectangle tool or press **R**, then drag anywhere to create a slice. Release to move, resize, or annotate it. With Exploded View off, rectangles still mark areas for comments.
+- Automatic detection skips outlines covering more than **60%** of the image. This limit doesn’t apply to manual slices. To remove an unwanted outline while keeping the image intact, select it and use the dismiss button or press **Delete**. Reset moved components first.
+- Fixed spacing when resizing several components together and a selection error when clicking immediately after Undo in the Web editor.
+
+**Working with AI**
+
+- When an AI agent requests a screenshot for annotation, the desktop app captures the screen under your pointer and opens the workbench directly. Requests for a specific window or display still use that target. The regular screenshot shortcut still lets you select a region.
+- AI Analysis is now off by default under Settings → Labs. You can still send annotations back to the calling agent. Stopping analysis cancels pending requests before they go out, and late results no longer overwrite newer work.
+
+**Drawing, saving, and reopening projects**
+
+- The Windows workbench keeps undo and redo history when you visit Settings or AI Analysis. Undo skips edits on pages you’ve removed.
+- The brush and highlighter redraw less during consecutive strokes and capture the end of quick swipes. Pasting multiple images refreshes the gallery once. In the Web editor, adding, undoing, or redoing a text note leaves unchanged slices alone.
+- If Windows cannot render brush strokes or mosaics, the workbench stops the save, copy, pin, or submission and asks you to retry so the unobscured original stays out of the output.
+- Fixed reopening image set feedback exported with separate images. Keep the feedback JSON and its images in the same folder. Video projects now retain frames whose only edit is an embedded image, and you can edit that image after reopening.
+- Fixed an issue where opening a specific image in a gallery through an AI agent could give the Web canvas the dimensions of the first image.
 ## 0.14.21
 
-- 开启「大爆炸」后，选「框批注」或按 R，可以直接在蓝框内画出新切片。松手后就能移动、缩放或添加批注。关闭「大爆炸」后，框批注仍用于标记区域。
-- 自动识别会跳过面积超过整张图片 60% 的框。选中不需要的自动框，点击「取消识别框」或按 Delete 即可移除，原图保留。已移动的组件请先复位。
-- AI 请求桌面截图并批注时，EditHere 默认截取鼠标所在的屏幕并直接进入工作台。指定窗口或屏幕的请求仍使用指定目标。普通截图快捷键保留手动选区。
-- 「AI 解析」移入「设置 → 实验室」，默认关闭。即使不开启，仍可将批注交还给调用 EditHere 的 AI。停止解析后，准备中的图片不会继续发送，迟到的结果也不会覆盖新内容。模型配置或密钥保存失败时会保留输入，方便重试。
-- 修复多选缩放时组件间距异常，以及 Web 端撤销后立即点击可能选错位置的问题。减少了鼠标悬停时的整图重绘、批注导出时的重复查找和组图处理时的内存占用。
-- Windows 工作台无法合成涂绘或马赛克时，会停止保存、复制、贴图或提交并提示重试，防止误用未遮挡的原图。
-
+- With Exploded View on, choose the rectangle tool or press R and drag anywhere, including inside a blue outline. Release to move, resize, or annotate the new slice. With Exploded View off, rectangles still mark regions for comments.
+- Automatic detection skips boxes covering more than 60% of the image. Select an unwanted automatic outline and dismiss it with the on-screen control or Delete. The image stays intact. Reset moved components before dismissing them.
+- Desktop capture requests from an AI agent now open the editor directly on the screen under the pointer. Explicit window and display targets still take precedence. The regular screenshot shortcut still lets you select a region.
+- AI Analysis is off by default in Settings → Labs. You can still return annotations to the calling agent. Stopping analysis prevents pending image preparation from sending a request, and late results no longer replace newer work. If saving a model or API key fails, your input stays available for retry.
+- Fixed spacing when resizing multiple components and a misplaced click immediately after Undo in the Web editor. Hovering requires fewer full-image redraws. Feedback export performs fewer repeated searches and processes edited gallery images one at a time.
+- If the Windows workbench cannot render brush or mosaic edits, it stops the save, copy, pin, or submission and prompts you to retry so the unobscured image stays out of the output.
 ## 0.14.20
 
-- 桌面端和 Web 端放入贴图时自动创建批注卡片，与普通批注和位移批注统一编号。卡片显示缩略图、文件名、尺寸和旋转角度，说明可留空。
-- 贴图和卡片可双向选中，同时删除、撤销和重做。裁剪会更新仍可见的贴图并移除完全裁出的贴图及卡片。隐藏批注时，贴图画面保持可见。
-- 单图和组图反馈在 `objects[]` 中记录贴图。项目保存说明与编号顺序，打开旧贴图项目时自动补建批注卡片。
-
+- Placing an image on the desktop or web canvas creates a numbered note card with a thumbnail, filename, dimensions, and rotation when applicable. The description is optional.
+- Select the image from its card or directly on the canvas. The number follows the image as you move, resize, or rotate it. One undo restores the image and its note after deletion.
+- Hiding annotations keeps the image visible and hides its number, selection outline, and handles. Annotated exports show the same number as the card. Images that remain visible after a crop stay editable.
+- Image and gallery feedback use `embeddedImage` inside `objects[]` in `feedback-minimal-4`. Opening an older project automatically creates cards for its existing embedded images.
 ## 0.14.19
 
-- 桌面端和 Web 端嵌入 PNG、JPEG、WebP、GIF、BMP 时保留原文件字节。带 EXIF 方向的 JPEG 会摆正，GIF 静态显示首帧，SVG 会转成带透明通道的 PNG。
-- 单图支持最多 48 MiB。超过 3200 万像素或单边 32767 像素时会等比缩小，无法嵌入时会提示具体原因。
-- 拖动选中图层顶部的手柄可旋转图片，按住 Shift 按 15° 吸附。项目保存旋转角度，批注图片和 AI 反馈随之更新。桌面端裁剪时会保留仍与画布相交的旋转图层。
-
+- Embed PNG, JPEG, WebP, GIF, and BMP on desktop or in the offline Web app. In-limit bitmaps keep their original bytes when orientation correction is unnecessary. JPEGs use their EXIF orientation, GIFs show their first frame, and SVGs render to high-resolution transparent PNGs. Browser-decodable formats such as AVIF and ICO also convert to PNG.
+- Each image can be up to 48 MiB. Images above 32 million pixels or 32,767 pixels on either side scale down proportionally. Each page supports up to 32 embedded images, with specific messages for limits and decoding errors.
+- Select an embedded image and drag the top circular handle to rotate it. Hold Shift to snap in 15-degree steps. Rotated images remain movable, resizable, and deletable, with undo and redo. Desktop cropping keeps rotated layers whose bounds still intersect the canvas.
+- Save and reopen `.edithere` or `.edithere-web.json` projects to continue editing rotated images. Annotated image exports and clipboard copies apply the rotation, and AI feedback JSON includes the angle.
 ## 0.14.18
 
-- 修复桌面端在画笔和荧光笔之间切换后，下一笔要等到松开鼠标才显示的问题。拖动时即可预览笔迹。
-- 桌面端和离线 Web 端支持把图片拖入当前批注画布。拖动时，半透明蒙版区分嵌入图片和新增页面的区域。一次拖入的多张图片会错开放置，可八向自由拉伸、按住 Shift 等比缩放，也可删除、撤销和重做。桌面端裁剪画布时会同步调整嵌入图的位置。
-- 保存 `.edithere` 或 `.edithere-web.json` 项目后，可重新打开并编辑嵌入图。桌面 `.edithere` 项目有嵌入图时使用格式 `3.1.0`，无嵌入图时继续使用 `3.0.0`。导出的批注图片会合成嵌入图，AI 反馈 JSON 会记录嵌入图的结构化信息。
-
+- On desktop, the next stroke now appears while you drag after switching between the brush and highlighter.
+- Drag images into the current annotation canvas on desktop or in the offline Web app. A translucent overlay shows where to drop files to embed them or add pages. Multiple images are placed with a slight offset. Resize them in eight directions, hold Shift to keep the aspect ratio, or delete them and undo or redo edits. Cropping the canvas on desktop also updates the positions of embedded images.
+- Save and reopen `.edithere` or `.edithere-web.json` projects to keep editing embedded images. Desktop `.edithere` projects use format `3.1.0` when they contain embedded images and `3.0.0` otherwise.
+- Annotated image exports include embedded images, and AI feedback JSON includes structured information about them.
 ## 0.14.17
 
-- 大爆炸组件和普通批注框支持八向自由拉伸，按住 Shift 等比缩放。组件的「锁定比例」只约束组件自身，等比拉伸受画布边界限制。
-- 智能选块显示鼠标下的候选层级，滚轮到末级后可直接反向切回。修复嵌套组件点选后残留的多选状态，新增可撤销的「全部复位」。按 1 可在原图像素与适应画布之间切换。
-- 新增「复制带批注图片」，剪贴板不可用时改为下载 PNG。等待确认归属的批注在画布和组图页签上标红，校验时可一键定位，草稿仍可保存并继续编辑。
-- 可编辑组图支持拖动排序、双击或快捷重命名和快捷删除。修复窄屏下组图适应画布时被顶部页签遮挡的问题。
-
+- Exploded-view components and ordinary annotation boxes resize freely in eight directions; hold Shift to keep the aspect ratio. A component's Lock Ratio constrains only that component, and proportional resizing stops at the canvas edge.
+- Smart Select shows the candidate level under the pointer; after scrolling to the innermost level you can scroll straight back. The stray multi-selection left behind by clicking a nested component is fixed. Reset All is new and undoable, and 1 toggles between original pixels and fit-to-canvas.
+- Copy annotated image is new; when the image clipboard is unavailable it downloads a PNG instead. Annotations awaiting an ownership decision are marked red on the canvas and the image-set tabs, validation jumps straight to them, and drafts can still be saved and edited.
+- Editable image sets support drag reordering, double-click or shortcut renaming, and shortcut deletion. On narrow screens a fitted image set is no longer hidden behind the top tabs.
 ## 0.14.16
 
-- 在「设置 → 快捷键」按全局、截图界面、贴图窗口和应用内分组。新增剪贴板贴图、全部贴图隐显和工作台贴图，贴图窗口支持 Ctrl+滚轮调整透明度。
-- 修复桌面工作台只接收前 18 个识别框的问题。智能选块提示鼠标下的候选层级，大爆炸模式下嵌套的小组件可直接点选。
-
+- Press Alt+Shift+3 to pin the clipboard image to the desktop. In Settings → Shortcuts, you can rebind it to F3 or another key and assign a shortcut to hide or show all pinned images.
+- Press Ctrl+T to pin the current workbench image. Capture and pinned image shortcuts can be changed or cleared. Ctrl+scroll adjusts a pinned image’s opacity, while scrolling alone zooms it.
+- The desktop workbench retains nested detection boxes at different sizes. Smart Select shows the current level under the pointer. Scroll to switch levels and click to select, or drag to draw a smaller annotation. In Exploded View, you can click small components even where larger ones overlap.
 ## 0.14.15
 
-- AI 发起交互截图或无路径标注时，默认进入可「完成并返回 AI」的会话，涵盖 MCP 的 `edithere_capture({})` 和 `edithere_annotate_start({})`。桌面截图在取消或转为其他操作时清理等待中的会话，切换到长截图时续接原会话。CLI `--help` 和配套 Skill 已同步更新。
-- 图集标注提交校验失败时，返回结构化的问题位置和诊断字段。工作台高亮相关页面与批注，可逐条跳转到问题位置，并保留未提交的会话及草稿导出功能。
-
+- Interactive captures and annotation requests without an image path now open an AI session by default, with a Finish and Return to AI button. Canceling capture or choosing another action ends the wait. Switching to scrolling capture continues the same session. The command-line help and companion Skill reflect this behavior.
+- When image set annotations fail validation, the workbench highlights the affected pages and annotations. Jump to each issue to fix it, keep editing in the same session, or export a draft.
 ## 0.14.14
 
-- Windows 工作台支持粘贴从文件管理器复制的视频，也可把视频直接拖到空白工作台。
-- 页面卡片的收藏移到卡片内，删除移到右上角。右键菜单提供收藏、取消收藏、删除、重命名和调整顺序。
-- 卡片支持直接拖动排序，保存项目后重开会恢复顺序。收藏用星标显示，卡片按手动顺序排列。
-
+- Paste videos copied from File Explorer into the Windows workbench with Ctrl+V, or drop a video directly into the empty workbench.
+- Star pages inside their cards, and remove them from the upper-right corner. Right-click a card to star, unstar, remove, rename, or move it.
+- Drag page cards to reorder them. Saved projects reopen in that order. Stars mark favorites while cards follow the order you set.
 ## 0.14.13
 
-- 恢复工作台的子框选。智能选块可用滚轮在鼠标下的大小候选框之间切换，也可以拖出细小的子批注框。框与移动组件部分重叠时以红框提示确认归属。
-- 在「关于 EditHere」加入 GitHub Star 支持提示。
+- Restored nested selection in the workbench. Scroll over overlapping Smart Select boxes to switch sizes, or drag to draw a smaller child annotation. A red outline flags a partial overlap for confirmation.
+- Added a GitHub star invitation to About EditHere.
 
+## Also included from the unreleased 0.14.12
+
+- Exploded View stays on when switching tools or pressing Esc. Toggle it with its button or E, and press M to return to component editing. Component moves and resizes persist after exiting, and annotation badges stay aligned.
+- Smart Select supports clicking detected regions and dragging to draw a box. Favorite pages appear first and stay starred when reopening the project.
+- Fixed crop conflicts when switching pages or tools and undoing edits across pages, plus a possible crash when closing the Windows workbench.
+- Startup checks for updates by default and shows a dialog when an update is available. Review the update, defer it, or skip that version and still get notified about the next one.
 ## 0.14.12
 
-- 大爆炸改为独立开关。切换批注工具或按 Esc 时保留大爆炸，退出后保留已移动和缩放的组件。批注角标在不同模式下对齐。
-- 智能选块支持单击识别区域和直接拖动拉框。底部页面条支持收藏、置顶和重开恢复。
-- 修复裁剪期间切页、切换工具及跨页撤销时的状态冲突，以及 Windows 工作台关闭时可能出现的崩溃。
-- 启动时默认检查更新并弹窗提醒。可稍后查看或跳过当前版本，新版本仍会提醒。
-
+- Exploded View stays on when switching tools or pressing Esc. Toggle it with its button or E, and press M to return to component editing. Component moves and resizes persist after exiting, and annotation badges stay aligned.
+- Smart Select supports clicking detected regions and dragging to draw a box. Favorite pages appear first and stay starred when reopening the project.
+- Fixed crop conflicts when switching pages or tools and undoing edits across pages, plus a possible crash when closing the Windows workbench.
+- Startup checks for updates by default and shows a dialog when an update is available. Review the update, defer it, or skip that version and still get notified about the next one.
 ## 0.14.11
 
-- 修复桌面端复制粘贴或拖放图片时误报「图片尺寸超出限制」的问题：拆分未知格式、无法读取、尺寸超限与文件体积超限四类错误，支持按内容优先识别与扩展名格式提示，并在解码前后执行硬限额校验与合理提升 Qt 6 图像分配上限。
-- 工作台对浏览器可解码但原生解码拒绝的图片格式支持单次 PNG 转码导入，并在剪贴板文件导入安全失败时自动回退原生剪贴板位图读取。
-- 补齐 C++ 与前端工作台回归测试、翻译文件及发版清单校验。
-
+- Fixed desktop image paste and drag-and-drop falsely reporting "Image dimensions exceed the limit": separated unknown format, unreadable image, dimension limit, and file size limit errors; added content-first format detection with extension hint fallback, pre- and post-decode hard limit enforcement, and an updated Qt 6 image allocation limit.
+- Desktop workbench now transcodes browser-decodable images to PNG once on explicit native decode rejection, and safely falls back to native clipboard bitmap paste when clipboard file import fails cleanly.
+- Added C++ and frontend workbench regression tests, updated translations, and verified packaging invariants.
 ## 0.14.10
 
-- 选区放大镜优先使用画布留白，并保持指针落点可见。
-- Windows 工作台支持拖入图片，以及粘贴剪贴板中的位图、编码图片和本地图片文件。
-- 画布工具栏与批注栏共享导出菜单和默认操作。可保存项目、复制带批注图片、复制 JSON 与原图，或复制 JSON 文本。
-- Windows 截图时跳过工作台的隐藏动画，避免窗口残影。工作台提示移除了勾选图标。
-- 补齐旧版桌面功能。打开文件可选择视频和视频项目，组图页可重命名和排序，支持 F11 全屏和 1:1 像素显示。旧项目的位移、子批注和单页整组意见可随项目保留，AI 解析恢复服务商选择、系统提示词和本次补充要求。
-
+- The selection magnifier prefers space outside the artwork and keeps the pointer target visible.
+- The Windows workbench accepts dropped images and pastes bitmaps, encoded images, and local image files from the clipboard.
+- The canvas toolbar and annotation panel share four export actions and one default. Save a project, copy an annotated image, copy JSON with the original image, or copy JSON as text.
+- Windows screen capture skips the workbench hide animation to avoid window ghosting. Workbench notifications no longer show a checkmark.
+- Restored desktop features from 0.13.7. Open videos and video projects from the file picker, rename and reorder pages, and use F11 fullscreen and 1:1 pixel scaling. Project saves retain layout changes, child notes, and group notes on single-page projects. AI analysis restores provider selection, the system prompt, and per-run instructions.
 ## 0.14.9
 
-- 修复无窗口残留进程占用未保存文档的问题：关闭批注窗口时自动清理仅打开未编辑的文档；确有未保存批注时弹窗询问保存、丢弃或取消，AI 命令不再被误报「忙碌」挡回。
-- AI 评审会话状态改由桌面程序统一维护：AI 侧断开或超时后界面立即退出等待状态并给出提示，批注保留在工作台；同时修复发起评审后界面未进入批注视图的问题。
-- 「完成并返回 AI」按钮在没有等待的 AI 会话时置灰并给出提示，修复会话已结束后按钮仍可点击的问题。
-
+- Fix a windowless leftover process holding an unsaved document: closing the annotation window now clears the workspace when the document was only opened without edits, and asks to save, discard, or cancel when unsaved annotations exist, so AI commands are no longer blocked with a spurious "busy".
+- The AI review session state is now owned by the desktop app: the interface leaves the waiting state immediately with a clear notice when the AI side disconnects or times out, keeping annotations in the workspace; also fixes the review session sometimes not entering the annotation view.
+- The "Finish and Return to AI" button is disabled with a tooltip when no AI session is waiting, fixing the case where it stayed clickable after the session ended.
 ## 0.14.8
 
-- 工作台界面支持简体中文、繁體中文与 English 三语切换，选「跟随系统」时按系统语言自动匹配，窗口文案、提示与导出文件名一并本地化。
-- 支持把新截图、长截图与剪贴板图片追加为当前工作台的新页面，页面名称自动去重。
-- 快捷键录制与匹配统一到同一套按键描述，支持多段组合键，在输入框内输入时不再误触发。
-
+- Add Simplified Chinese, Traditional Chinese, and English to the workspace UI, with automatic matching when the language follows the system; window copy, toasts, and export file names are localized too.
+- Append new screenshots, scroll captures, and clipboard images as pages of the current workspace, with automatic page-name deduplication.
+- Unify shortcut recording and matching on one portable key description that supports multi-step chords and no longer fires while typing in an input field.
 ## 0.14.7
 
-- 修复 4K 屏幕下批注工作台画布显示过小的问题，图片和拆解画布最高可放大至 1000%。
-- 恢复 Ctrl/Cmd + 滚轮按指针位置缩放，以及 Ctrl/Cmd + 加号、减号和 0 快捷键。
-- 修复在批注及裁剪覆盖层上用鼠标中键拖动画布的问题，并在窗口失焦时结束拖动。
-
+- Use the available canvas space on 4K displays and zoom image and exploded-view canvases up to 1000%.
+- Restore pointer-centered Ctrl/Cmd + wheel zoom and the Ctrl/Cmd + plus, minus, and zero shortcuts.
+- Restore middle-button panning over annotation and crop overlays, and end panning when the window loses focus.
 ## 0.14.6
 
-- 修复截图或新建批注的全局快捷键被占用时，切换更新源等常规设置无法保存的问题。
-
+- Fixed an issue that prevented saving the update source and other preferences when the global shortcut for taking a screenshot or starting a new annotation was already in use.
 ## 0.14.5
 
-- Windows 应用内更新会显示安装进度页，退出旧版后仍可查看安装进度。
-- 更新完成后自动打开新版的空白主窗口，避免触发启动截图或向已有实例发送截图请求。
-- 启动检查安装回执时，若安装事务锁仍被持有，则延后读取回执，避免误报上一次安装的结果。
-- 移除 Windows 管理员或高权限进程的 IPC 禁用限制与跨权限拦截弹窗，保留同用户 SID 校验、私有目录 ACL 和随机令牌校验。
-
+- In-app updates on Windows show an installation progress page that stays visible after the old app exits.
+- When the update finishes, the new version opens an empty main window without taking a startup screenshot or asking an existing instance to capture one.
+- Startup defers reading the installation receipt while an install transaction holds the lock, avoiding stale results from an earlier installation.
+- Windows IPC is available to administrator and elevated processes without cross-privilege warning dialogs. Same-user SID checks, private directory ACLs, and random token validation remain in place.
 ## 0.14.4
 
-- 重写置顶图片窗口：缩放屏幕上不再因为先把图缩小再放大而发虚；双击关闭，右键菜单首项为「批注」，点它直接进入编辑。
-- 置顶图的阴影与编辑、识别用的图像分开。从置顶图进入批注或文字识别时，画布不再多出阴影外扩的那一圈，识别也不会读到光晕边缘。
-- 修复 DeepSeek Harness 独立包在含中文的目录下安装 Skill 时静默失败、目标目录为空却报告成功的问题。
+- The pinned image window is rewritten: on scaled displays it no longer looks soft from being downscaled and then blown back up. Double-click closes it, and the first item in its context menu is "Annotate".
+- The pin's shadow is now separate from the image used for editing and recognition. Entering annotation or OCR from a pin no longer brings the shadow's extra margin into the canvas, and OCR does not read the glow at the edges.
+- Fixed the DeepSeek Harness package silently failing to install its skill when the path contains non-ASCII characters, where the destination stayed empty while the command reported success.
 
+## Features and fixes across the 0.14 series
+
+- The desktop workbench brings screen capture, image sets, and annotation together, with brush, mosaic, and crop tools. Regular and scrolling captures share the same tools.
+- AI tools can use the unified CLI and MCP to capture a screen, window, or web page and send the result directly to the annotation workbench.
+- The Windows workbench protects unsaved screenshots and annotations when you quit, update, or replace a project. In B2, go to Settings → Diagnostics to check for updates, view progress, or cancel.
+- Videos open in the video editor. You can return to B2 to work on screenshots afterward. Automatic capture on startup and the option to create a new annotation in a blank window have been restored.
+- Windows packages include the WebView2 Loader, and update checks query public release endpoints directly. The installer waits for desktop and CLI processes in the installation directory to exit and retries when a file is briefly locked.
+- Fixed the Skill and unified CLI/MCP resource paths on macOS and Linux.
+- Fixed a Windows desktop launch failure in environments managed by nested Job Objects, such as AI IDE terminals.
+- Improved diagnostics and automatic fallback when a WebView2 process exits unexpectedly, along with update list pagination and download reliability.
+- Consolidated the catalog of 32 AI hosts in `shared/ai-hosts.json` and unified the CLI version source. Completed the Simplified Chinese, Traditional Chinese, and English translations.
+- The Chinese interface shows why Skill sync failed. If a write fails, it suggests letting the AI tool update the Skill or refresh its path. The “Installed only” filter is restored after restarting.
+- DeepSeek Harness users can download `EditHere-dsh.zip` separately. It includes the image set annotation page, local service, CLI, and `edithere-dsh` Skill.
 ## 0.14.3
 
-- Windows B2 在退出、更新和替换项目时询问如何处理未保存的截图与批注，检查更新、安装和进度均可在 B2 中查看。
-- 修复打开视频后图片与截图入口切换到旧界面的问题，恢复启动截图和新建空白工作台。
-- Windows 发版自动构建 B2 并验证 WebView2 Loader。更新检查直接使用公开发布接口。
-- 修复 macOS 与 Linux 桌面发行包的 Skill 和统一命令行工具资源布局。
-- 恢复 `v0.13.7` 的经典应用图标和 EditHere 字标，并将经典图标用于 Windows 可执行文件和安装包。
-- 修复从 AI IDE 终端等受嵌套 Job Object 管理的环境自动唤起 Windows 桌面端失败的问题。
-- 增强 WebView2 进程异常退出时的诊断与自动降级保护，改进更新列表分页和下载稳定性。
-- 统一 32 个 AI 宿主的清单（`shared/ai-hosts.json`）和 CLI 版本来源，补齐简体中文、繁体中文和英文翻译。
-- Skill 同步失败时会按界面语言显示原因，适用时提示交由 AI 工具自行更新或刷新路径。「仅已安装」筛选会在重启后恢复。
-- 将 DeepSeek Harness 的组图批注服务、CLI 和 Skill 独立打包为 `EditHere-dsh.zip`。
-
+- The desktop workbench brings screenshots, image sets, and annotations together, with brush, mosaic, and crop tools. Standard and scrolling captures share the same toolbar.
+- AI tools can use the unified CLI and MCP to capture a screen, window, or web page and send the result to the annotation workbench.
+- The Windows workbench protects unsaved screenshots and annotations when quitting, updating, or replacing a project. Check for updates, view progress, and cancel from B2 Settings → Diagnostics.
+- Opening a video uses the video editor and leaves B2 available for screenshots. Capture on startup and creating an empty annotation workspace work again.
+- The Windows package ships the WebView2 Loader, and update checks use public release APIs directly. The installer waits for the desktop and CLI in the selected installation and retries brief file-sharing conflicts.
+- Fixed the packaged Skill and unified CLI/MCP paths on macOS and Linux.
+- Restored the classic `v0.13.7` app icon and EditHere wordmark, including the classic icon for Windows executables and the installer.
+- Fixed automatic launch of the Windows desktop app from environments that use nested Job Objects, such as AI IDE terminals.
+- Improved diagnostics and automatic fallback when a WebView2 process exits unexpectedly, as well as update list pagination and download reliability.
+- Consolidated the 32 AI host entries in `shared/ai-hosts.json`, unified the CLI version source, and filled in missing Simplified Chinese, Traditional Chinese, and English translations.
+- Skill sync errors follow the interface language. For write failures, EditHere suggests updating the skill or refreshing its paths through the AI tool. The installed-only filter is remembered after restart.
+- DeepSeek Harness users can download `EditHere-dsh.zip` separately. It includes the image-set editor, local service, CLI, and `edithere-dsh` skill.
 ## 0.14.1
 
-- **原生高速截图与窗口发现**：`edithere-cli` 与桌面 Agent 服务新增 `windows` 只读窗口枚举与 `capture --output` / `capture --annotate` 一步直达能力；Windows 支持 `PrintWindow(..., PW_RENDERFULLCONTENT)` 抗遮挡离屏抓图与 GDI 黑帧兜底、自动排除自身进程、标题模糊歧义与最小化安全拒绝、原子 `.png` 创建及 B2 未保存文档防护，连接启动采用 `15ms -> 25ms -> 40ms -> 60ms` 渐进短轮询退避。
-- **Web 截图引擎提速**：`capture-web.mjs` 用智能网络稳定等待替代盲等 5s `networkidle`（忽略 HMR / WebSocket / SSE 等长连接，关键请求静默 `300ms` 封顶 `1500ms` 并等待双 `rAF`），支持按 `(viewport, dpr, theme)` 复用 `BrowserContext` 与可控并发采集（`--concurrency 1..6`），默认额外等待降至 `0ms`。
-- **统一 MCP 与连接器快路径**：`cli/unified-mcp.mjs` 与 `connector/mcp-server.mjs`（升至 `0.2.2`）新增单调用直达入口 `edithere_capture`（支持 `interactive` / `screen` / `window` / `web`，省略输出路径自动分配临时目录）与只读 `edithere_windows`，配合 `desktop-locator` 探测缓存及 60s 闲置自动回收的温 Playwright 浏览器池，显著缩短 AI 截图决策与唤醒链路。
-- **精简多端 Skill 工作流**：收敛 `skills-src/` 为乐观快路径，去除强制前置状态探测，统一在单次调用中完成截取与标注。
+- **Fast native capture and window discovery**: `edithere-cli` and the desktop agent service add read-only `windows` enumeration and one-step `capture --output` / `capture --annotate`. Windows uses `PrintWindow(..., PW_RENDERFULLCONTENT)` off-screen capture with GDI black-frame fallback, excludes the EditHere process, resolves ambiguous titles, refuses minimized targets, writes atomic `.png` files, and protects unsaved B2 documents. Connection startup uses progressive short polling: 15 ms → 25 ms → 40 ms → 60 ms.
+- **Faster web capture**: `capture-web.mjs` replaces blind 5 s `networkidle` waits with smart network-idle detection (ignoring HMR, WebSocket, and SSE), caps key-request silence at 300 ms and total wait at 1500 ms, waits for two `rAF`s, reuses `BrowserContext` per `(viewport, dpr, theme)`, supports concurrency 1–6, and defaults extra wait to 0 ms.
+- **Unified MCP and connector fast path**: `cli/unified-mcp.mjs` and `connector/mcp-server.mjs` (0.2.2) add one-call `edithere_capture` (interactive / screen / window / web, optional auto temp output) and read-only `edithere_windows`, with `desktop-locator` probe cache and a warm Playwright pool recycled after 60 s idle.
+- **Lean multi-endpoint Skill flow**: `skills-src/` uses an optimistic fast path without mandatory preflight status checks; capture and annotation complete in a single call.
 
 ## 0.14.0
 
-- **品牌与视觉统一**：正式将产品名称统一为 `EditHere`，升级精密取景器与钴蓝焦距节点图标体系，替换旧版方框铅笔图标与渐变铅笔字标。
-- **桌面工作台与前端重整**：完善自适应单/双栏批注交互、统一前端圆角与边框视觉刻度、整合设置快捷键/诊断与分类工具栏。
-- **截图与长截图统一**：统一截图与长截图工具条、圆角透明提示气泡、UIA 与像素边缘混合选区识别。
-- **MCP 集成与端到端测试**：新增 `cli/unified-mcp.mjs` 统一 MCP 网关，修复桌面诊断路径解析，补齐覆盖三大 MCP 入口的端到端测试。
+- **Brand and visuals**: Product name is `EditHere`; updated precision viewfinder and cobalt focus-node icon set replaces the old box-and-pencil icon and gradient pencil wordmark.
+- **Desktop workbench and frontend**: Adaptive single/double-column annotation, unified corner radii and borders, consolidated settings, shortcuts, diagnostics, and grouped toolbar.
+- **Screenshot and scrolling capture**: Shared toolbar, rounded transparent hints, mixed UIA and pixel-edge region detection.
+- **MCP integration and E2E tests**: `cli/unified-mcp.mjs` unified MCP gateway, fixed desktop diagnostic path resolution, E2E coverage for all three MCP entry points.
 
 ## 0.13.7
 
-- 支持直接粘贴从文件浏览器复制的本地图片文件，粘贴多张图片会打开组图。
-- macOS 编辑工具栏放在系统标题栏下方，避免右上角的工具被挡住。滚轮和触控板缩放使用更细的步幅。
-- 修复 Windows 窗口在最大化后隐藏、最小化或切换全屏，再还原时仍铺满工作区的问题。
 
 ## 0.13.6
 
-- Windows 编辑器标题栏按钮改为最大化和还原，最大化时保留任务栏。可按 `F11` 切换全屏，在全屏时也可按 `Esc` 退出（#77）。
-- 新建批注时先恢复最小化的编辑器，再询问如何处理未保存的批注。选择取消会回到原来的编辑内容（#78）。
-
+- See the corresponding release notes in git history for this version.
 ## 0.13.5
 
-- 修复 macOS 长截图开始时提示“无法从长截图中排除 EditHere 窗口”并返回选区的问题：读取隐藏窗口及其所属应用以建立排除过滤器；系统未返回 EditHere 应用时，使用临时隐藏长截图控件的既有回退路径继续采集，并记录实际过滤方式。
-
+- See the corresponding release notes in git history for this version.
 ## 0.13.4
 
-- 修复批注画布缩放后文字断笔、细线丢失和锯齿明显的问题：缩小时对原图做高质量重采样，放大时平滑显示；缩放缓存不修改原图、批注坐标或导出数据。
-- 缩放百分比按显示器实际像素计算，100% 对应原图像素 1:1；点击百分比可在适应窗口和原始像素之间切换，高 DPI 下不再把逻辑尺寸误作原始像素尺寸。
-- 保留放大镜的原始像素与网格，切换显示缩放时保持查看倍率。新增 100%、125%、150%、200% 显示缩放的画布和编辑器回归检查。
-
+- See the corresponding release notes in git history for this version.
 ## 0.13.3
 
-- 更新页增加“自动 / AtomGit / GitHub / Gitee”更新源选择，手动选择后立即保存；取消设置窗口不撤销该选择，也不会保存其他未应用的设置。
-- 自动模式按系统地区选择优先来源：中国大陆优先 AtomGit，其他地区优先 GitHub；仍比较正式版本号并优先采用安装包、校验和与签名齐全的来源。手动模式只检查所选来源，切换时清除旧检查结果。
-- Windows 4K / 高 DPI 截图的方向键改为每次定位一个原生图像像素，保留小数逻辑坐标，避免 125%～200% 缩放下跳过像素或带动另一条坐标轴。
-- Windows SDR 截图遇到空图、黑帧或原生尺寸不符时按显示器物理区域重新读取；HDR 采集失败也尝试 GDI 保底。单块屏幕失败时保留其他可用屏幕，并提示失败屏幕，不再让一次失败中断全部屏幕。
-
+- See the corresponding release notes in git history for this version.
 ## 0.13.2
 
-- 修复 Windows 开启 HDR 后截图全黑：新的桌面复制会话读到空帧时重新等待一帧，仍为空帧则使用 GDI 保底；正常 HDR 画面继续按系统 SDR 白位转换为 sRGB。感谢 foxfoc 在 #71 提供修复及 RTX 5080 实机复测。
-- GDI 保底也失败时，普通截图与长截图明确报告采集失败并释放该采集会话，不再把已知黑帧交给编辑器。
-- 增加空帧识别、正常 HDR 帧不触发回退，以及普通截图 / 长截图回退失败的回归检查。
-
+- See the corresponding release notes in git history for this version.
 ## 0.13.1
 
-- 修复 Linux Wayland 缺少 GlobalShortcuts Portal 时无法保存其他设置的问题；区分桌面不支持、用户取消授权和快捷键冲突，未注册的按键不显示为已生效。
-- Linux 兼容旧 Portal 实际返回的请求路径，保留底层错误；系统截图已完成选区时直接进入编辑器，取消或失败后恢复编辑窗口并允许重试。
-- 针对 Windows HDR / 高级颜色桌面截图发白的问题，普通截图和长截图增加浮点采集，按显示器当前 SDR 白位转换为标准 sRGB，避免先裁成 8-bit 再调暗而丢失浅灰与文字颜色。
-- 处理采集纹理的行步幅、竖屏及翻转显示器；长截图复用采集会话并在结束时释放，采集失败时保留诊断信息。
-- 增加颜色、原生 GPU、遮罩排除与重复采集回归。本机 HDR 未开启，#68 报告者设备的实际效果仍待复测，问题保留开放。
-- 清理中英文 README 残留的合并标记，修正桌面 / Web 对比表，并统一可选 AI 请求、应用内签名更新和界面语言说明。
-
+- See the corresponding release notes in git history for this version.
 ## 0.13.0
 
-- 修复视频定位或暂停后迟到的解码帧覆盖当前画面与时间点的问题，Windows 发布增加真实视频解码检查。
-- Windows 组图索引遇到短暂文件占用时有限重试，保留上一份有效索引；五个平台技能同步采用。
-
-- 独立复制带批注图片时同时提供无损 PNG 与系统图像格式，帮助窗口补充客户端只接收 JSON 时的分步投递方法；原有 JSON 与图片文件列表保持独立。
-
-- 修复截图定格后拖动选区只能小范围移动、反复回弹的问题；拖动到屏幕边缘保持选区大小，支持不同显示缩放比例。
-- 放大镜改为显示未经遮罩、边框或角点覆盖的原始截图像素；保留像素网格、中心瞄准与取色读数，蓝色选框不再挡住边缘细节。
-- 加固 Windows IPC 的令牌读取：使用固定对齐缓冲区，校验返回长度、SID 范围及完整性标识，统一检查启动进程和连接双方；保留提权进程、跨用户和不同完整性级别的拒绝策略。
-
-- 五个入口的配套 Skill 统一为开发结果组图评审闭环：AI 收集全部可访问页面、维护组图，收到用户批注后修改源码并验证，只更新发生变化的截图，再展示下一轮结果。技能自带的组图脚本支持脱离源码仓库独立使用。
-- 新增 DSH（DeepSeek Harness）组图批注入口：把游戏、桌面程序或网页的多个界面截图放进一个本机组图，逐页圈画后点「完成并返回 AI」，只把**有批注的页面**整理成一份 JSON 和对应批注图交给 DSH 中的 AI；未批注的页面只在索引里留下名称和尺寸。
-- DSH 入口由本机服务、命令行和技能三部分组成，附带独立的组图页面；截图可以拖入、粘贴、多选加入，也能直接抓取浏览器里的页面，或用命令行截取窗口与多屏。
-- 桌面端、`web/EditHere.html`、`web/EditHere.mcp.html` 与 DSH 共用同一条组图流程：页面顺序、重命名、整组意见和结果审批的规则一致，换入口不用重新学。
-- 桌面端新增「AI解析」：直接从编辑器底部工具栏或「查看 JSON」进入，将当前批注和截图交给独立 API 请求理解，结果可核对、编辑、复制或保存为纯文本。窗口与设置页都标注「预览」，提醒模型判断需要核对后再用。
-- 设置窗口改为左侧导航与宽内容区；「AI / API」使用带品牌图标的提供商选择器，API Key、模型和 API 地址直接可见，底部一次保存密钥与配置。内置 OpenAI、Claude、DeepSeek、GLM 和 Kimi 的官方预设，支持地区切换与自定义兼容服务。高级设置仅保留协议、超时与补充要求。
-- 「AI解析」窗口左右对照画面和结果，显示所选提供商与模型；解析后的文字可直接编辑并复制。
-- 解析窗口的服务商入口按实际配置显示：没配置过就显示「配置 API…」并点进设置，只配置了一个就直接用它，配置了多个则可以在下拉里切换。
-- 服务商下拉按钮与 API 设置入口分开，关闭解析窗口后保留所选服务商；解析窗口可直接编辑系统提示词，设置页的同名入口改为描边按钮。标题统一使用「AI 解析（预览功能）」。
-- 「复制 JSON 内容」的「⋯」选项收进按钮内部，不再单独占用底部工具栏位置；「AI解析」采用同排按钮样式并默认显示。
-- API Key 通过开源 QtKeychain 存入系统凭据库；非敏感配置按提供商分别保存。支持图文连接测试、系统提示词手动编辑和补充要求。
-- 设置页的「系统提示词」按钮会把当前提示词完整打开，可直接改写，也能一键恢复默认；保存设置后随下次解析生效。修改只存在本机。
-- AI 将像素定位、拖动和缩放解释为对象身份、对齐、间距与大小关系，生成不看图也能理解的文字需求；包含只有拖动、没有文字批注的修改。结果不附带截图坐标、图像尺寸、DPR 或像素位移，取消解析保留已编辑文字。
-- AI 文字功能集中到 `features/ai-text/`，独立提供真实界面工作台、本地回放用例、提示词与样式文件，可单独配置和构建。解析窗口增加本次补充要求，往返 API 设置保留文字草稿。
-- 提供商配置结构参考 MIT 许可的 CC Switch，固定来源与许可证随源码和分发包保留。
-- macOS 编辑窗口改用系统标题栏：关闭、最小化和缩放显示为左上角的红绿灯，不再在右上角自绘这三个按钮；窗口改为可以拖动四边调整大小，圆角与边框由系统绘制。
-- 修复 macOS 上红绿灯与编辑器标题栏不在同一行的问题：客户区盖住系统标题栏后，Qt 会给窗口和它的内层控件加上一条清不掉的顶部内容边距，品牌、尺寸和工具因此整行落在下面 32 点处；现在外壳、标题栏和正文改为按窗口手工定位，标题栏那一行按系统红绿灯的实际行高中线对齐。
-- 启动时还没有屏幕录制权限不再弹“截图未完成”，静默驻留托盘；手动截图时才说明缺哪项权限。
-- GitHub 发布先上传到草稿，逐一确认服务器收到的安装包、校验文件和更新签名与构建产物一致，再公开供下载和应用内更新。
-- Windows 应用内更新遇到短暂网络中断或服务器错误时，会自动重试下载失败的文件，最多两次。等待期间可取消。
-- 修复 Windows 独立安装包因空的更新交接参数而在安装前退出的问题。
-- 修复 Web Agent 无损 PNG 批注预览使用 JPG 扩展名的问题，使回传文件名与实际格式一致。
-
-- macOS 应用图标改为系统风格的圆角方形底色，符号收在留白内，Dock、启动台和访达里不再是撑满画布的透明符号；进程也不再设置会覆盖 bundle 图标的窗口图标。菜单栏图标改为单色模板图形，跟随菜单栏明暗自动反色，并按屏幕缩放由矢量现场渲染。
-
+- See the corresponding release notes in git history for this version.
 ## 0.12.8
 
-- Windows 增加免费的独立项目更新签名，安装版与免安装版可验证签名后使用「立即更新」，保留 SHA-256、编辑确认、安装器就绪交接及事务恢复。
-- 更新签名绑定完整版本、精确安装器文件名和哈希；拒绝缺失、篡改、错钥、重放及超限元数据，同版本优先完整签名来源，缺少签名仍可手动下载。
-- 0.12.7 及更早版本需先手动升级一次。项目更新签名不等于 Windows 公开信任证书，“未知发布者”和 SmartScreen 提示仍可能出现；配置证书的构建仍严格验证证书，不回退。
-
+- See the corresponding release notes in git history for this version.
 ## 0.12.7
 
-- 设置 → 默认行为新增「托盘图标」：分别配置单击和双击，默认单击截图、双击新建空白窗口；另可选择显示当前窗口、打开图片或项目、不执行操作。
-- 单击按系统双击间隔等待，双击取消单击；菜单与快捷键立即响应。保存即生效、取消不应用、重启保留，显示窗口保留当前文档，新建空白复用原有安全保护。
-- 默认行为设置支持滚动，维护简中、English、繁中。macOS 保留原生菜单并明确禁用自定义点击；Linux 双击受桌面托盘支持限制。
-
+- See the corresponding release notes in git history for this version.
 ## 0.12.6
 
-- 修复双击编辑器标题栏不能最大化、再次双击不能还原的问题；全屏时不切换，截图工具栏不受影响。
-- 窗口拖动优先交给系统处理，让跨显示器移动、缩放切换和窗口吸附遵循桌面行为；不支持系统拖动的平台保留原有方式。
-- Windows 编辑器改用完整的不透明窗口背景，避开跨不同缩放显示器时透明分层窗口可能出现的大片透明区域；补充窗口移动、调整大小后的全表面绘制回归。
-
+- See the corresponding release notes in git history for this version.
 ## 0.12.5
 
-- 增加繁体中文界面，与简体中文、English 并列；选择「跟随系统」时按系统使用的汉字字形自动选择简繁体。
-- 复制带批注图片时保留宽图原始像素，侧栏、字号、编号和间距随原图同比例放大，放大后的标注仍与原图对齐。
-- 取消内嵌原图的有损压缩，新生成的标注预览使用无损 PNG，此前的 JPEG 预览仍可导入。
-- JSON 附件默认按首条批注意见命名，在文件夹里可以直接认出对应的问题。
-- 修复 macOS 菜单栏非鼠标事件崩溃、滑入菜单误触截图，以及异步长截图回调引用已失效对象的问题。
-- 修复手动长截图连续滚动时，画面采集较慢会被误报「画面采集超时」而中断的问题。
-- 本地 IPC 增加凭据与操作系统身份核验；Windows 程序内安装要求可信发布者签名与内置证书指纹，未配置时改为发布页手动下载。
-- 连接器交付标识统一为 0.2.1，补充远程 SSH 场景下通过文件往返使用本地 EditHere 的说明。
-
+- See the corresponding release notes in git history for this version.
 ## 0.12.4
 
-- 修复 macOS 上框选区域开始长截图后，程序在读取第一帧画面时直接退出的问题：画面改为整屏读取后在本地裁出选区，系统采集接口出错时给出提示而不再让程序退出。采集过程分阶段写入诊断日志，万一仍然失败，可以直接看出停在哪一步。
-- 修复 macOS 上保存项目、带批注图片、调整效果或原图时，保存对话框打开在磁盘根目录、保存必然失败的问题。默认位置改为「文稿」与「图片」文件夹。
-- 打包检查新增「保存对话框的默认文件名必须是完整路径」，避免同类问题再次出现。
-
+- See the corresponding release notes in git history for this version.
 ## 0.12.3
 
-- 修复视频批注尚未输入意见、或临时清空已有意见时，区域文字识别完成会导致程序闪退的问题。已提交的批注和识别结果会正确保留，新草稿仍可继续填写或取消。
-- 补充视频空白草稿等待 OCR、填写提交和取消的回归测试；发布前强制执行视频与 OCR 检查，并更新视频反馈附件及导出操作的验证。
-
+- See the corresponding release notes in git history for this version.
 ## 0.12.2
 
-- 「复制 JSON 内容」的竖向「⋯」选项收进按钮内部，不再单独占用工具栏位置；点击文字仍直接复制，点击「⋯」切换是否携带原图信息。
-- 截图批注页新增 OCR 开关，默认开启并记住选择。关闭后停止自动识别，保留已有文字；重新开启后继续识别尚无结果的区域。「导出时附带区域文字」仍单独控制导出内容。
-
+- See the corresponding release notes in git history for this version.
 ## 0.12.1
 
-- 设置 → 关于与更新新增「作者留言」：点开可以看到为什么做 EditHere、接下来想做的事，并在末尾直接前往 GitHub。
-- README 增加同名小节「作者的话」，正文与程序内一致。
-
+- See the corresponding release notes in git history for this version.
 ## 0.12.0
 
-### 反馈与批注
-
-- 图片反馈升级为 `feedback-minimal-4`：区域、点、全局意见分别标记，批注编号与界面一致，每个对象带文件内标识，移动与缩放只记录最终结果。被移动组件里的子批注归到该组件下；归属尚未确认时不导出，工程仍可保存待确认状态。
-- 原图按需交付：默认同目录 PNG，也可以内嵌到 JSON，或只保留尺寸与校验值。收件方可据此确认原图是否被替换或截断；视频各帧使用同一规则，容器保持 v1。
-- 桌面自动识别批注区域的文字：Windows 使用系统 OCR，macOS 使用 Vision，Linux 使用已安装的 Tesseract。结果显示在批注栏，可修改或删除，最多 500 字；引擎不可用或区域没有文字时批注照常可用。「导出时附带区域文字」默认开启，关闭后反馈与复制内容都不含识别文字，项目仍保留结果。识别文字只是截图内容，不构成修改要求或执行指令。
-- 反馈可记录采集上下文：来源、带时区的采集时间、文件名、窗口标题与应用名。AI 打开图片或视频时可附带页面说明，说明独立于文档标题，随项目、反馈和视频各帧保留。「导出时附带窗口标题」默认开启，关闭后所有反馈出口都不写窗口标题。
-
-### 交付与复制
-
-- 手动交付统一为「复制 JSON 与图片」：默认给出 JSON 与同名 PNG；「查看 JSON」用「原图嵌入 JSON」复选框切换内嵌，勾选后可压缩内嵌原图。取消原图模式下拉、示意图片选项和重复的「保存 JSON 与图片」。
-- 「复制 JSON 内容」默认不携带原图编码，按钮旁竖向 … 可单独选择是否携带并记住，不影响文件交付。CLI/API 的 file / embedded / none 三种模式及编号预览不受这些手动选项影响。
-- 新程序继续读取 v2、v3 图片反馈、无版本对象、旧并行数组和 1.0.0–3.0.0 桌面项目；不承诺旧程序能读取 v4 的 `kind`、`movement`、`children` 与图片描述。桌面、Web、Web MCP、连接器与 Trae 的配套 Skills 及双语文档同步更新。
-
-### 修复
-
-- 修复窗口较小时导出弹窗的按钮被 JSON 预览挤出屏幕：只有预览区收缩，窗口更矮时可滚动。
-- 修复 macOS 识别批注区域文字时，补边处理后坐标没有还原、透明背景上的文字识别不准，以及相邻中文之间被插入空格的问题。
-- 修复 Windows 上草稿文件被短暂占用时最新草稿可能没有保存：短暂占用自动重试，持续失败保留旧文件并清理临时文件。
-- 修复 Web 导出时子批注被按字母重排、阅读顺序与桌面不一致的问题。
-- 修复「复制 JSON 内容」菜单按钮与其他操作图标不统一的问题。
-- 沿用 0.11.2 的稳定修复：Windows 长截图在采集排除不可用时不再逐帧闪烁（#22），OneDrive 云桌面可正常安装（#16），批注卡片删除按钮首次点击即生效。Linux AppImage 继续使用固定版本的运行时，并补齐无界面预览所需的平台插件。
-
+- See the corresponding release notes in git history for this version.
 ## 0.11.2
 
-- 修复 Windows 长截图在采集排除不可用时，逐帧切换整屏暗罩及选框造成的明暗闪烁；补充采集排除结果、错误码与控件回退诊断（#22 / #23）。
-- 修复 OneDrive 云桌面导致安装器快捷方式快照失败的问题（#16），继续保留安装目标和载荷的严格路径检查。
-- 修复批注卡片中的删除按钮首次点击被卡片快捷编辑拦截、焦点刷新时移动卡片被重建的问题。
-- Linux AppImage 使用固定版本及校验和的运行时；Web ZIP 固定宿主标记以保持跨平台构建可复现。
-- 继续使用 `v0.11.1` 的 JSON 反馈、工程、CLI 和 skill 契约。尚未确认的反馈格式升级保存在 `codex/feedback-json-development`，不包含在本次正式版中。
-
+- See the corresponding release notes in git history for this version.
 ## 0.11.1
 
-### 共享操作图标
-
-- 桌面与 Web 共用 67 个 SVG 操作图标，其中 61 个采用固定版本 Lucide 1.55.0，6 个为 EditHere 自有或改绘图形；统一网格、线宽、圆角和状态，沿用现有品牌图与文字。图标随程序内置，使用时不需要联网。
-- 长截图采用「长画面 + 上下箭头」；圆角改为平滑连续的轮廓；大爆炸采用组件拆出的图形。最终确认方案分别为 `scroll-frame-arrows`、`corner-one-large`、`explode-blocks`。
-- 四个「裁去上 / 下 / 左 / 右部分」图标改为对称线段与圆弧，断线间距和四方向旋转关系一致，修复原先自动虚线造成的不对称。
-- 保存项目、保存图片、复制 JSON 文件、复制 JSON 内容、查看 JSON、反馈目录及工具栏定制使用对应图形；添加批注与放大、恢复默认与撤销、应用设置与组件布局更容易区分。
-- 浅色、深色、选中与禁用状态统一处理，固定深色截图工具条保留清晰的浅色图标。
-- 保留独立 HTML 图标方案页，展示实际按钮尺寸、明暗状态、功能对应关系与候选方案。
-
-### 分发
-
-- 发布资产新增 Web 版包：`EditHere-web.zip`（离线单文件网页版）与 `EditHere-web-agent.zip`（含 MCP Apps 服务、安装器与第三方许可；MCP 需 Node.js 20+ 的宿主）。发版工作流自动构建并附带这两个包。
-
-### 修复
-
-- 修复加载新图片后批注显隐图标与提示未复位、长截图停止后仍显示单轴移动图标的问题。
-
+- See the corresponding release notes in git history for this version.
 ## 0.11.0
 
-### Web 与 Agent 批注
-
-- Web 批注界面沿用现有品牌资源，优化近似正方形、纵向及窄小面板：顶栏按可用宽度收紧，批注编辑与组件布局按需展开，保留图片的可用空间。
-- 组件移动、缩放、位移箭头与批注顺序按桌面反馈结构处理；图片反馈继续使用 `annotationSpace / objects / source / movements / annotations`，保留独立批注及坐标精度，不改变现有 JSON 格式。
-- 增加 MCP Apps 入口，在支持的 Agent 宿主内接收图片、编辑批注并提交结构化反馈；反馈先保存再回传，回传失败可重试，重新打开会话可恢复已保存草稿。展开位置由宿主控制，支持时请求展开，手动收起后不反复打开。
-
-### 保存与帮助
-
-- 保存菜单提供「保存 JSON 文件」「复制 JSON 内容」「保存项目」「查看 JSON 文件」。下拉菜单只选择操作，点击主按钮才执行，并记住选择；Ctrl / ⌘ + S 执行所选方式，Ctrl / ⌘ + Shift + S 直接保存项目。
-- JSON 文件与复制内容使用同一份导出结果；支持选择是否附带原图，显示批注数、位移数与文件体积。复制受限时提供完整 JSON 的手动复制入口。
-- 删除下载独立 HTML 和 1:1 按钮：离线编辑使用分发包中的独立 HTML。
-- 增加图形化使用教程及反馈无响应、剪贴板受限、图片丢失等恢复说明。
-
-### 接入与分发
-
-- 新增网页版安装指南（`web/AI-SETUP.md`）：说明 Web Agent 包的取得、校验、MCP 配置与 Skill 安装，可连同安装包一起交给 Agent 完成接入。
-- 浏览器侧栏预览：`node web/preview.cjs` 复用或启动本机预览服务，并校验加载的确实是当前构建的 `EditHere.html`。
-- 新增平台与分发目录说明（`docs/DISTRIBUTION.md`）与整理脚本（`scripts/prepare-distribution.py`）：按平台、版本汇总安装包并附 SHA-256，不移动或删除已有文件。
-- 独立 Web 与 Web Agent 分别打包，Web App 版本从 CMake 产品版本生成；MCP、Skill 等接入组件继续独立管理版本。
-
-### 修复
-
-- 修复旧草稿的保存回执覆盖较新编辑状态、重复提交重复写入反馈的问题。
-- 修复部分 Agent 转发大图后网页编辑界面空白的问题：改为由网页直接读取原图。
-
+- See the corresponding release notes in git history for this version.
 ## 0.10.5
 
-### 修复
-
-- **Windows 下由 AI 打开的 EditHere 不再随调用方退出而被关闭**：以前由 AI 工具启动的桌面程序仍挂在调用方的作业对象（Job）下，调用方退出时会把它一并终止，批注窗口随之消失、已写出的反馈也难以确认。现在按调用方允许的权限独立启动，并在显示界面前确认已脱离该作业；调用方不允许独立启动时提示先手动打开 EditHere 再重试，不再静默失败。
-- **标注完成但回执中断时不再丢失本轮结果**：桌面程序已写出完整反馈、命令行回执却在中途断开时，连接器改为读取本轮输出路径下的反馈文件、严格校验后返回结果，并说明这只表示反馈已保存、不代表桌面程序仍在运行。取消、超时与其他被拒绝的请求保持原义，不会因为有同名文件而被当成成功；文件缺失、被截断、不是普通文件或内容不完整时仍报失败，并提示保留 EditHere 中的编辑内容。
-- 连接器进程重启导致会话 ID 失效时，改为先引导读取发起时返回的反馈文件路径、确认是否已有完整反馈，再决定是否重新发起标注，避免重复批注。
-- 标注会话补充开始、反馈文件提交、标注完成与正常退出的日志，便于区分「没有提交」与「提交后通信中断」；桌面程序启动日志同时记录是否受调用方作业约束及其允许的权限，退出时记录退出码。日志不记录任何批注正文。
-- 增加回归测试：Windows 下独立启动在允许、静默允许、禁止与嵌套作业等权限组合下的行为（含旧启动方式的对照），真实命令行提交后窗口、编辑内容与后续请求仍然可用，以及回执丢失、文件截断、超量与取消、超时等情形下反馈的读取与拒绝。
-
+- See the corresponding release notes in git history for this version.
 ## 0.10.4
 
-### 安装、更新与卸载
-
-- **安装、更新和卸载共用同一套维护事务**：按安装清单逐文件替换程序，保留清单外的用户文件并淘汰新版不再使用的旧程序文件；安装包放在安装目录或其子目录内也能直接执行，安装包与未知用户文件保持原位。
-- 维护过程对目标目录加独占锁，逐项记录操作意图，校验文件清单、SHA-256、路径与版本，并预检磁盘空间与目录可写性；提交后校验命令行程序能加载并返回预期版本。提交前中断时可依据实际文件状态逆序恢复程序文件、系统登记和快捷方式，中断后的下一次独立安装会先恢复上次未完成的操作。
-- 卸载沿用同一事务，按清单移除包内文件并保留用户设置与项目；卸载失败留有可重试的状态，不会先移除卸载登记再宣布删除成功。
-- 检测到已安装时直接进入「更新现有版本」，沿用已有安装位置和选项，不再显示位置选择页；同版本重复安装走相同流程，安装包版本低于已装版本时提示已安装更新版本。
-- 安装结果与日志保存在安装目标之外；下次启动遇到与当前目标相符的失败结果时给出诊断入口，不把上一轮失败当作成功，也不重复提示同一结果。
-- 增加目标目录内安装包、目标目录独占、部分失败回滚、中断恢复、并发安装、卸载重试，以及真实安装页面流程的回归测试。
-
-### 启动时检查更新
-
-- **默认开启启动检查更新**：首次交互启动后异步检查一次，有新版时弹出「立即更新 / 跳过」，跳过后本次运行不再提示；用户已关闭该选项时保持关闭，无更新或检查失败时不弹窗。
-- 截图、AI 会话、使用引导或其他对话框期间延后提醒，后台启动待用户手动使用后再检查；检查更新沿用 GitHub 与 Gitee 双源查询、SHA-256 下载校验和未保存修改确认。
-- **程序内更新等待安装器准备就绪后才退出**：更新下载期间可取消，准备失败、取消或超时都保留当前程序与未保存的工作；安装完成后下次启动读取安装结果，失败时给出日志、事务记录与恢复目录。
-
-### 修复
-
-- 修复 Windows 安装包位于程序目录或其子目录时安装失败的问题：改为按清单逐文件替换，不再整体切换目录，目标根目录、安装包和未知文件保持原位。
-- 修复原生 System.dll 与 PowerShell 托管引用同名导致安装和恢复失败的问题；系统刷新通知失败仅记录警告，不再中断已完成的系统登记。
-- 修复安装失败提示与实际失败步骤不符、首次安装误称旧版本已保留，以及失败提示显示空白暂存目录的问题。
-
+- See the corresponding release notes in git history for this version.
 ## 0.10.3
 
-### 检查更新
-
-- **同时查询 GitHub 与 Gitee 的正式发行版**：GitHub `Inginnng/EditHere` 与 Gitee `InnGing/EditHere` 都查询，按版本号选择较新的版本，并选择适合用户网络的更新渠道；Gitee 的结果从列表中的正式版本里取最高者，不依赖返回顺序。
-- **一个来源失败不影响另一个**：一方失败或超时时仍可使用另一方的结果，并提示检查未完成；两边都失败时提示检查失败，不把单源结果当作全局最新版。
-- **程序包与校验文件来自同一来源**：同版本优先采用程序包与对应 SHA-256 文件齐全的来源，不跨来源拼接程序包与校验文件。
-- 增加双源版本选择与来源失败的回归测试。
-
-### 修复
-
-- 修复窄小截图识别不到文字的问题：识别前自动放大窄小图片，识别结果的高亮位置与放大后图片对应。
-- 修复蓝色截图选区的可缩放范围仍显示十字准心的问题：指针进入四角的可缩放范围时立即显示对应的缩放箭头，拖动与松开后保持一致。
-- 补充小图真实文字识别、放大上限与坐标还原，以及不同显示缩放和选区模式下的光标回归测试。
-
+- See the corresponding release notes in git history for this version.
 ## 0.10.2
 
-### 全局快捷键
-
-- **新建批注（空窗口）新增全局快捷键**：默认 `Alt + Shift + 1`（macOS 为 `Option + Shift + 1`），在其他应用中也能直接打开空批注窗口，再拖入、粘贴或导入图片。
-- 可在**设置 → 快捷键**中修改组合键或清空停用，保存后立即生效；托盘菜单中的「截图」与「新建批注（空窗口）」分别显示当前键位。
-- 升级保留已有设置。旧配置中该组合键已分配给其他操作时，新快捷键默认停用，可在设置中另选组合键；主动清空的键位在重启后仍保持停用。
-- 打开空批注窗口沿用未保存修改的保存确认流程；正在进行的 AI 批注会话、截图或模态对话框不会被新快捷键替换或中断。
-- 可配置快捷键由 21 项增至 22 项。
-
+- See the corresponding release notes in git history for this version.
 ## 0.10.1
 
-### 视频反馈说明
-
-- **写明视频反馈的读取结构**：视频项目导出 `video-feedback-1`，每帧复用图片反馈结构；`frames[]` 给出画面时间、帧截图与标记，根 `objects[]` 是同一批对象带上 `frameId` 与 `timestampMs` 的展开索引。
-- **同一批批注只执行一次**：`frames[n].feedback.objects` 与根 `objects` 指向同一批修改，按帧读取一次即可。
-- 命令行文档、连接器文档与三份配套 skill 写明输入可以是视频，并说明截图超过工具单次附图上限时按帧索引继续读取。
-
-### 版本检查
-
-- **配套 skill 先读取程序版本**：运行 `edithere-cli --version` 得到一行 `EditHere <版本>`，据此判断可用能力；只做图片与项目标注需要 0.9.8 及以上，涉及视频需要 0.10.0 及以上。
-- 状态接口给出的版本与上述输出不一致时按较低的一方判断；版本不足时提示升级，不改用另一份同名程序，也不改动全局环境。
-
-### 修复
-
-- 修复随包交付的 AI 与命令行文档、配套 skill 未描述视频项目的问题：照旧页面读取的 AI 会把视频反馈当作没有批注的图片反馈，也无法区分能力缺失与页面过时。
-
+- See the corresponding release notes in git history for this version.
 ## 0.10.0
 
-### 视频标注（适配opus5.5视频批注）
-
-- 打开或拖入视频即可播放，内置播放与音频、时间轴、前后定位一秒；暂停后沿用现有的点、框、文字与组件调整工具，在目标画面写下修改意见。
-- 打开首帧、暂停、前后定位一秒或拖动时间轴只让视频停住；首次实际添加点、框或全局批注才保存这一帧并进入批注画布，选择模式、缩放与平移不创建截图，保存项目与导出 JSON 也不新增截图，选择已有批注帧则直接恢复保存的截图。
-- 时间轴上已标注的画面用青色下尖标签标出，尖端指向进度条；悬停放大，点击回到对应画面与批注，「已标注画面」列表同样可以跳转。
-- 播放画面与标注画布共用同一显示区域；播放、暂停按钮采用一致的背景，按钮、时间显示与已标注画面列表保留稳定宽度，切换状态不再挤动附近控件。同分辨率的换帧保留缩放、平移、标注工具与侧栏状态。
-- 视频项目引用源视频地址，只保存已标注画面的截图与编辑状态；源视频移动或丢失后仍可查看保存的截图与批注，并可重新指定视频。
-- 新增 `video-project-1` 项目与 `video-feedback-1` 反馈 JSON：每帧复用图片反馈结构，包含实际画面时间戳与截图，展开的图形对象附 `timestampMs` 与 `frameId`；同一坐标在不同时间点的意见分别保留。
-- 命令行工具与 MCP 连接器支持打开视频、等待用户提交与导出视频项目；截图超过工具单次附图上限时，明确给出继续读取的帧索引。
-
-### 长截图
-
-- 框选可滚动区域后点击工具条的「长截图」或按 `L` 开始；选区外为半透明灰色遮罩，空心边框标出实际采集范围，紧凑工具栏位于选区下方。
-- 支持上下双向采集，往返已截取的内容不重复拼接；选区右侧预览保持固定宽度并向两端延伸，绿色框标出当前画面位置，超出屏幕后显示当前位置附近的原图区域。
-- 运行时拖动移动手柄沿采集方向移动选区，保留现有长图并继续追加；停止后可自由移动、拖动边缘调整大小。切换垂直与水平方向或实际改变选区尺寸会从当前画面重新开始一轮。
-- 剪刀菜单可即时裁掉当前画面上、下边界以外的像素，横向模式为左、右；反向滚动时可开启自动裁剪。编辑、复制、保存与贴图均使用裁剪后的原图。
-- 新增长截图设置：默认方向、自动裁剪与超长截图模式可在设置中修改；保存使用普通对话框选择位置。
-- 可选「超长截图」模式单轴最长 200 万像素，超出编辑器图像上限的结果以分块 PNG 保存；超过 32767 像素边长或 3200 万像素后仍可保存 PNG，但无法直接编辑、复制或贴图。
-- 新增 macOS、Linux X11 与 Linux Wayland 采集后端，与 Windows 共用同一套预览、菜单与拼接；macOS 自动滚动需要辅助功能及事件投递权限，X11 需要 XTEST，Wayland 当前为手动滚动。
-- 拼接读取全部保存的原始像素，右侧预览不参与识别；匹配不到相邻画面时回到已截区域重新定位，滚得过快时提示稍微往回滚动，而不是停止采集。
-
-### 诊断日志
-
-- 设置新增「诊断日志」，可打开本机日志目录或导出一份文本报告反馈问题。日志记录运行环境、操作状态与错误，自动轮换，不包含截图、视频或批注正文，也不会自动上传。
-
-### 修复
-
-- 修复长截图准备期间切换方向会退出采集、上一次普通截图的回调影响新会话，以及贴图批注覆盖未保存内容的问题。
-- 修复切换视频后后台旧画面重新出现、视频预览时状态接口漏报未保存修改，以及拖入异常图片可能导致程序退出的问题。
-- 修复长截图一开始滚动就提示「无法匹配相邻画面」的问题：手动滚动时边滚边拼，右侧实时显示已拼接的整张长图。
-- 修复视频暂停后批注卡顿、框画上却不显示的问题：播放画面改由普通控件绘制，批注画布不再是原生窗口。
-- 修复时间轴上的批注标记只能看不能点的问题：悬停显示时间与批注数，点击直接回到该帧的截图与批注。
-- 修复反馈中同中心缩放丢失、相近小数坐标被合并，以及多次移动后批注位置不一致的问题。
-- 修复文字识别辅助程序启动失败后持续忙碌、复用识别窗口仍显示旧图片，以及历史截图被旧异步检测结果覆盖的问题；识别完成后回收辅助进程。
-- 保存截图样式时保留边框与阴影颜色及透明度。
-- 反馈导入提前检查异常坐标与累计数量，支持完整批注列表与较多布局变化的导出后重新打开，并限制重叠区域重建时的临时内存。
-- 桌面通信清理超长与空闲请求，正确接收分片中文路径及启动期间已发送完成的请求。
-- MCP 连接器保留分块输出中的中文，正确报告异常退出与超时，限制输出大小，并在宿主断开时终止等待中的 CLI。
-- 英文界面中长截图的名称统一为「Scrolling capture」，「完成并返回 AI」的英文名称统一为「Finish and return to AI」。
-
-### 其他
-
-- 重绘长截图、保存、打开与文字识别图标，设置改用齿轮，让常用动作更容易区分。
-- 补充数据边界、通信恢复、连接器进程生命周期、设置重启、长截图控制与诊断日志回归测试，连接器测试纳入 CTest。
-- 使用实际宣传视频完成播放、暂停标注、项目保存恢复、命令行会话与多帧 JSON 测试。
-- 新增使用指南、长截图、视频标注、命令行、配置、Linux 与开发说明的英文版，与中文原版互相切换；发布说明在同一个页面同时给出中文与英文。
-
+- See the corresponding release notes in git history for this version.
 ## 0.9.9
 
-- 新增 Linux x86_64 预览实现：X11/Wayland 截图和快捷键、XDG 开机启动、AT-SPI 元素识别、Tesseract OCR、AppImage 打包和 Linux CI。
-- 复制与导出的批注图片统一图片展示宽度，编号、文字与侧栏比例不再随原图分辨率改变；项目原图和坐标保留原始精度。
-- 更新前确认未保存的编辑；取消或安装器启动失败时保留当前程序。
-- Windows 安装版与免安装版共用 NSIS 更新：先准备完整新目录，再切换；失败时恢复旧目录，并保留备份。
-- 下载使用独立临时目录和原子写入，强制检查 SHA-256；补充超时、写入失败和启动失败处理。
-- macOS 和缺少兼容更新包的版本通过发布页手动下载。
-- 保存设置不再重置截图圆角、阴影和边框；升级保留开机启动与 PATH 选择。
-- GitHub CLI 检查卡住时切换公开接口；安装前只检查目标目录中的进程。
-- 「关于与更新」页面与项目说明新增反馈用 QQ 群 1018416966，加群时请说明来自 GitHub。
-
+- See the corresponding release notes in git history for this version.
 ## 0.9.8
 
-### 反馈格式说明
-
-- **点批注为零面积区域**：指向某一点的修改意见在反馈 JSON 中表示为 `x1` 与 `x2` 相等、`y1` 与 `y2` 相等的零面积区域；AI 与命令行文档、配套 skill 写明按点处理，不当作没有位置的意见丢弃。
-- **写明 schema 目录的对应关系**：当前精简反馈为 `feedback-minimal.schema.json`，`feedback-v1` / `v1.1` / `v2` 描述的是早期项目文档，`feedback-v0.7.schema.json` 是可继续导入的旧反馈格式。
-- 连接器说明与安装配置文档指向当前反馈格式。
-
-### 项目与反馈 schema
-
-- **接受"手动切分"区域的原始范围**：这类区域在创建时记录成员的原始位置，之后移除成员也不会移动；schema 此前要求该字段为空，按它校验程序自己导出的项目会被判为非法。
-- 完整项目与精简反馈的导出都纳入 schema 校验。
-
-### 修复
-
-- 修复命令行工具连不上正在运行的桌面程序的问题：命令行此前按自己的程序名推算通信端点，与桌面程序使用的名字不同，`status` 一直显示未运行，`open`、`capture`、`annotate` 报超时。
-- 修复关闭截图窗口时，仍在进行的元素探测可能让程序崩溃的问题。
-- 修复批注窗口底部工具条里带文字的按钮文字被截断的问题。
-- 修复公开 schema 比程序更严、拒绝程序自己导出的项目文件的问题。
-
+- See the corresponding release notes in git history for this version.
 ## 0.9.7
 
-### 批注与组件调整
-
-- **移动在发生时即成为批注**：组件调整中挪动一个组件，批注列表同时出现对应的一条，编号与画面上的箭头一致，位置按发生顺序排列，之后补写文字不改变它。
-- 移动批注**可以没有文字**，未写文字时同样计入批注条数并出现在导出结果中；点开即可补写。
-- 组件移回原位后，没有文字的移动批注一并移除；已写过文字的批注保留。
-
-### 反馈导出
-
-- **复制 JSON 文件**：把反馈 JSON 写入临时文件并复制该文件，包含完整原图，适用于可以直接发送文件的 Agent。
-- **复制 JSON 内容**：复制反馈 JSON 文本，包含完整原图，适用于只能粘贴文字的 Agent。
-- 「查看 JSON」窗口同时提供上述两项，并保留「保存 JSON 与图片」。
-- 批注窗口与工具栏新&#x589E;**「无法使用？」**，列出发送文件被截断、仅支持对话等情形的处理办法。
-
-### 截图入口
-
-- 默认截图快捷键改为 `Alt + Shift + 2`；已有设置保持不变，可在设置中修改。
-- 托盘入口仍然先关闭自身菜单与系统弹层再采集画面。
-
-### 修复
-
-- 修复移动批注总是排在批注列表末尾的问题：移动批注在发生时建立，可与文字批注交错排列，未写文字时同样计入批注条数与导出结果。
-- 修复快捷键截图后原窗口失去前台的问题：取消、复制或保存截图后把前台还给截图前正在使用的窗口。
-- 修正 AI 与命令行文档、skill 里反馈结构的说明：批注与移动统一记录在 `objects` 项内；早期 `annotations` / `changes` 结构仍可导入。
-- 修正文档里反馈格式 schema 的指向：当前精简反馈为 `feedback-minimal.schema.json`，`feedback-v1` / `v1.1` / `v2` 描述的是早期项目文档。
-
+- See the corresponding release notes in git history for this version.
 ## 0.9.6
 
-### 截图流程：选区确认与工具条
-
-- **松开鼠标后进入选区确认**：截图完成后先固定选区，工具条出现在选区旁，批注、复制、贴图、识别、取色等操作均由工具条入口；回车直接进入批注。
-- 工具条包含**批注**、**文字识别**、**贴图**、**保存图片**、**复制图像**，以及尺寸、比例、历史与「更多」；选区上方空间不足时自动移至下方。
-- 选区右侧样式列提供**圆角**、**阴影 / 边框**、**重置**：圆角与阴影通过滑块调整，效果在选区上实时预览；勾选「每次截图都设置」可将当前样式保存为默认值。
-- 选区支持后续调整：区域内拖动为移动，拖角为缩放，区域外拖动为重新框选；**方向键移动鼠标指针**（放大镜同步跟随，用于像素级对齐），按住 `Shift` / `Ctrl` 调整对应方向的边。
-- 支持锁定 1:1、4:3、3:2、16:9、9:16 等比例（含自定义，如 `21:9`），锁定后保持固定形状；支持直接输入精确宽高。
-- **取色**：按 `C` 进入，放大镜跟随指针实时读取颜色，支持 `RGB` / `HEX` / `HSV` / `HSL` 四种格式，`Shift` 循环切换；按 `C` 或 `Ctrl+C` 复制颜色值，单击鼠标复制并结束，`Esc` 退出。工具条不再设置取色按钮，颜色读数常驻放大镜旁。
-- 最近 **20 张截图**与 **10 个选区**跨会话保留，按 `H` 可从历史记录中直接打开。
-- 快捷键：`Ctrl+C` / 回车 = 复制图像，`Ctrl+S` = 保存，`Ctrl+T` / `Ctrl+2` / `P` = 贴图，`Shift+C` / `T` = 文字识别，`C` = 取色，`Esc` = 取消。
-- **文字识别**：识别结果逐行列出，单击某行高亮其在图中的位置；支持复制全部或仅复制选中行，也支持切换语言重新识别。使用系统内置识别能力，**不联网、不上传**；缺少对应语言识别包时提示安装位置。超出识别引擎尺寸上限的图片分片处理，不丢行、不错位。
-- **贴图（置顶）**：支持拖动、滚轮缩放、按 `0` 适应屏幕；右键菜单首项为**批注**，`Ctrl+C` 复制，**双击或 `Esc` 关闭**；支持同时置顶多张。
-- **置顶图激活状态指示**：当前操作的置顶图阴影为**蓝色**，点击其他窗口后转为**灰色**；关闭阴影时不显示任何颜色。
-- **圆角、边框与阴影**：三者在选区上所见即所得，复制、保存、贴图、识别输出均为包含上述效果的成品图。阴影**默认开启**，由「强度」滑块控制（0–100），颜色采用界面强调色（即选区蓝色轮廓）而非黑色。
-
-### 置顶图片：边缘缩放、旋转与透明度
-
-- **边缘拖拽缩放**：指针移至图片边缘或四角时显示对应缩放光标，拖拽即可调整尺寸；缩放过程中图片实时跟随，后续滚轮缩放从当前尺寸继续。
-- **右键菜单新增**：**旋转**（左 / 右 90°、水平翻转、垂直翻转）、**透明度**（100% / 75% / 50% / 25% / 10%）、**阴影**（随时开关）。
-- 置顶图片的边缘由**阴影**标示，不额外绘制轮廓：关闭阴影后图片不带任何边框，与同色桌面背景融为一体；可拖动的边缘仍然存在，仅不显示。
-
-### 空批注窗口与关闭确认
-
-- 托盘菜单新&#x589E;**「新建批注（空窗口）」**：打开不含图片的批注窗口，通过拖入图片或 `Ctrl+V` 粘贴开始批注，无需重新截图。
-- 空批注窗口中央显示「可直接拖入或粘贴图片」，并提&#x4F9B;**「导入图片或项目」**&#x6309;钮，点击后直接进入打开文件选择，无需先准备可拖动的图片。
-- 托盘菜单顺序调整为**截图**、**新建批注（空窗口）**、**打开图片或项目**；移除「恢复批注窗口」与「粘贴图片」两项。
-- 关闭批注窗口的保存确认新&#x589E;**「不再提醒，可在设置中修改」**：勾选后关闭窗口时直接放弃未保存修改，不再弹窗；可在**设置 → 默认**中通过「关闭批注窗口时询问是否保存」重新启用。
-
-### 修复
-
-- 置顶图片**贴回原截图位置**，支持拖动与缩放；右键菜单首项为「批注」，双击或 `Esc` 关闭，复制操作位于 `Ctrl+C` 与右键菜单；高分屏缩放下与截图本体清晰度一致。
-- **阴影仅在置顶图片上绘制**：截图窗口不再绘制阴影（此前悬停找块时，选区跟随指针显示光晕）。
-- 修复**截图时整屏发虚**：高分屏下整屏画面不再经压缩后重新放大，清晰度与屏幕一致。
-- **放大镜与取色常驻**：选区确认后，指针位于选区内时放大镜与颜色读数持续显示，`RGB` / `HEX` / `HSV` / `HSL` 四种格式随时可读，无需先按 `C`。
-- 放大镜放大**屏幕所见内容**（含识别框与暗化区域），而非放大像素后叠加细线。
-- 放大镜面板更紧凑、倍率更高，便于像素级对齐；自动避让截图工具条与样式列，避免被遮挡。
-- 选区确认后**方向键移动鼠标指针而非选区**，选区不被键盘推移；按住 `Shift` / `Ctrl` 仍调整对应方向的边。
-- **悬停找块阶段支持方向键移动指针**：逐格移动，识别高亮与放大镜同步跟随，取色模式同样可用。
-- 修复方向键失灵或偏移：单次按键精确移动一格，仅移动所按方向，高分屏表现一致。
-- 修复方向键微调时选中区域缩小：指针移动时保持已选区域不变，避免指针移入子元素导致选区收缩。
-- 修复贴图按钮在工具条与样式列重复出现的问题，现仅在工具条保留一项。
-- 修复放大镜中不显示识别框的问题：识别框随放大镜同步放大，线宽与最终截图一致。
-- 修复进入截图模式后的卡顿：移除鼠标移动时的重复计算，大选区拖动性能显著提升。
-- 修复滚轮选定的大区域在鼠标移动后回退为小区域：滚轮切换至「单元格 / 整行 / 整张表」等层级后，方向键或鼠标移动均保持当前层级；回滚滚轮返回最小区域，新一次截图从最小区域开始。
-- 文字识别读取截图本体，不包含阴影光晕区域。
-- 修复缺少界面字体的电脑上数字显示为异常符号的问题：界面字体改为在运行时从系统已安装字体中解析，候选字体均缺失时交给系统默认字体，不再按名称直接指定。
-- **置顶图片不再绘制边框**：边缘一律由阴影标示，不再在阴影外侧多出一圈实线。
-
-### 稳定性
-
-- 补充自动化检查：已修复问题均登记并配套回归测试，打包与发布环节增加自检，降低问题遗漏至发布版本的风险。
-
+- See the corresponding release notes in git history for this version.
 ## 0.9.5
 
-### 界面语言：简体中文与英文，切换即时生效
+- See the corresponding release notes in git history for this version.
+## 0.9.4  EditHere
 
-- 新增「界面语言」设置：**跟随系统 / 简体中文 / English**，在「设置 → 外观」里选。中文系统默认是简体中文，其余默认是英文。
-- 切换是**实时**的：改完立刻生效，编辑器、托盘菜单、设置窗口的文案马上跟着变，不需要重启；取消会回到打开设置时的语言。
-- 「大爆炸」在英文界面里统一叫 **Explode**，与文档和快捷键说明里的叫法一致。
-- 系统的文件对话框、消息框按钮、颜色选择器也一起跟随界面语言。此前中文界面下它们一直是英文，现在修好了。
-- 英文界面的文案按整句翻译，不再是"前半句 + 后半句"拼出来的，所以不会出现多余或缺失的空格、读不通的句子。
-- **切换语言不会影响导出给 AI 的 JSON**：「色块区域」「整个图片」这类标签的值始终是中文，AI 拿到的字段不会随你的界面语言变化。
+- See the corresponding release notes in git history for this version.
+## 0.9.3
 
-## 0.9.4 安装时不再要求手动退出 EditHere
+- See the corresponding release notes in git history for this version.
+## 0.9.2
 
-- 安装或卸载时若 EditHere 正在运行，安装程序不再只弹一句提示然后中止：它会先请运行中的实例自己退出（未保存的批注仍走应用自身的"保存/放弃/取消"提示，窗口会自动浮到前台），随后轮询等待进程消失再继续写入文件。
-- 等待有超时兜底：交互式安装先自动等 10 秒，仍无法退出才提示，并允许点「重试」继续等最多 60 秒；静默安装最多等 90 秒且不弹窗。窗口已被关闭但程序仍驻留托盘时，提示文案会明确说明这一点。
-- 新增 `EditHere.exe --quit`：复用已有的单实例本地 socket，请运行中的实例走正常退出流程并报告结果（0 已退出、2 仍在运行）。该指令自 0.9.4 起提供，安装器只对 0.9.4 及以上版本所在的安装目录发起请求，避免旧版本把未知参数当作普通启动而触发截图。
-- 修复静默安装（应用内「立即更新」）的竞态：应用在拉起安装器之后才退出，安装器可能先一步判定"程序正在运行"而静默中止，表现为程序关掉了、更新却没装上。
+- See the corresponding release notes in git history for this version.
+## 0.9.1
 
-### 许可、协作文档与发布资产命名
+- See the corresponding release notes in git history for this version.
+## 0.9.0
 
-- 补齐许可与协作文档：新增[商标与品牌使用政策](TRADEMARK-POLICY.md)（fork 与再分发需改名、品牌使用需授权）、[贡献指南](CONTRIBUTING.md) 与[贡献者许可协议](CLA.md)。
-- 发布资产名不再包含版本号：安装包、免安装压缩包、DMG 与 `SHA256SUMS.txt` 统一为 `EditHere-win-x64-setup.exe`、`EditHere-win-x64.zip`、`EditHere-macos-universal.dmg`，宣传视频为 `EditHere-promo.mp4`（本地构建产物仍带版本号）。
-- 文档与 README 的下载链接改用 `https://github.com/Inginnng/EditHere/releases/latest/download/<文件名>`，指向最新版本，不会再因为发版或删除旧版本而变成死链。
-- 应用内自动更新同时认新旧两种资产名：优先匹配带版本号的名字，找不到时回退到不带版本号的名字，因此 0.9.4 及更早版本的客户端在后续版本发布后需要手动下载一次。
-- v0.9.4 同时保留了两套资产名，便于旧客户端继续自动更新；v0.8.21 及更旧的 Release 已删除，其中的历史介绍视频与素材不再提供下载。
+- See the corresponding release notes in git history for this version.
+## 0.8.21  Agent
 
-## 0.9.3 修复安装器编码
+- See the corresponding release notes in git history for this version.
+## 0.8.20  AI
 
-### 修复安装器脚本编码导致的安装失败
+- See the corresponding release notes in git history for this version.
+## 0.8.19
 
-- 修复安装/卸载时报"意外的标记 'Check'""Try 语句缺少自己的 Catch 或 Finally 块"而中断的问题：`integrate.ps1` 此前以不带 BOM 的 UTF-8 保存，Windows PowerShell 5.1 会按系统 ANSI 代码页解码，中文字符串吞掉闭合引号后整段脚本解析错位。现在脚本以带 BOM 的 UTF-8 保存，同批修正 `package-windows.ps1`。
-- 该错误发生在解析阶段，安装器不会对注册表或环境变量产生任何改动；`0.9.2` 的 Windows 安装包受此影响，请改用 `0.9.3` 的安装包。
+- See the corresponding release notes in git history for this version.
+## 0.8.17
 
-## 0.9.2 修复免安装版自动更新
+- See the corresponding release notes in git history for this version.
+## 0.8.12
 
-- 修复免安装版"立即更新"后版本不变的问题：便携 ZIP 此前把整个文件夹压进压缩包，更新脚本解压时新文件落入嵌套子目录，没有真正替换程序文件。现在压缩包内容平铺，解压后直接覆盖应用目录，Windows 手动"全部解压缩"仍会得到同名文件夹。
-- 修复重复检查更新时报"校验失败：安装包已损坏或不完整"的问题：下载前先清理上次残留的更新包，避免新数据追加在旧文件之后导致校验失败。
+- See the corresponding release notes in git history for this version.
+## 0.8.11
 
-## 0.9.1 发布链路修复
+- See the corresponding release notes in git history for this version.
+## 0.8.10
 
-- 修复自动发布流程：适配 aqtinstall 的 MinGW 工具分类改名、CI 打安装包前自动安装 NSIS、修正安装脚本中无效的 LogicLib 条件宏。应用功能与 0.9.0 相同。
-- 发行附件补充免安装版 ZIP 的 SHA256 校验文件，免安装版的"检查更新 → 立即更新"现在可以完成完整性校验并自动重启。
+- See the corresponding release notes in git history for this version.
+## 0.8.7
 
-## 0.9.0 自动更新与大爆炸交互修复
+- See the corresponding release notes in git history for this version.
+## 0.8.6
 
-- 修复大爆炸模式选中并移动一个块后其他块的引导线消失的问题。现在选中一个块时，其余块的蓝色引导框始终可见。
-- 修复点击系统托盘图标截图时状态栏被截入的问题。截图前先发送 Escape 关闭托盘弹出面板，等待时间缩短回 200ms。
-- 修复大爆炸模式嵌套块移动后不独立的问题。块被移出父组后立即脱离父组，父组移动时不再带动已移出的子块。
-- 大爆炸模式支持 Ctrl+点击 多选：可同时选中多个块一起拖动或变换，选中框与控制点按多选区域绘制。
-- 无文字标注的移动操作也会在标注栏生成"移动卡片"并编号展示，点击即可补充文字说明。
-- 反馈 JSON 改为面向对象格式：每个对象统一记录 `source`、`movements` 与 `annotations`，AI 可直接关联同一对象的标注与移动；旧格式仍可导入。
-- 新增可配置反馈 JSON 临时文件保存位置。在设置 → 默认行为中可自定义目录，留空时使用默认缓存目录。
-- 新增应用内自动更新。检查更新后发现新版本时，点击"立即更新"自动下载安装包，校验 SHA256 后静默安装并重启。安装器版使用 NSIS 静默安装，免安装版使用 ZIP 解压覆盖，两种方式均支持自动重启。
-- 修复 Windows 上窗口最大化时点击"全屏"按钮不生效的问题。
-- 保存文件失败时提示具体的系统错误原因和目标路径，便于定位权限或占用问题。
+- See the corresponding release notes in git history for this version.
+## 0.8.5
 
-## 0.8.21 桌面连接诊断与 Agent 演示
+- See the corresponding release notes in git history for this version.
+## 0.8.4
 
-- 修复 CLI 将桌面访问受限或其他连接异常误报为“程序未运行”的问题。状态无法确认时返回 `running: null` 和连接诊断；访问被拒绝返回 `desktop_access_required`（退出码 8），不再重复启动 GUI。
-- 区分桌面实例存在但 Agent 接口不可用、启动失败与启动后接口超时；只在确认接口不存在时尝试启动，保留现有批注和编辑窗口。
-- 更新配套 skill：已知 Windows Agent 沙箱隔离桌面时，从第一次调用选择工具提供的获准桌面执行入口，避免先失败再重试。
-- 介绍视频新增 Agent 调用、用户批注、点击“完成并返回 AI”并接收结构化反馈的演示章节。
+- See the corresponding release notes in git history for this version.
+## 0.8.3
 
+- See the corresponding release notes in git history for this version.
+## 0.8.2
 
-## 0.8.20 安装与 AI 反馈协作
+- See the corresponding release notes in git history for this version.
+## 0.8.1
 
-- Windows 新增 NSIS 当前用户安装器，默认安装到 `%LOCALAPPDATA%\Programs\EditHere`，无需管理员权限；提供开始菜单、卸载入口、项目文件关联和可选桌面快捷方式。
-- 安装组件可选择登录启动和加入 PATH，新安装默认选中这两项；升级根据既有当前用户启动登记保留启动选项。新 PATH 需重开终端和 Agent 后读取。卸载保留用户设置与项目。
-- 修复旧自启动路径的更新方式：保持勾选并保存即可刷新，无需先关再开。Windows 系统禁用的启动项仅提示用户手动恢复，不改写禁用状态。
-- 新增 `edithere-cli` 与配套 AI skill，支持状态查询、打开图片或项目、唤起截图、导出项目及等待用户批注。标注会话须点击“完成并返回 AI”才导出反馈；取消或超时不提交结果，已有输出不覆盖。
-- Mac 应用包内附 `Contents/MacOS/edithere-cli`，DMG 增加 Applications 拖拽入口；Mac 仍需实机验收和 Apple 公证。
-- GitHub 首页改为功能介绍，详细使用方法、开发说明与历史更新分别维护。介绍视频沿用 0.8.19 的演示内容。
-
-## 0.8.19 名称与图标
-
-- 程序、托盘、设置、Windows 可执行文件和发布包统一为 EditHere（改这里）。
-- 使用透明背景的蓝色渐变取景框与笔图标，替换窗口、托盘和平台图标资源。
-- 为兼容旧版本，继续读取原 HelpDesign 设置目录与启动登记，保留 `.helpdesign` 项目扩展名、已有 JSON 标识和 Mac 权限标识。
-- 程序附带项目许可、商业授权说明与第三方声明；仓库改名后旧 GitHub 地址会跳转到 EditHere。授权合作邮箱：<inginnng@163.com>。
-
-## 0.8.17 精确选区与紧凑导出
-
-- 截图与批注画布支持像素放大镜，蓝色边框与当前画面一起放大。眼睛和大爆炸之间的放大镜开关默认开启。
-- Windows 截图记录前后窗口顺序，按鼠标下最前端窗口限制候选范围；过期的异步识别结果不会覆盖当前窗口。
-- 反馈 JSON 默认尝试同尺寸 JPEG（质量 80），仅在比原 PNG 小且图片不含透明像素时采用；导出窗口可关闭压缩。完整项目继续保存无损 PNG。旧 PNG 反馈仍可导入。
-
-## 0.8.12 图标与自由画布
-
-- 应用图标采用选定的 5 号“勾勒”：纯蓝底、白色取景框与笔，更新 Windows 可执行文件、窗口、托盘及 Mac 图标资源。
-- 中键平移脱离图片边界限制：适应窗口、小图与放大后的图片都能向四周自由拖动，截图周围的空白处也可起拖；不改变批注、组件坐标或导出结果。
-- 整图滚轮缩放固定鼠标下方的图像位置，平移后、图片从小于窗口放大到超出窗口时保持一致。工具栏加减以画布视口中心缩放；“适应图片”重新居中。
-- 智能选块滚轮仍切换识别范围，大爆炸内选中组件后的滚轮仍调整组件大小；Ctrl+滚轮（Mac 为 Command+滚轮）随时按鼠标位置缩放整图。
-
-## 0.8.11 主界面与画布操作
-
-- 顶栏增加“设置”，右键及更多菜单也提供“设置…”入口，直接打开现有配置窗口。
-- “最小化”和“关闭”之间增加“全屏 / 退出全屏”，退出后恢复原窗口状态与查看位置。默认 Esc 优先取消引导或批注输入，随后退出全屏。
-- 鼠标中键改为拖动画布查看，不再切换缩放；两种画布及截图周围空白区域均可操作，只改变查看位置。松开中键或失去焦点后结束拖动。
-
-已知兼容问题：Windows 的透明系统手写面板 `Shell Handwriting Canvas` 可能被系统元素识别选中，导致取不到其下方应用的控件；0.8.10 中也已复现。截图像素采集正常，相关失败日志保存在 `artifacts/release-v0.8.11/`。
-
-## 0.8.10 当前修复
-
-恢复末位补丁号递增。此前 0.8.8、0.8.9 已撤回，本次使用 0.8.10，包含回退后完成的引导、开机自启、图标、窗口控制及移动轨迹修复。
-
-- 修复无批注时提示重复出现：空白提示只创建一次，快速刷新、取消草稿或删除最后一条批注时切换显示，不再反复销毁重建。
-- 修复输入批注时 Esc 被窗口关闭快捷键抢占的问题，按 Esc 仅取消当前批注编辑。
-- 顶栏增加最小化按钮，可恢复继续编辑当前截图。
-- 移动轨迹按实际调整的区域记录：整体移动大块只显示一条，随后单独调整小块才增加它从原图位置到最终位置的轨迹；同一区域反复调整更新同一条。撤销、重做和项目保存保留这些关系。
-- 未批注的移动箭头不显示编号，点击箭头可添加说明；已有批注沿用右侧编号，点击编号或箭头可继续编辑。普通画布、大爆炸及带批注图片保持一致。反馈 JSON 仍仅包含原图、批注和重建结果所需的变化；区域轨迹关系只保存在可编辑项目中。
-- 补齐 HelpDesign 应用图标，覆盖 Windows 可执行文件、运行窗口与托盘，并准备 Mac 应用图标资源。
-
-## 0.8.7 视觉一致性与大爆炸动效
-
-- 大爆炸光浪改为微弯的虹彩波前，叠加柔光、错位反射和细亮边；从右上角短暂聚光后掠向左下，边缘辉光随同一波前移动，约 1.54 秒后消散。浅色、深色分别控制亮度。
-- 动效不获取焦点、不拦截鼠标、不改变截图或切块；关闭模式或窗口即停止。柔光条带按窗口尺寸缓存，播放时只合成移动；细亮边保持矢量绘制，没有引入实时模糊或新运行依赖。
-- 选中工具的图标与背景统一使用蓝色状态，侧栏标题统一字号和字重；移除组件区重复竖线，批注编辑保留卡片选中态并减轻内部边框。
-- “查看 JSON”使用查看语义图标，复制 JSON 保留主按钮。
-
-## 0.8.6 批注与工具栏优化
-
-- 长批注没有内部滚动条。超过两行时可展开全文，收起显示两行并渐隐第二行；新建或编辑另一条时自动收起前一条。添加超过十条后，新批注仍会自动滚入视野。
-- 组件调整区固定在侧栏底部，上方细线分隔；批注列表独立滚动。“区域”更名“显示分解框”，批注计数为“批注 X 条”，坐标不再显示【】装饰。
-- 蓝色主按钮直接复制 JSON，小图标打开“查看 JSON”。核心工具与可配置操作之间增加分隔线。
-- “重新截图”“适应图片”也可配置进入工具栏。未勾选或窄窗口放不下的操作均在更多菜单可用，常驻工具始终保留。
-- 普通及大爆炸框选完成后直接进入侧栏批注，同时保存切块。移动箭头默认更细、更透明，悬停时提高对比度；保存的批注图采用同样的细箭头。
-
-## 0.8.5 批注与项目
-
-- 批注改为侧栏行内编辑，失焦保存；支持全局意见、移动箭头批注和一键隐藏画面标记。紧凑卡片把编号、坐标、编辑和删除放在同一行。
-- 大爆炸的精调面板与批注同屏。底部框选统一建立手动区域，开启大爆炸之前也可使用；移除重复的“移动组件”按钮和长提示行。
-- 工具栏默认展示保存项目、保存图片、复制 JSON、导出 JSON、复制带批注图片，可从设置定制。底部更多菜单也可直接进入工具栏设置。
-- `.helpdesign` 保存原图、批注和完整切块缓存，重新打开可继续编辑；Windows 首次保存时登记当前用户的文件关联，已有其他默认程序时不覆盖。给 AI 的 JSON 仍只包含原图、批注和实际变化。
-
-## 0.8.4 大爆炸光浪
-
-大爆炸开启时，宽幅半透明虹彩光带从右上扫向左下，先蓄势、加速，再柔和消退。光效约 1.28 秒，不拦截鼠标；关闭模式或窗口时停止。切块缓存、批注和导出行为保持原有设计。
-
-## 0.8.3 设置与更新
-
-- 默认行为可设置启动时立即截图 / 仅驻留托盘、默认标注工具、图片初始适应窗口 / 100%、导出 JSON 是否默认包含原图。工具和缩放设置用于下一张图片，保存项目始终内嵌原图。
-- 保留 17 项快捷键和系统 / 亮色 / 暗色外观；新增字段兼容原有设置，无需重新配置。“恢复默认”只修改草稿，保存才生效。
-- 托盘右键“检查更新”，或设置的“关于与更新”中手动检查。可开启启动时检查，默认关闭；仅发现较新正式版时通知，不自动下载或安装。
-- 使用 GitHub Releases，按数字比较版本（如 0.8.10 大于 0.8.9），忽略测试版和草稿。超时、网络失败、私有仓库无权限及未发布均明确提示，不能等同于最新版。
-- 更新只请求版本信息，不上传图片、批注或设置。当前仓库私有：若电脑安装了 GitHub CLI 并已登录有权限账号，则使用其现有认证；EditHere 不读取、保存或打包访问令牌。没有该登录环境时，可在浏览器登录后查看私有发布页；公开仓库不需要 CLI。
-- Windows 免安装版压缩包增加系统 HTTPS 后端，无需安装 OpenSSL。Mac 沿用 Qt 部署工具提供的 TLS 后端。
-
-
-## 0.8.2 识别升级
-
-保留色块与内容边缘检测，增加原始分辨率的横竖线、闭合网格和合并单元格检测。浅灰细线、暗色表格、短断线和交替行底色不再只依赖旧版固定边缘阈值；不将线条检测图缩到 1100 像素。
-
-表格候选包含单元格、行、列、整表，滚轮仍遍历包含指针的全部已识别范围。密集场景优先保留整表及行列候选；最多保留 384 个结构候选、合计 480 个图像候选，超限时对单元格采样。大爆炸优先使用这些结构区域，避免被大量文字碎块挤掉。
-
-实现参考 [OpenCV 方向性线条提取](https://docs.opencv.org/4.x/dd/dd7/tutorial_morph_lines_detection.html) 的思路，在现有 C++/Qt 中实现局部对比、短缺口连接及长直线筛选；没有打包 OpenCV 库或模型。无边框、旋转表格、过于模糊的线条、图片内部语义物体仍可能漏检，需要手动画框。
-
-新增检测回归覆盖浅色/暗色/粗线、4K 密集网格、文字与交替底色、合并单元格、短断线、独立表格、边框图片及非表格纹理。测试样例中的 4K 浅灰 18×18 网格从旧版零候选提升为 324 个单元格及行列/整表；这不是所有真实页面的准确率承诺。
-
-## 0.8.1 改进
-
-- 大图透明背景仅绘制可见区域，减少放大后的重绘开销。
-- 横向滚动和零增量滚轮不再误缩小选区；大爆炸拖动失焦时取消未提交操作。
-- 导出先保存 JSON 和原图，附加预览失败会显示具体原因，不阻断核心反馈保存。
-- 复制 JSON 时对剪贴板短暂占用自动重试，失败会明确提示，不再误报成功。
-- 程序、Mac 元数据和打包文件名共用 CMake 版本，日常更新使用末位。
+- See the corresponding release notes in git history for this version.

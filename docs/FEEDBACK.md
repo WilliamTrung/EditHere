@@ -39,13 +39,13 @@ component's moved area belongs to the component instead of becoming a second,
   "id": "o1",
   "source": {"x1": 100, "y1": 100, "x2": 300, "y2": 200},
   "movement": {"rect": {"x1": 200, "y1": 140, "x2": 400, "y2": 240}, "dx": 100, "dy": 40},
-  "annotations": [{"number": 1, "text": "整体右移"}],
+  "annotations": [{"number": 1, "text": "Shift the whole block right"}],
   "children": [
     {
       "kind": "region",
       "id": "o2",
       "source": {"x1": 220, "y1": 150, "x2": 280, "y2": 190},
-      "annotations": [{"number": 2, "text": "按钮要更圆"}]
+      "annotations": [{"number": 2, "text": "Make the button rounder"}]
     }
   ]
 }

@@ -1,56 +1,58 @@
-# EditHere 使用许可
+# EditHere licensing
 
-EditHere 的原创软件代码与随附原创图标采用 **PolyForm Noncommercial License 1.0.0**，许可原文见 [LICENSE](LICENSE)。SPDX 标识为 `PolyForm-Noncommercial-1.0.0`。
+English translation of the upstream document. The upstream original (https://github.com/Inginnng/EditHere) is the authoritative version.
 
-这是一份**源码可用（source-available）**&#x8BB8;可，**不是开源许可**：它把"用途"作为授权的边界——非商业用途免费，商业用途不在授权范围内。
+EditHere original software and icons use **PolyForm Noncommercial License 1.0.0**; full text in [LICENSE](LICENSE). SPDX: `PolyForm-Noncommercial-1.0.0`.
 
-## 你可以做什么
+This is **source-available**, not an OSI open-source license: use is bounded by purpose—noncommercial use is free; commercial use is not licensed here.
 
-在保留许可文本与 `Required Notice` 的前提下，用于**许可目的（permitted purpose）**&#x65F6;，你可以免费：
+## What you may do
 
-- **个人使用**：研究、实验、为公共知识做测试、个人学习、私人娱乐、爱好项目、业余爱好、宗教活动；
-- 使用、复制、修改软件，或基于它创作新作品；
-- 分发副本，包括你修改过的版本；
-- **非商业组织使用**：慈善机构、教育机构、公共研究机构、公共安全或公共卫生机构、环保组织、政府机构——无论经费来源如何。
+For a **permitted purpose**, you may at no charge (keep license text and `Required Notice`):
 
-## 你需要做的唯一一件事
+- **Personal use**: research, experimentation, public-knowledge testing, learning, private entertainment, hobbies, religious activity;
+- Use, copy, modify, or create derivative works;
+- Distribute copies, including modified versions;
+- **Noncommercial organizations**: charities, schools, public research, public safety or health, environmental groups, government—regardless of funding.
 
-分发时（无论原件还是修改版），必须让接收者同时拿到：**本许可文本（或其 URL）**，以及作者预留的、以 `Required Notice:` 开头的行。通常做法是在项目根目录保留 `LICENSE` 与 `NOTICE`。
+## What you must do
 
-## 商业用途需要另行授权
+When distributing (original or modified), recipients must receive **this license (or its URL)** and the `Required Notice:` line from the author. Usually keep `LICENSE` and `NOTICE` in the project root.
 
-**商业用途不在本许可的授权范围内。** 包括但不限于：
+## Commercial use needs a separate license
 
-- 把 EditHere 或其修改版用于任何以商业优势或金钱报酬为目的的活动；
-- 用于营利性企业经营业务的内部部署或集成——按具体用途与许可证明确例外判断，不能只按使用者身份判断；
-- 把它打包、内置或随附于你对外销售、订阅或收费的产品与服务；
-- 以它提供付费服务、技术支持或托管服务。
+**Commercial use is not licensed.** That includes:
 
-需要商业用途时，请见 [商业授权与合作](COMMERCIAL-LICENSE.md)，联系 **<inginnng@163.com>**。
+- Any use for commercial advantage or monetary compensation;
+- Internal deployment or integration in a for-profit business (judge by use, not identity alone);
+- Bundling with products or services you sell, license, or charge for;
+- Paid support, services, or hosting built on EditHere.
 
-## 不随许可授予的权利
+Contact **<inginnng@163.com>** via [Commercial license](COMMERCIAL-LICENSE.md).
 
-- **商标与品牌**：本许可不授予 EditHere 名称、标识（Logo）或品牌元素的任何权利。你可以使用和修改代码，但不能以 EditHere 官方的名义进行宣传，也不能让人误以为你的产品由作者出品或背书。使用规范见 [商标与品牌使用政策](TRADEMARK-POLICY.md)。
-- **再许可**：本许可**不允许**你把获得的授权再许可或转让给他人。
-- **担保与责任**：软件按"现状"提供，不含任何担保；作者不对使用产生的损失承担责任。
-- **专利**：本许可**包含**专利授权，并带有**专利报复**条款——如果你（或你所在的公司）书面主张本软件侵犯专利，你的专利授权立即终止。
+## Rights not granted
 
-## 违规与补救
+- **Trademarks**: No rights to EditHere name, logo, or brand. You may use and modify code, but not imply official endorsement. See [Trademark policy](TRADEMARK-POLICY.md).
+- **Sublicensing**: You may not sublicense or transfer your grant.
+- **Warranty**: Software is provided “as is”; no warranties; no liability for damages to the extent permitted by law.
+- **Patents**: Includes a patent grant with **patent retaliation**—asserting patents against this software terminates your patent license.
 
-第一次收到书面违规通知后，若你在 **32 天内**完全合规并采取实际步骤纠正过往违规，你的授权可以继续；否则所有授权立即终止。
+## Violations and cure
 
-## 第三方组件
+After written notice of violation, you have **32 days** to come into full compliance and remedy past violations; otherwise all rights end immediately.
 
-Qt、MinGW 与其他第三方组件**不属于本许可覆盖范围**，继续适用它们各自的开源许可证与例外。本项目的许可不替代、不削减这些许可授予接收者的任何权利，包括 Qt 的 LGPL 权利（为调试修改后的 Qt 而进行必要逆向和重新链接的权利保持不变）。
+## Third-party components
 
-详见 [第三方声明](packaging/THIRD-PARTY-NOTICES.md)。
+Qt, MinGW, and other third-party materials are **not** under this license; their licenses apply. This license does not reduce LGPL rights for Qt (including rights to modify and relink Qt for debugging).
 
-## 商业合作
+See [Third-party notices](packaging/THIRD-PARTY-NOTICES.md).
 
-商业用途需要作者的书面授权，除此之外还可选择品牌与白标授权、优先支持、定制开发、联合开发、企业部署协助、知识产权赔偿等安排。详见 [商业授权与合作](COMMERCIAL-LICENSE.md)。
+## Commercial cooperation
 
-参与开发见 [贡献指南](CONTRIBUTING.md)；外部贡献通过 [CLA v2](CLA.md) 的首次 PR 勾选确认流程授权后合并。
+Commercial use requires written authorization from the author; options include brand/white-label licensing, priority support, custom development, co-development, enterprise deployment help, and IP indemnity. See [Commercial license](COMMERCIAL-LICENSE.md).
+
+Development contributions: [Contributing](CONTRIBUTING.md); external contributions require [CLA v2](CLA.md) acceptance via the PR checkbox flow.
 
 ---
 
-本页是方便阅读的说明；完整权利与义务以 [LICENSE](LICENSE) 原文为准。
+This page is a readable summary; [LICENSE](LICENSE) is authoritative.

@@ -17,7 +17,7 @@ on:
       - "CMakeLists.txt"
       - "CHANGELOG.md"
       - "README.md"
-      - "README.en.md"
+      - "README.md"
       - ".github/workflows/**"
 permissions:
   contents: read

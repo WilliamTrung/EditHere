@@ -195,7 +195,7 @@ class I18nTests : public QObject {
         QCOMPARE(QCoreApplication::translate("QPlatformTheme", "Save"), QString("Save"));
     }
     void oneFeatureKeepsOneEnglishName() {
-        // README.en.md presents this feature as "Explode" (大爆炸) in three places, and the
+        // README.md presents this feature as "Explode" (大爆炸) in three places, and the
         // code agrees (explodeButton, glyph("explode"), the E shortcut, Editor::explode).
         // The interface has to agree too. Pinning it here means a rename on either side --
         // catalogue or documentation -- shows up as a failing test instead of only being

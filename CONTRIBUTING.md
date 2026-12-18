@@ -1,36 +1,36 @@
-# 参与 EditHere
+# Contributing to EditHere
 
-欢迎提交问题、建议和补丁。项目为 C++20 + Qt 6 Widgets，构建与测试步骤见 [开发说明](docs/DEVELOPMENT.md)。
+Issues, suggestions, and patches are welcome. The project uses C++20 and Qt 6 Widgets; see [Development](docs/DEVELOPMENT.md) for build and test steps.
 
-## 报告问题
+## Reporting issues
 
-请附上系统版本、程序版本、复现步骤，以及方便分享的截图或示例项目。涉及安装或更新的问题，附上安装器的输出或日志会大幅加快定位。
+Include OS version, app version, reproduction steps, and screenshots or sample projects you can share. For install or update problems, attach installer output or logs when possible.
 
-## 提交补丁
+## Submitting patches
 
-1. 小改动直接开 PR；较大改动建议先开 issue 说明方案，避免白做。
-2. 说明改动动机、影响范围与验证方式（跑过哪些测试、在哪个平台验证）。
-3. 保持与现有代码一致的风格，不混入无关的格式调整或重构。
-4. 涉及反馈 JSON 或项目文件格式的改动，请同时更新 `schema/` 下的对应文件与文档。
-   - 收藏随 `.edithere` 保存。单页写入 `favorite: true`，桌面组图写入各页的 `document.favorite`。外部路径清单可以使用页级 `favorite`，加载时页级值优先。
-   - 未收藏页面省略该字段，仍可用旧版读取。含收藏字段的单页或桌面组图需要新版读取，旧版 3.0.0 严格校验项目字段。
-   - 大爆炸移动之后对源空洞打码，画布和直接导出的 PNG 可见。项目重开时布局会重新绘制空洞棋盘格。
-5. Windows PowerShell 脚本请以**带 BOM 的 UTF-8**保存：PowerShell 5.1 会把无 BOM 的 UTF-8 按系统 ANSI 代码页解码，中文字符串会破坏脚本解析。
+1. Small changes can go straight to a PR; for larger work, open an issue first to align on the approach.
+2. Explain motivation, scope, and how you verified the change (which tests, which platforms).
+3. Match existing code style; avoid unrelated formatting or drive-by refactors.
+4. If you change feedback JSON or project file formats, update the matching files under `schema/` and the docs.
+   - Favorites are stored with `.edithere` projects. Single-page feedback uses `favorite: true`; desktop image sets use per-page `document.favorite`. External path lists may use page-level `favorite`; page-level wins on load.
+   - Omit the field when a page is not favorited; older readers still work. Single-page or desktop image sets that include favorites need a newer reader; strict 3.0.0 project validation rejects unknown fields.
+   - After Exploded View moves, source holes are mosaicked; the canvas and direct PNG export show this. Reopening a project redraws hole checkers in the layout.
+5. Save Windows PowerShell scripts as **UTF-8 with BOM**. PowerShell 5.1 decodes BOM-less UTF-8 as the system ANSI code page, which breaks Chinese string literals and can break script parsing.
 
-## 发行版本
+## Releases
 
-正式版须通过 GitHub、AtomGit 和 Gitee 的公开发行验收。操作和补发步骤见 [发版规范](docs/RELEASING.md)。
+Official releases must pass public release acceptance on GitHub, AtomGit, and Gitee. See [Releasing](docs/RELEASING.md) for the workflow and recovery steps.
 
-## 贡献的许可
+## License for contributions
 
-外部贡献在合并前需要明确同意 [贡献者许可协议 v2](cla/v2.md)。你保留贡献的著作权，并授权项目作者将贡献和项目一起发布、提供商业许可或按其他许可发布。项目公开版本继续采用 [PolyForm Noncommercial License 1.0.0](LICENSE)；该贡献协议不直接给普通用户商业使用权。
+External contributions must accept the [Contributor License Agreement v2](cla/v2.md) before merge. You keep copyright and grant the project author permission to distribute the contribution with the project, offer commercial licenses, and release under other licenses. Public releases stay under [PolyForm Noncommercial License 1.0.0](LICENSE); the CLA does not grant commercial rights to end users.
 
-**首次贡献只需在 PR 模板中由你本人勾选授权确认后提交**；也可以提交后自行编辑 PR 描述勾选，无需复制英文签署句或另开签署页面。同一 GitHub 账号对同一协议版本只需确认一次，后续 PR 自动复用记录。请勿由维护者代勾选。
+**First-time contributors check the box in the PR template themselves**; you can also edit the PR description after opening. One confirmation per GitHub account per CLA version is enough for later PRs. Maintainers must not check on your behalf.
 
-[工作流](.github/workflows/cla.yml) 会核验账号，记录协议版本、文件摘要、PR 与时间，并检查 PR 中其他提交作者的授权。多作者 PR 的其他贡献者用自己的账号在 PR 评论中提交 [CLA.md](CLA.md) 中的勾选确认。无法识别的作者不能自动豁免；企业持有权利时需要有效的企业授权，不能以个人勾选代替。
+The [workflow](.github/workflows/cla.yml) records account, CLA version, file hash, PR, and time, and checks other authors on the PR. Co-authors comment with the checkbox text from [CLA.md](CLA.md). Unidentified authors are not auto-exempt; corporate rights need valid corporate authorization, not a personal checkbox.
 
-Bug 报告、一般问题与功能建议不要求勾选贡献协议；如果提供希望合入的代码或素材，则按贡献流程处理。第三方代码、素材和依赖必须注明来源与许可，贡献协议不会覆盖或取消它们原有的许可。
+Bug reports, questions, and feature ideas do not require the CLA; code or assets you want merged follow the contribution process. Third-party code, assets, and dependencies need clear provenance and licenses; the CLA does not replace them.
 
-## 名称与品牌
+## Name and brand
 
-EditHere 的名称与标识不在本许可授权范围内。分发改过的版本请改用你自己的名称，并说明它是派生版本，详见 [商标与品牌使用政策](TRADEMARK-POLICY.md)。
+EditHere name and marks are not licensed here. Forks and redistributions should use your own product name and state that yours is derived; see [Trademark policy](TRADEMARK-POLICY.md).

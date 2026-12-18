@@ -11,10 +11,9 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   qt_standard_project_setup()
 endif()
 
-# On this Chinese MSVC installation the compiler emits UTF-8, but CMake can
-# record its include prefix as GBK-decoded text. Ninja then misses header edits.
-if(MSVC AND CMAKE_CXX_CL_SHOWINCLUDES_PREFIX MATCHES "^娉ㄦ剰")
-  set(CMAKE_CL_SHOWINCLUDES_PREFIX "注意: 包含文件:  ")
+# Force a stable English include prefix so Ninja tracks MSVC header dependencies.
+if(MSVC AND NOT CMAKE_CXX_CL_SHOWINCLUDES_PREFIX STREQUAL "Note: including file:  ")
+  set(CMAKE_CL_SHOWINCLUDES_PREFIX "Note: including file:  ")
 endif()
 
 get_filename_component(EDITHERE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)

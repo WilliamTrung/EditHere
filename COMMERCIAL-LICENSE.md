@@ -1,67 +1,69 @@
-# EditHere 商业授权与合作
+# EditHere commercial licensing and cooperation
 
-> EditHere 采用 **PolyForm Noncommercial License 1.0.0**（见 [LICENSE](LICENSE)）。个人、教育、研究、慈善、政府等**非商业用途**可以免费使用、修改和分发。
+English translation of the upstream document. The upstream original (https://github.com/Inginnng/EditHere) is the authoritative version.
+
+> EditHere uses **PolyForm Noncommercial License 1.0.0** ([LICENSE](LICENSE)). Personal, educational, research, charity, and government **noncommercial** use is free to use, modify, and distribute.
 >
-> **商业用途不在免费范围内**，需要作者的书面商业授权。本页说明商业授权覆盖什么、以及可以一并约定的其他合作内容。
+> **Commercial use is not in the free grant** and needs written commercial authorization from the author. This page describes what commercial licensing covers and other cooperation you can agree in writing.
 
-## 为什么需要商业授权
+## Why commercial authorization is required
 
-PolyForm Noncommercial 以"用途"划定授权边界，而不是以"是否付费"划定。所以：
+PolyForm Noncommercial draws the boundary by **purpose**, not by whether money changes hands:
 
-- **用于营利性企业经营业务的内部部署通常也属于商业用途**——不因为"只是自己用、没有对外卖东西"就落在免费范围内；以具体用途及许可证明确例外为准；
-- 把 EditHere 内置进对外销售、订阅或收费的产品与服务，同样需要授权；
-- 用它提供付费服务、技术支持或托管服务，也需要授权。
+- **Internal deployment in a for-profit business is usually commercial**—not free just because you do not resell it; judge each case and any license exceptions;
+- Embedding EditHere in products or services you sell, license, or charge for requires authorization;
+- Paid support, services, or hosting built on EditHere requires authorization.
 
-需要判断你的场景是否属于商业用途，或者想确认具体边界，直接邮件说明用途即可。
+Email to confirm whether your scenario is commercial or to clarify boundaries.
 
-## 可以购买什么
+## What you can purchase
 
-| 项目           | 内容                                                            | 免费许可是否已包含                                      |
-| ------------ | ------------------------------------------------------------- | ---------------------------------------------- |
-| **商业使用授权**   | 在商业场景中使用、修改、分发 EditHere，包括闭源产品内置、企业用于经营业务的内部部署、在自己的 Agent 中调用 | **否，需授权**                                      |
-| **商标与品牌授权**  | 在你的产品名、域名、宣传物料、应用市场列表中使用 EditHere 名称或标识；联合品牌                  | 否，需授权                                          |
-| **白标 / 去署名** | 移除或替换"关于"页与界面中的署名、版权声明、品牌元素，以自己的品牌分发                          | 否，需授权（保留 `Required Notice` 是许可的条件，只有版权持有人可以豁免） |
-| **优先支持与保障**  | 约定的响应时间、修复承诺、版本升级护航、指定联系人                                     | 否，许可按"现状"提供                                    |
-| **企业部署协助**   | 代码签名、公证、MDM/批量部署、离线分发、内网更新链路、策略适配                             | 否                                              |
-| **定制开发**     | 按需求新增功能、适配平台或工作流，交付成果的许可另行约定                                  | 否                                              |
-| **知识产权赔偿**   | 就**原创部分**提供约定的赔偿与抗辩支持（第三方组件按各自许可处理）                           | 否                                              |
-| **路线图影响**    | 影响优先级、参与未公开演进计划、联合发布                                          | 否                                              |
+| Item | Scope | Included in free license? |
+| --- | --- | --- |
+| **Commercial use** | Use, modify, and distribute EditHere commercially, including closed-source embedding, internal business deployment, calling from your agent | **No—license required** |
+| **Trademark / brand** | Use EditHere name or marks in your product name, domain, marketing, store listings; co-branding | No—license required |
+| **White-label / de-branding** | Remove or replace About attribution, copyright, and brand elements in your distribution | No—`Required Notice` is a license condition; only the rights holder may waive it |
+| **Priority support** | Agreed response times, fix commitments, upgrade assistance, named contacts | No—as-is license |
+| **Enterprise deployment help** | Code signing, notarization, MDM, offline distribution, internal update channels | No |
+| **Custom development** | Features, platform or workflow adaptation; deliverable licensing agreed separately | No |
+| **IP indemnity** | Indemnity and defense for **original** project parts (third-party components under their licenses) | No |
+| **Roadmap influence** | Priority input, nonpublic programs, joint announcements | No |
 
-价格按需求确定，未公开定价。咨询时请见下方"流程"。
+Pricing is per engagement; no public price list. See **Process** when inquiring.
 
-## 商业协议的常见条款
+## Typical commercial agreement topics
 
-具体协议逐案拟定并书面签署。通常会覆盖以下要点，供你提前评估：
+Each agreement is written and signed for the case. Common topics:
 
-1. **授权主体与客体**：授权方（作者）、被授权方、适用的软件版本与交付物。
-2. **授权范围**：使用的产品、地域、期限、是否可转授、是否独占（默认非独占）。
-3. **商标使用规范**：使用位置、形态、审批流程、不得暗示官方背书；违反可终止。
-4. **费用与付款**：一次性授权费或年度费用、付款节点、发票与税务安排。
-5. **支持级别**：响应时间、覆盖版本、升级与缺陷修复承诺、排除项。
-6. **知识产权**：原创部分与第三方组件（Qt LGPL 等）的边界；第三方组件的权利不因本协议减少。
-7. **赔偿与责任限制**：赔偿的范围、上限、触发条件；软件仍按"现状"提供，法律允许范围内限制责任。
-8. **保密**：双方交换的非公开信息。
-9. **期限、终止与过渡**：到期续约、违约终止、终止后已分发副本的处理与品牌使用的停止。
-10. **适用法律与争议解决**：管辖法律与争议处理方式。
+1. **Parties and subject**: Licensor (author), licensee, software versions and deliverables.
+2. **Scope**: Products, territory, term, sublicense, exclusivity (default non-exclusive).
+3. **Trademark rules**: Placement, form, approval, no official endorsement; breach may terminate.
+4. **Fees and payment**: One-time or annual, milestones, invoices and tax.
+5. **Support level**: Response time, supported versions, fixes, exclusions.
+6. **IP**: Original work vs third-party (e.g. Qt LGPL); third-party rights unchanged.
+7. **Indemnity and liability caps**: Scope, limits, triggers; software still as-is where law allows.
+8. **Confidentiality**: Nonpublic information exchanged.
+9. **Term, termination, transition**: Renewal, breach, handling of distributed copies and brand use after termination.
+10. **Governing law and disputes**.
 
-## 不授权、也不出售的东西
+## What is not sold or exclusively licensed
 
-- **独占权**：默认不授予排他性权利；如需独占需单独商定并明确范围与期限。
-- **第三方组件**：Qt、MinGW 等组件继续适用各自许可，作者无权将其转为商业授权。
+- **Exclusivity**: Not granted by default; exclusive rights need explicit scope and term.
+- **Third-party components**: Qt, MinGW, etc. stay under their licenses; the author cannot re-license them commercially.
 
-## 流程
+## Process
 
-1. 邮件联系 **<inginnng@163.com>**，说明合作主体、联系人、方向、规模、版本与时间要求。
-2. 双方确认范围、交付物、期限与费用。
-3. 签署书面协议（电子签署即可）。
-4. 按协议付款、开票与交付。
+1. Email **<inginnng@163.com>** with entity, contact, goals, scale, versions, and timing.
+2. Agree scope, deliverables, term, and fees.
+3. Sign in writing (e-signature OK).
+4. Pay, invoice, and deliver per agreement.
 
-未经书面约定，不承诺固定价格、独家权利、品牌背书或特定的响应时间。
+Without written agreement, no fixed price, exclusivity, endorsement, or SLA is promised.
 
-## 商标与品牌
+## Trademark and brand
 
-名称、标识与品牌元素不在本许可授权范围内，使用规范见 [TRADEMARK-POLICY.md](TRADEMARK-POLICY.md)。
+Name, logos, and brand elements are not licensed under PolyForm Noncommercial; see [TRADEMARK-POLICY.md](TRADEMARK-POLICY.md).
 
-## 第三方组件
+## Third-party components
 
-Qt、MinGW 等第三方组件不属于作者可另行出售的独占权利，继续适用它们原有的开源许可证和例外。任何合作都不能削减接收者依法或依第三方许可证已经享有的权利。
+Qt, MinGW, and other third-party materials are not exclusive rights the author can sell; their open licenses and exceptions still apply. No deal may reduce rights recipients already have under those licenses.

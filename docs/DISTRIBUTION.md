@@ -1,92 +1,87 @@
-# EditHere 分发目录
+# EditHere distribution layout
 
-**简体中文** · [English](DISTRIBUTION.en.md)
 
-[返回产品介绍](../README.md) · [开发说明](DEVELOPMENT.md) · [许可与第三方材料](../LICENSING.md)
+[Product introduction](../README.md) · [Development](DEVELOPMENT.md) · [Licensing and third-party materials](../LICENSING.md)
 
-EditHere 的 Windows、macOS、Linux 版本共用 `app/` 中的 C++20 / Qt 源码，通过平台后端和打包脚本生成不同程序包。`web/` 是网页实现；`connector/`、`skills/`、`trae-plugin/` 是相应的 AI 接入材料。不要为每个平台复制一套源码，也不要将构建缓存当作安装包交付。
+The Windows, macOS and Linux applications share the C++20 / Qt source in `app/`. Platform backends and packaging scripts produce their different packages. `web/` contains the browser implementation; `connector/`, `skills/` and `trae-plugin/` contain the corresponding AI integrations. Keep one source tree rather than copying it for each platform, and do not distribute build caches as installers.
 
-## 目录职责
+## Directory responsibilities
 
-| 目录 | 内容与用途 |
+| Directory | Contents and purpose |
 | --- | --- |
-| `app/`、`assets/`、`schema/`、`third_party/` | 桌面共用源码、品牌资源、数据格式和随源码维护的依赖 |
-| `web/` | 网页源码、独立 HTML、MCP Apps 服务与内嵌 HTML、兼容本地连接器及网页 Skill |
-| `scripts/`、`packaging/`、`.github/workflows/` | 原有构建、打包、安装器和 CI 入口 |
-| `connector/`、`skills/`、`trae-plugin/` | 桌面 MCP、桌面 Skill、Trae 插件的来源 |
-| `build/`、`build-macos/`、`build-linux/`、`build-*/` | 开发构建缓存；保留原位置，不纳入分发 |
-| `artifacts/` | 测试、截图和验收记录；不整体分发 |
-| `dist/` | 原有打包脚本的输出；可能混有历史包与实验包 |
-| `prepare-distribution.py` 指定的新目录 | 按平台和版本整理的本地分发汇总 |
+| `app/`, `assets/`, `schema/`, `third_party/` | Shared desktop source, brand assets, data formats and vendored source dependencies |
+| `web/` | Browser source, standalone HTML, MCP Apps server and embedded HTML, local compatibility connector and web Skill |
+| `scripts/`, `packaging/`, `.github/workflows/` | Existing build, package, installer and CI entry points |
+| `connector/`, `skills/`, `trae-plugin/` | Sources for the desktop MCP, desktop Skill and Trae plugin |
+| `build/`, `build-macos/`, `build-linux/`, `build-*/` | Development build caches; kept in place and excluded from distribution |
+| `artifacts/` | Tests, screenshots and acceptance records; not distributed as a whole |
+| `dist/` | Existing packaging output, which may include historical and experimental packages |
+| A new directory selected for `prepare-distribution.py` | A local collection arranged by platform and version |
 
-原有路径保持有效。构建脚本按 `scripts/..` 定位仓库，CMake、CI 和测试也引用现有目录；整理分发不移动这些目录，不替换已经安装的程序或 Skill。
+Existing paths remain valid. Build scripts locate the repository through `scripts/..`, and CMake, CI and tests reference the current directories. Preparing a distribution does not move them or replace installed applications or Skills.
 
-## 生成统一汇总
+## Prepare the collection
 
-在仓库根目录执行，依赖 Python 3.10+；离线网页构建支持 Node.js 18+，MCP 源码构建需要 Node.js 20+。修改 MCP 或其共享页面源码后先运行 `npm --prefix web/mcp ci`、`node web/mcp/build.mjs`；下载后使用已经打包的 Web Agent 不需要 npm。
+Run from the repository root. Python 3.10+ is required. Standalone builds support Node.js 18+; building MCP sources requires Node.js 20+. After changing MCP or shared page sources, run `npm --prefix web/mcp ci` and `node web/mcp/build.mjs` first. Downloaded Web Agent bundles need no npm install.
 
 ```powershell
-python scripts/prepare-distribution.py --output ../分发 --include-history
+python scripts/prepare-distribution.py --output ../Distribution --include-history
 ```
 
-目标必须是尚不存在的新目录。省略 `--output` 时，生成 `dist/distribution-<产品版本>-<Git短哈希>/`。脚本先重新生成 `web/EditHere.html`，核对 `web/mcp/build-info.json` 中的源码与产物哈希，拒绝旧 MCP bundle 与新源码混装，再汇总分发文件。现有原生程序包只被读取和复制，不移动、不删除，不覆盖已有分发目录。
+The destination must not already exist. Without `--output`, the destination is `dist/distribution-<product-version>-<short-git-hash>/`. The script rebuilds `web/EditHere.html` and checks source/artifact hashes in `web/mcp/build-info.json`, rejecting stale MCP bundles before collecting files. Existing native packages are read and copied, never moved or deleted; an existing destination is not overwritten.
 
-常用参数：
+Useful options:
 
-- `--include-history`：额外整理已存在的历史压缩包、安装器和 AppImage；仅扫描规定的打包来源，不复制测试解压目录、开发缓存或整个仓库。
-- `--native-dir <目录>`：可重复指定其他原生打包来源。Windows/macOS 应使用构建阶段带版本名的原始产物；Linux 应保留相邻 `version.txt` 或 `linux-<版本>` 目录。最终 Release 的无版本稳定文件名不能直接归入当前版本，不从文件名猜测或补写版本。
-- `--require-all`：要求当前版本的 Windows 便携包、Windows 安装器、macOS DMG、Linux AppImage 全部齐备；任一缺失时预先报错。默认允许生成不完整汇总，并在对应目录和清单中明确标为待构建。
-- `--web-only` 只整理离线网页包与 Web Agent 包。
-- `--dsh-only` 在输出目录生成独立的 `EditHere-dsh.zip` 和 SHA-256 文件。两种模式均可加上 `--channel release`，将构建标记设为发布渠道。
+- `--include-history`: also collects existing historical archives, installers and AppImages. It scans defined packaging sources, excluding extracted test trees, build caches and the repository as a whole.
+- `--native-dir <directory>`: adds a native packaging source and may be repeated. Use original versioned Windows/macOS build artifacts; Linux requires an adjacent `version.txt` or a `linux-<version>` directory. Final Release assets with unversioned stable names cannot be assigned to the current version directly; the script does not guess or rewrite their versions.
+- `--require-all`: requires the current Windows portable ZIP, Windows installer, macOS DMG and Linux AppImage before proceeding. The default allows an incomplete collection and explicitly marks missing packages as pending in their directories and the manifest.
+- `--web-only`: collects only the standalone web package and the Web Agent package, without scanning native packages, for local checks and the release workflow; `--channel release` marks the packages and the build stamp as release builds and is only valid together with this option.
 
-生成结果的结构为：
+The result has this structure:
 
 ```text
-分发/
+Distribution/
   README.md
   manifest.json
   SHA256SUMS.txt
-  web/<产品版本>-<Git短哈希>/
+  web/<product-version>-<short-git-hash>/
     ...-web.zip
     ...-web-agent.zip
-  dsh/<版本>-<提交短哈希>/
-    EditHere-dsh.zip
-  windows/<产品版本>/
-  macos/<产品版本>/
-  linux/<产品版本>/
+  windows/<product-version>/
+  macos/<product-version>/
+  linux/<product-version>/
   integrations/
     desktop-mcp/
     desktop-skill/
     trae-plugin/
-  archive/<平台>/<原版本>/<来源名+哈希>/
+  archive/<platform>/<original-version>/<source-name+hash>/
 ```
 
-`web` 将直接打开的网页包与供 Agent 使用的连接器包分开。web-agent 白名单包含 MCP 服务 bundle、官方 App SDK 的内嵌 HTML、配置模板、许可、安装器与 Skill；不包含 node_modules、令牌、会话或个人路径。MCP 需要支持 MCP Apps 的宿主和 Node.js 20+；同包保留普通浏览器兼容入口。`integrations` 中的接入包按自身版本整理，不将 MCP 或插件版本当作桌面应用版本。历史包保留原版本及来源，标为 `historical-unverified`，不会补进当前版本的缺项。
+`web` separates the standalone browser package from the Agent package. The web-agent allowlist includes the MCP server bundle, embedded official App SDK HTML, configuration template, licenses, installer and Skill; it excludes node_modules, tokens, sessions and personal paths. MCP requires Node.js 20+ and a host that supports MCP Apps; the same package retains browser compatibility mode. Packages in `integrations` use their own versions, rather than treating an MCP or plugin version as the desktop product version. Historical packages retain their original version and source, are marked `historical-unverified`, and do not fill gaps in the current release.
 
-下发给用户的包可以脱离仓库单独复核：`node scripts/web-package-check.cjs <解压目录或 ZIP 路径> [测试图片]` 只读包内文件，自行识别包型。离线包核对根目录单文件 HTML、许可与「不含 MCP 运行时」；web-agent 包额外核对 `web/mcp/build-info.json` 里三个产物的哈希、`README.md` 的渠道口径、技能安装（含重复安装必须被拒绝）以及 MCP stdio 链路（未声明与声明 UI 能力的两种宿主、内嵌 HTML 可读回）。找不到测试图片时 MCP 段标记为跳过而不是通过。该结果只证明包自洽并在本机可用，不代替宿主实机验收。
+A shipped package can be checked on its own, away from the repository: `node scripts/web-package-check.cjs <extracted directory or ZIP path> [test image]` reads only files inside the package and detects the package type itself. The standalone package is checked for a root-level single-file HTML, its licenses and the absence of any MCP runtime; the web-agent package additionally checks the three artifact hashes recorded in `web/mcp/build-info.json`, the channel wording of `README.md`, the Skill installation (a repeated install must be refused) and the MCP stdio flow (hosts with and without the UI capability, plus reading the embedded HTML back). When no test image is found the MCP section is reported as skipped rather than passed. The result only proves the package is self-consistent and works locally; it does not replace acceptance on the target host.
 
-以生成的 `manifest.json` 为本次汇总结果：核对版本、来源、SHA-256、可用状态和缺项。清单与校验和证明收集了哪些字节，不替代程序运行、签名、公证和平台验收。当前产品源码版本来自 `CMakeLists.txt`；已有旧程序包不会因为源码升级而被改名为新版。整理时即使源码是 `0.10.5`，没有对应打包产物的平台也必须继续显示待构建。
+Use the generated `manifest.json` to check the collected versions, sources, SHA-256 hashes, availability and missing packages. A manifest and checksums identify the collected bytes; they do not replace runtime, signing, notarization or platform acceptance checks. The source product version comes from `CMakeLists.txt`. Updating that version does not rename an older binary package into a new release. For example, source version `0.10.5` still leaves a platform pending when its matching package is absent.
 
-## 各平台原始产物
+## Original platform artifacts
 
-`<版本>` 指成功构建写出的版本，不是手动填写的文件名。
+`<version>` means the version recorded by a successful build, not a manually chosen filename.
 
-| 平台 | 原有构建 / 打包入口 | 默认原始产物 | 对外稳定下载名 |
+| Platform | Existing build / package entry points | Default original artifacts | Stable public download names |
 | --- | --- | --- | --- |
-| Windows x64 | `scripts/build-windows.ps1` → `scripts/package-windows.ps1` → `scripts/package-installer.ps1` | `dist/EditHere-<版本>-win-x64.zip`、`dist/EditHere-<版本>-win-x64-setup.exe` | `EditHere-win-x64.zip`、`EditHere-win-x64-setup.exe` |
-| macOS Universal | `scripts/build-macos.sh`，含测试和 DMG 打包 | `dist/EditHere-<版本>-macos-universal.dmg` | `EditHere-macos-universal.dmg` |
-| Linux x86_64 | `scripts/build-linux.sh` → `scripts/package-linux.sh` | `dist/linux-<版本>/EditHere-linux-x86_64.AppImage`、同名 `.sha256`、`edithere-cli` | `EditHere-linux-x86_64.AppImage`、`edithere-cli` |
-| Web | `node web/build.cjs`；MCP 用 `node web/mcp/build.mjs`；统一脚本整理两种包（`--web-only` 可单独整理） | `web/EditHere.html`、`web/EditHere.mcp.html`、`web/mcp/server.bundle.cjs` 及分发 ZIP | `EditHere-web.zip`（离线网页版）、`EditHere-web-agent.zip`（Agent 包） |
-| DeepSeek Harness | `python scripts/prepare-distribution.py --dsh-only` | DSH 组图编辑器、本机服务、CLI 与 Skill | `EditHere-dsh.zip` |
+| Windows x64 | `scripts/build-windows.ps1` → `scripts/package-windows.ps1` → `scripts/package-installer.ps1` | `dist/EditHere-<version>-win-x64.zip`, `dist/EditHere-<version>-win-x64-setup.exe` | `EditHere-win-x64.zip`, `EditHere-win-x64-setup.exe` |
+| macOS Universal | `scripts/build-macos.sh`, including tests and DMG packaging | `dist/EditHere-<version>-macos-universal.dmg` | `EditHere-macos-universal.dmg` |
+| Linux x86_64 | `scripts/build-linux.sh` → `scripts/package-linux.sh` | `dist/linux-<version>/EditHere-linux-x86_64.AppImage`, its `.sha256`, and `edithere-cli` | `EditHere-linux-x86_64.AppImage`, `edithere-cli` |
+| Web | `node web/build.cjs`; MCP uses `node web/mcp/build.mjs`; the collection script prepares both packages (`--web-only` builds just them) | `web/EditHere.html`, `web/EditHere.mcp.html`, `web/mcp/server.bundle.cjs` and distribution ZIPs | `EditHere-web.zip` (standalone web edition), `EditHere-web-agent.zip` (Agent package) |
 
-Windows ZIP 内直接放程序、DLL 和插件目录，不能再套一层平台目录：桌面更新器会将 ZIP 直接解压到安装目录。macOS 的 CLI 位于 `EditHere.app/Contents/MacOS/edithere-cli`；Linux 的独立 `edithere-cli` 是与 AppImage 配套使用的包装脚本，不应混搭另一版本。
+The Windows ZIP keeps the application, DLLs and plugin directories at its root. Do not add an enclosing platform directory: the desktop updater extracts the ZIP directly into the installation directory. The macOS CLI lives at `EditHere.app/Contents/MacOS/edithere-cli`. The separate Linux `edithere-cli` is a wrapper for its accompanying AppImage and must not be mixed with a different version.
 
-桌面打包从成功链接后生成的 `version.txt` 读取版本。版本唯一来源、命令示例及测试入口见[开发说明](DEVELOPMENT.md)。默认构建依赖 Qt 6.8.3、CMake 3.24+、Ninja 和 C++20 编译器：Windows 发行流程使用 MinGW GCC 13.1.0；macOS 构建目标为 14+、`arm64;x86_64`，CI 固定 Xcode 16.4；Linux 包目标为 Ubuntu 24.04 x86_64，还需要平台依赖和 linuxdeploy，见[Linux 说明](LINUX.md)。本地 Windows 汇总不会自动构建 macOS 或 Linux 安装包。
+Desktop packaging reads `version.txt`, generated after a successful link. See [Development](DEVELOPMENT.md) for the version source, commands and tests. The default toolchain requires Qt 6.8.3, CMake 3.24+, Ninja and a C++20 compiler. Windows releases use MinGW GCC 13.1.0. macOS targets 14+ and `arm64;x86_64`, with CI pinned to Xcode 16.4. Linux targets Ubuntu 24.04 x86_64 and additionally needs platform dependencies and linuxdeploy; see the [Linux guide](LINUX.md). Preparing a collection on Windows does not build macOS or Linux installers automatically.
 
-## 本地汇总与公开发布
+## Local preparation and public releases
 
-统一脚本只准备本地文件。它不会打标签、推送仓库、创建 GitHub / Gitee Release、注册开机启动，或更新当前机器上的程序。
+The collection script only prepares local files. It does not create or push tags, publish GitHub / Gitee Releases, register startup tasks or update installed applications.
 
-版本标签触发 `.github/workflows/release.yml`，构建四类原生程序包、两个 Web 包和独立 DSH 包，再以表中的稳定下载名发布。`build-web` 作业分别调用 `--web-only` 和 `--dsh-only`，均加上 `--channel release`。内嵌素材与随包文本的行尾由 `.gitattributes` 固定。正式发布还应核对标签与构建版本、全部平台产物、测试结果、许可及相应源码材料。
+The existing `.github/workflows/release.yml` builds and collects the four native package types and the two web ZIPs after a version tag triggers it, then publishes them under the stable names in the table (the web ZIPs come from the `build-web` job running `--web-only --channel release`; the line endings of embedded assets and of the shipped legal texts are pinned in `.gitattributes` so the same source does not produce different bytes per platform). Documentation and the Windows updater depend on these names; this layout does not change them. Before publishing, also verify the tag against the built version, all platform artifacts, tests, licensing and corresponding source materials. A historical failed release, experimental package or matching filename does not replace those checks.
 
-Windows 与 macOS 的签名状态、macOS 公证及实机验收、Linux 预览状态仍以当前[产品说明](../README.md)和构建记录为准。Qt、FFmpeg 等许可和对应源码要求见[第三方说明](../packaging/THIRD-PARTY-NOTICES.md)；汇总脚本不代表已完成公开分发验收。
+Signing, macOS notarization and physical-device acceptance, and Linux preview status remain as described in the current [product documentation](../README.md) and build records. See [Third-party notices](../packaging/THIRD-PARTY-NOTICES.md) for Qt, FFmpeg and corresponding source requirements. Preparing a collection does not claim public distribution acceptance is complete.

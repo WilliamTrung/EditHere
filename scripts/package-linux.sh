@@ -15,11 +15,11 @@ appdir="$output/AppDir"
 DESTDIR="$appdir" cmake --install "$build_path"
 cp "$project_root/packaging/linux/AppRun" "$appdir/AppRun"
 chmod +x "$appdir/AppRun"
-for ai_file in docs/AI-INSTRUCTIONS.md docs/AI-INSTRUCTIONS.en.md docs/ai-providers.md \
+for ai_file in docs/AI-INSTRUCTIONS.md docs/AI-INSTRUCTIONS.md docs/ai-providers.md \
     packaging/licenses/qtkeychain/COPYING packaging/licenses/cc-switch/LICENSE; do
   [[ -f "$project_root/$ai_file" ]] || { echo "AI usage or license material is missing: $ai_file" >&2; exit 1; }
 done
-cp "$project_root/docs/AI-INSTRUCTIONS.md" "$project_root/docs/AI-INSTRUCTIONS.en.md" \
+cp "$project_root/docs/AI-INSTRUCTIONS.md" "$project_root/docs/AI-INSTRUCTIONS.md" \
   "$project_root/docs/ai-providers.md" "$appdir/usr/share/doc/edithere/"
 cp -R "$project_root/skills" "$project_root/schema" "$appdir/usr/share/doc/edithere/"
 cp -R "$project_root/packaging/licenses" "$appdir/usr/share/doc/edithere/"

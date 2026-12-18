@@ -1,38 +1,38 @@
-# 本地通信与更新验证
+# Local communication and update verification
 
-## 本地通信
+## Local communication
 
-桌面转发和 Agent IPC 在执行命令前校验本轮 GUI 生成的 256-bit 随机凭据。凭据位于仅当前用户可访问的私有目录，每次 GUI 启动轮换；CLI 和第二个 GUI 自动读取，无须把 token 放入 MCP 配置、命令行或日志。
+Desktop forwarding and agent IPC validate a 256-bit random credential generated for the current GUI session before running commands. The credential lives in a private per-user directory and rotates on each GUI start; the CLI and a second GUI read it automatically—do not put tokens in MCP config, command lines, or logs.
 
-通信双方同时校验操作系统身份：Unix 校验 UID，Windows 校验 SID 与完整性级别。Windows 提权运行的 GUI 停用 IPC，仍可手动使用。升级后先保存工作，再重启 GUI，并使用配套 CLI；旧的无认证命令不会降级执行。
+Both ends validate OS identity: UID on Unix, SID and integrity level on Windows. A Windows GUI running elevated disables IPC but remains usable manually. After upgrades, save work, restart the GUI, and use the matching CLI; old unauthenticated commands are not executed in a degraded mode.
 
-信任边界是当前操作系统账号及其完整性级别。能够读取当前账号凭据、调用合法 CLI 或注入当前账号进程的恶意程序仍在这个边界内；token 不能隔离同账号的任意恶意程序。不要向其他账号或不可信执行环境共享凭据目录。
+The trust boundary is the current OS account and its integrity level. Malware that can read that account’s credentials, invoke the CLI, or inject into that account’s processes is still inside the boundary; tokens do not isolate arbitrary same-account malware. Do not share the credential directory with other accounts or untrusted environments.
 
-## Windows 更新
+## Windows updates
 
-程序内安装先校验同名 SHA-256，再按编译时选定的信任模式验证安装包。下载服务器、发行元数据、运行时环境或设置均不能提供或替换信任根。验证至启动期间持有不允许写入或替换的文件句柄；身份验证失败时，不显示安装确认，也不启动安装器。
+In-app install checks the file’s SHA-256 name first, then verifies the package using the trust mode selected at build time. Download servers, release metadata, runtime, and settings cannot supply or replace the trust root. Verification holds handles that block write/replace until launch; on identity failure, no install confirmation is shown and the installer is not started.
 
-- **证书模式**：构建参数 `EDITHERE_UPDATE_PUBLISHER_CERT_SHA256` 非空时，必须通过 Windows Authenticode 及内置发布者证书 DER 的 SHA-256 指纹验证。无效配置在构建时失败；签名失败绝不回退到项目签名。
-- **项目签名模式**：未配置证书指纹时，使用 `app/updatekey.h` 中编译的 P-256 公钥。Windows 原生 CNG（bcrypt）以 ECDSA P-256/SHA-256 验证，不新增加密运行库。公钥为空时仍停用程序内安装，只提供发布页。
-- **首次迁移**：0.12.7 及更早版本需要手动安装一次含正式公钥的版本，此后可验证后续签名更新。项目签名不等于公开信任的 Windows 代码签名证书；“未知发布者”和 SmartScreen 提示仍可能出现，不修改系统信任存储、不关闭安全检查。
+- **Certificate mode**: When build flag `EDITHERE_UPDATE_PUBLISHER_CERT_SHA256` is set, Windows Authenticode must pass, including the publisher certificate DER SHA-256 fingerprint baked in. Invalid config fails at build time; signing failure never falls back to project signing.
+- **Project signing mode**: Without a certificate fingerprint, verification uses the P-256 public key compiled in `app/updatekey.h`. Native Windows CNG (bcrypt) verifies ECDSA P-256/SHA-256 without new crypto runtime dependencies. An empty public key disables in-app install and offers the release page only.
+- **First migration**: 0.12.7 and earlier need one manual install of a build with the production public key; later signed updates can be verified. Project signing is not a publicly trusted Windows code-signing certificate; “Unknown publisher” and SmartScreen may still appear. The app does not modify the system trust store or disable security checks.
 
-签名文件为精确安装器名加 `.sig`，上限 1024 字节；校验文件上限 4096 字节。签名载荷按 ASCII/LF 严格拼接（最后一行也有 LF）：
+Signature files use the exact installer name plus `.sig`, max 1024 bytes; checksum files max 4096 bytes. Payload is strict ASCII/LF (including LF on the last line):
 
 ```text
 EditHere Windows Update Signature v1
-<无 v 前缀的 X.Y.Z>
-<精确安装器文件名>
-<64 位小写十六进制 SHA-256>
+<X.Y.Z without v prefix>
+<exact installer file name>
+<64 lowercase hex SHA-256>
 ```
 
-其后追加一行 64 字节 IEEE P1363 `r||s` 签名的规范 Base64（88 字符）及 LF。CNG 验证的是上述载荷的 SHA-256 预哈希。版本分量是无前导零的非负 32 位有符号整数；签名安装器仅接受稳定名称 `EditHere-win-x64-setup.exe` 或与版本精确对应的历史名称。新发布只签最终稳定名称。版本必须高于运行客户端，阻止把旧签名重放为新版；不接受跨版本、跨文件名、不同哈希、改动/缺失/超限或非规范签名。
+Then one line of canonical Base64 (88 characters) for 64-byte IEEE P1363 `r||s`, plus LF. CNG verifies SHA-256 over that payload. Version components are non-negative 32-bit integers without leading zeros; signed installers accept only stable name `EditHere-win-x64-setup.exe` or the exact historical name for that version. New releases sign only the final stable name. Version must exceed the running client to block replaying old signatures as new; cross-version, cross-filename, hash mismatch, tampering, missing, oversize, or malformed signatures are rejected.
 
-更新源支持 GitHub、Gitee 与 AtomGit；AtomGit 只通过固定项目、标签与附件名的公开 API 下载，不信任发行信息给出的任意存储地址。包、同名校验和及同名签名必须来自同一仓库、来源、版本标签；同版本优先完整签名集合，不能拼接镜像资产。新版缺少签名时仍展示新版并提供手动下载，不用较旧的签名包冒充新版。下载取消、失败、重试和对象销毁都终止并回收元数据请求。
+Update sources include GitHub, Gitee, and AtomGit; AtomGit downloads only through fixed project/tag/attachment public APIs, not arbitrary storage URLs from release metadata. Package, checksum, and signature must come from the same repo, source, and version tag; prefer a complete signed set for a version—do not stitch mirrors. Missing signatures on a newer release still show the new version and manual download, not an older signed package posing as new. Cancel, failure, retry, and object teardown abort and release metadata requests.
 
-发行私钥仅用于标签发布的签名步骤；环境变量/仓库 Actions Secret 名为 `EDITHERE_UPDATE_SIGNING_KEY`，值为 P-256 未加密 PKCS#8 PEM（LF），不得放入命令行、源码、产物或日志。PR 和平台构建不接收私钥。发布步骤在所有字节变更、稳定命名和 SHA-256 生成后签名，核实标签/源码版本及公私钥匹配，再以仅公钥的独立步骤复验；缺失或不匹配立即终止发布。公钥/证书轮换要经现有信任链或明确的手动升级交付，不能从同一发行动态接受。私钥配置及备份须有单独授权，测试私钥不得充当生产信任根。
+The signing private key is used only for tag releases; env/repo secret `EDITHERE_UPDATE_SIGNING_KEY` holds unencrypted P-256 PKCS#8 PEM (LF)—never command lines, source, artifacts, or logs. PR and platform builds do not receive the key. Signing runs after all byte changes, stable naming, and SHA-256 generation; verify tag/source version and key pair match, then re-verify in a public-key-only step; mismatch aborts release. Key/certificate rotation must go through existing trust or an explicit manual upgrade—never accept dynamic rotation from the same release. Private key custody and backup need separate authorization; test keys must not be production trust roots.
 
-GitHub 发行版先保留为草稿，上传后通过 GitHub API 逐个核对资产的状态、字节数和 SHA-256，全部一致才公开。重跑可以补传未公开的草稿，但不会覆盖已公开的同标签发行版。该检查覆盖发布链路；客户端仍按内置公钥或证书验证实际下载的安装包。
+GitHub releases stay draft until uploads finish; the GitHub API checks each asset’s state, size, and SHA-256 before publish. Re-runs can add missing draft assets but do not overwrite published same-tag releases. That check covers the release pipeline; clients still verify downloaded installers with the built-in public key or certificate.
 
-## 反馈文件发布
+## Feedback file publication
 
-反馈以临时文件写入，再通过原子且禁止替换的操作发布：Unix 使用 `link()`，Windows 使用不带替换标志的 `MoveFileExW()`。若另一个进程先占用目标路径，发布失败并保留已有目标，不跟随目标符号链接、不覆盖文件。路径预检查只负责友好的错误提示，最终发布操作负责避免覆盖。`linkat(..., AT_SYMLINK_FOLLOW)` 的标志针对源路径，不能消除目标被提前占用的情况，因此不作为该问题的修复。
+Feedback is written to a temporary file, then published atomically without replace: `link()` on Unix, `MoveFileExW()` without replace on Windows. If another process owns the target path, publication fails and keeps the existing target—no following symlinks, no overwrite. Path pre-checks only produce friendly errors; the final publish operation enforces no overwrite. `linkat(..., AT_SYMLINK_FOLLOW)` applies to the source path and does not fix a race on the target.

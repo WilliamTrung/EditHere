@@ -1,66 +1,65 @@
-# 让 AI 安装 EditHere 网页版
+# Install EditHere Web with an AI agent
 
-**简体中文** · [English](AI-SETUP.en.md)
 
-Web Agent 包包含真实 MCP Apps 入口和普通浏览器兼容入口。MCP 使用宿主管理的 stdio 与内嵌 HTML，不监听 localhost；只安装 Skill 不会建立 MCP 连接。普通离线 `EditHere.html` 无需服务器。
+The Web Agent package includes a real MCP Apps entrypoint and a browser compatibility entrypoint. MCP uses host-managed stdio and an embedded HTML resource, with no localhost listener. Installing the Skill alone does not connect MCP. Standalone `EditHere.html` needs no server.
 
-## 给 AI 的提示词
+## Prompt for the agent
 
-> 请按这份指南安装 EditHere Web Agent。我会提供 web-agent ZIP 地址或本地文件及 SHA-256。先检查已有安装，完整解压到保留的用户目录。优先配置当前宿主的 EditHere Web MCP，验证工具发现和内嵌界面；安装 edithere-web Skill。宿主不支持 MCP Apps 时说明实际限制，使用普通浏览器兼容入口。保留现有配置，不覆盖其他 MCP 或技能。告诉我如何批注当前页面。
+> Follow this guide to install EditHere Web Agent. I will provide the web-agent ZIP URL or local file and its SHA-256. Inspect existing installations and extract the complete package into a retained user directory. Prefer connecting EditHere Web MCP to the current host, verify discovered tools and the embedded UI, and install the edithere-web Skill. If the host lacks MCP Apps support, explain the actual limitation and use the browser compatibility entrypoint. Preserve existing MCP entries and Skills. Tell me how to annotate the current page.
 
-## 取得并检查包
+## Obtain and check the package
 
-选择文件名含 **`-web-agent-`** 的 ZIP，应包含 `web/mcp/server.bundle.cjs`、`web/EditHere.mcp.html`、`web/install-skill.cjs` 和第三方许可。只有 `EditHere.html` 的 `-web-` 包用于直接编辑。
+Choose the ZIP containing **`-web-agent-`** in its name. It includes `web/mcp/server.bundle.cjs`, `web/EditHere.mcp.html`, `web/install-skill.cjs` and third-party licenses. The `-web-` package containing only `EditHere.html` is for standalone editing.
 
-使用作者实际提供的地址或本地包，不推测 Release 资产地址。核对作者提供的 SHA-256，再完整解压到新的、当前用户可写且长期保留的目录。Windows 可用 `Get-FileHash -Algorithm SHA256`，macOS 用 `shasum -a 256`，Linux 用 `sha256sum`。不要在安装后删除解压运行时。
+Use an actual distributor-provided URL or local package, not a guessed release asset. Verify the supplied SHA-256, then extract into a new, persistent writable directory. Use PowerShell `Get-FileHash -Algorithm SHA256`, macOS `shasum -a 256` or Linux `sha256sum`. Retain the runtime after installation.
 
-MCP 需要 **Node.js 20+**；普通浏览器兼容 CLI 支持 Node.js 18+。下载包内的服务和 App SDK 已打包，无需 npm install、Qt、Python 或桌面 EditHere。截图依赖 Agent 宿主的实际浏览器或窗口工具。
+MCP requires **Node.js 20+**; the browser compatibility CLI supports Node.js 18+. Distributed server and App SDK bundles need no npm install, Qt, Python or desktop EditHere. Screenshot capture depends on actual host browser/window tools.
 
-## 连接 MCP 与安装 Skill
+## Connect MCP and install the Skill
 
-1. 检查 `node --version` 和当前宿主的 MCP 配置、已有 EditHere 工具。使用实际可执行的 Node.js 绝对路径，不覆盖已有效的安装。
-2. 从解压目录安装 Skill：
+1. Check `node --version`, the host's current MCP configuration and existing EditHere tools. Use a working absolute Node.js path and reuse valid installations.
+2. From the extracted directory, run:
 
    ```text
    node web/install-skill.cjs
    ```
 
-   默认目录为 `$CODEX_HOME/skills/edithere-web`，未设置时为 `~/.codex/skills/edithere-web`。其他宿主先定位其技能目录，再使用：
+   The default target is `$CODEX_HOME/skills/edithere-web`, or `~/.codex/skills/edithere-web` when unset. For another host, locate its Skill directory and use:
 
    ```text
-   node web/install-skill.cjs --destination <宿主技能目录内edithere-web的绝对路径>
+   node web/install-skill.cjs --destination <absolute-host-skill-directory/edithere-web>
    ```
 
-   安装器返回 `state:"installed"` 和本机入口，在 `references/local-installation.md` 写入绝对路径及 MCP 配置。它不改宿主配置；目的地已存在就拒绝，先检查并复用原安装或使用用户指定的新目录，不删除原技能绕过冲突。
-3. 读取 `web/mcp/mcp.json` 模板，或安装回执的 `mcpConfig`。按当前宿主文档将 stdio 条目合并到现有配置：`command` 是 Node.js 绝对路径，唯一 `args` 是本次解压目录 `web/mcp/server.bundle.cjs` 的绝对路径。保留其他 MCP 条目；无需 HTTP URL。宿主可能使用 TOML 或独立设置界面，应转换为它实际支持的格式。
-4. 按宿主方式重新载入 MCP 与 Skill。确认真实工具列表中出现 `edithere_web_open` 和 `edithere_web_read`，而不是仅根据文件存在就宣称连接成功。
-5. 用一张实际测试图片调用 `edithere_web_open`，检查 `uiSupport/state` 并核对图片已出现在该宿主的内嵌界面。MCP 工具可用不代表宿主支持 MCP Apps；未声明 UI 能力的宿主会收到 `unsupported` 与兼容命令，不创建空会话。**当前 WorkBuddy 版本是否支持须实测**；CodeBuddy Code Web UI / IDE 的支持说明不能代替 WorkBuddy 验证。
+   The installer returns `state:"installed"` and local entries, and records absolute paths plus MCP configuration in `references/local-installation.md`. It does not edit host settings. Existing destinations are refused; inspect and reuse them or use a user-selected new directory rather than deleting the existing Skill.
+3. Read the `web/mcp/mcp.json` template or the install receipt's `mcpConfig`. Merge its stdio entry using the host's documented configuration: `command` is the absolute Node.js path, and the sole `args` entry is the extracted `web/mcp/server.bundle.cjs` absolute path. Preserve other MCP entries. No HTTP URL is needed. Convert to TOML or the host's settings UI where required.
+4. Reload MCP and Skills through the host. Verify `edithere_web_open` and `edithere_web_read` in the actual tool list; file existence alone does not prove connection.
+5. Call `edithere_web_open` with an actual test image, check `uiSupport/state`, and verify that image in the embedded UI. MCP tool discovery does not prove MCP Apps support. A host that does not declare UI capabilities receives `unsupported` with compatibility commands, without creating an orphan session. **This WorkBuddy version needs an actual test**; CodeBuddy Code Web UI / IDE documentation does not establish WorkBuddy support.
 
-## 使用与验收
+## Use and acceptance
 
-用户说“帮我用 EditHere 批注游戏主页”后，Agent 截取并检查本轮实际画面，然后调用已列出的工具：
+For “Help me annotate the game homepage with EditHere”, capture and inspect the actual current interface, then call the discovered `edithere_web_open` with:
 
 ```json
-{"imagePath":"<本次图片绝对路径>","name":"游戏主页"}
+{"imagePath":"<absolute-current-image-path>","name":"Game homepage"}
 ```
 
-这是 `edithere_web_open` 的参数；可另传尚不存在的绝对 `outputPath`，未指定时程序在原图目录的 `.edithere` 子目录生成唯一反馈文件。保存返回的 sessionId 与输出路径。宿主通过 MCP UI 资源显示界面，无需 7330 页面服务。
+An optional `outputPath` must be absolute and not yet exist. Otherwise the server generates a unique feedback file under `.edithere` beside the source image. Retain the sessionId and output path. The host displays an MCP UI resource without starting port 7330.
 
-“反馈”先保存完整桌面兼容 JSON，再请求宿主发送对话消息。页面分别报告保存和消息状态；宿主拒绝、仅填入输入框或没有消息能力时，用户回到对话说“继续”。Agent 对原 sessionId 调用 `edithere_web_read`，核对 `completed/sha256` 后处理；读取回执省略图片 base64，完整图片仍在输出 JSON。宿主接受消息不等于 AI 已经实施修改。
+Feedback submission first persists complete desktop-compatible JSON, then requests a host conversation message. Saving and messaging have separate states. If messaging is rejected, only fills the input box, or is unsupported, the user says “continue” in the chat. Read the original sessionId with `edithere_web_read` and verify `completed/sha256` before acting. Read receipts omit image base64; the full image remains in the output JSON. Host message acceptance does not prove the AI has implemented the feedback.
 
-MCP 会话和草稿默认保存在 `~/.edithere/web-sessions`，可在 MCP 配置中设置 `EDITHERE_WEB_DATA_DIR` 为持久绝对目录。停止宿主不会抹掉已经保存的数据；重新连接后用 `edithere_web_open({"sessionId":"<原ID>"})` 重开，或 read 已提交结果。取消与停止须尊重，不能自行恢复已被用户停止的任务。
+Sessions and drafts default to `~/.edithere/web-sessions`. Set `EDITHERE_WEB_DATA_DIR` to a persistent absolute directory in MCP configuration if needed. Host shutdown preserves already saved data. After reconnecting, reopen with `edithere_web_open({"sessionId":"<original-ID>"})` or read submitted results. Respect user cancellation and stops; do not automatically restart stopped work.
 
-验收至少包含：实际截图传入、批注及位移提交、磁盘输出与 read 一致、消息失败时仍可读取、MCP 重启后重开原会话。只能准确报告已经验证的宿主；不能将参考宿主测试称为 WorkBuddy 实测。
+Verify image loading, annotations and movements, matching disk/read results, readable feedback after messaging failure, and reopening after MCP restart. Report the host actually tested; a reference-host test is not a WorkBuddy test.
 
-## 普通浏览器兼容入口
+## Browser compatibility entrypoint
 
-宿主不支持 MCP Apps 时，仍可使用：
+When MCP Apps is unsupported, use:
 
 ```text
-node web/agent.cjs start --image <实际图片绝对路径> --output <新反馈JSON绝对路径> --timeout 86400
-node web/agent.cjs poll --session <start返回的sessionId>
+node web/agent.cjs start --image <actual-absolute-image> --output <new-absolute-feedback-json> --timeout 86400
+node web/agent.cjs poll --session <sessionId-from-start>
 ```
 
-打开 start 回执的会话 URL。普通预览可用 `node web/preview.cjs --json` 验证 7330 服务；端口属于其他进程时核实 PID 与路径，不自动结束其他服务。此模式默认提交后手动“继续”，没有直接宿主消息桥。终端后台服务可能随 Agent 停止而终止，不能承诺它独立常驻。已完成的 poll 可读取持久结果，不因服务结束而丢失。
+Open the session URL returned by start. Use `node web/preview.cjs --json` to check the port 7330 preview service. Inspect PID/path conflicts rather than terminating unrelated services. This mode defaults to manual “continue” after submission and has no host message bridge. A terminal background service may end when the Agent stops; do not promise an independent daemon. Completed poll results can be read from persistent data after the service ends.
 
-兼容日志和旧版数据可能位于 `web/tests/output/`；MCP/当前会话数据目录及输出均含私有图片，勿打包分发。技能的 [跟进参考](skills/edithere-web/references/follow-up.md) 说明本次明确选择定时跟进时的约束。
+Compatibility logs and legacy state may be in `web/tests/output/`. Session directories and outputs contain private images; exclude them from redistribution. The Skill's [follow-up reference](skills/edithere-web/references/follow-up.md) covers an explicit per-session choice of scheduled follow-up.

@@ -1,124 +1,123 @@
-# 让 AI 帮你配置 EditHere
+# Let AI set up EditHere for you
 
-**简体中文** · [English](AI-SETUP.en.md)
 
-[返回产品介绍](../README.md) · [命令行说明](AGENT-CLI.md) · [配套 skill](../skills/edithere/SKILL.md)
+[Back to the product introduction](../README.md) · [Command-line reference](AGENT-CLI.md) · [Companion skill](../skills/edithere/SKILL.md)
 
-**免安装版也可以配合 skill 使用，不必运行安装器或加入 PATH。** 程序负责截图和标注，skill 负责指导 AI 找到程序、等待你提交，再读取反馈；两者需要分别准备。
+**You can use the portable version with the skill as well; there is no need to run the installer or add anything to PATH.** The app handles screenshots and annotations, while the skill guides the AI to find the app, wait for you to submit, and then read the feedback. The two have to be prepared separately.
 
-把下面这段话交给能在你电脑上执行命令、读写文件的 AI Agent：
-
-```text
-请按 https://github.com/Inginnng/EditHere/blob/HEAD/docs/AI-SETUP.md 帮我配置 EditHere 和当前 AI 工具的 edithere skill。先复用本机已有的程序；没有时再下载安装。不要打断我正在编辑的内容。完成后验证命令行与 skill，告诉我怎么开始使用。
-```
-
-希望免安装时，用这一段：
+Give the passage below to an AI agent that can run commands and read and write files on your computer:
 
 ```text
-请按 https://github.com/Inginnng/EditHere/blob/HEAD/docs/AI-SETUP.md 为我配置 EditHere 免安装版和当前 AI 工具的 edithere skill。先找已有的解压目录；没有时下载官方完整免安装版压缩包。不要运行安装器、修改 PATH 或设置开机启动。保存 CLI 的完整路径，验证后告诉我怎么使用。
+Follow https://github.com/Inginnng/EditHere/blob/HEAD/docs/AI-SETUP.md to set up EditHere and the edithere skill for my current AI tool. Reuse an existing installation on this machine first; only download and install if there is none. Do not interrupt what I am editing. When you are done, verify the command line and the skill, and tell me how to start using it.
 ```
 
-网页聊天或远程云端 Agent 如果不能访问你的电脑，就只能提供指导，不能仅凭这段话完成本机安装。**源码与发布包已公开**：配置所需的仓库文件与 Releases 可公开访问，无需专门申请项目权限。
+If you prefer the portable version, use this passage:
 
-以下步骤供执行配置的 Agent 使用。按用户当前语言沟通，只为当前工具配置，不默认给其他 AI 工具也安装一份。
+```text
+Follow https://github.com/Inginnng/EditHere/blob/HEAD/docs/AI-SETUP.md to set up the portable EditHere and the edithere skill for my current AI tool. Look for an existing extracted folder first; if there is none, download the official complete portable ZIP. Do not run the installer, change PATH or set launch at login. Save the full path to the CLI, and tell me how to use it once you have verified it.
+```
 
-## 1. 检查环境并复用现有程序
+If a web chat or a remote cloud agent cannot access your computer, it can only offer guidance and cannot complete a local installation from this passage alone. **The source code and release packages are public**: the repository files and releases needed for setup are publicly accessible, and you do not need to request project access separately.
 
-- 确认执行环境是用户的 Windows 或 macOS 本机，且具有本次操作所需的工具权限。Windows 发布包与 macOS 14+ 预览版可用；目前没有 Linux 发布包。
-- 先检查用户本轮提供的程序目录，再检查已有 skill 中的 `references/local-installation.md`、当前会话 `EDITHERE_CLI`（若有）、PATH 与常见安装目录；不默认全盘扫描。
-- Windows 默认安装目录为 `%LOCALAPPDATA%\Programs\EditHere`，CLI 为 `edithere-cli.exe`。免安装版的 CLI 位于完整解压目录内，与 `EditHere.exe` 及依赖文件共同保留。
-- macOS 的 CLI 位于 `EditHere.app/Contents/MacOS/edithere-cli`，常见应用目录为 `/Applications` 或 `~/Applications`。
-- 找到现有程序后先用完整路径执行 `--version` 和 `--help`，确认存在本任务所需命令。能使用时直接复用；旧版本确需升级时，先说明版本差异并安排在用户保存、正常退出后进行。不要结束 GUI 进程、覆盖正在运行的文件或清空未保存文档。
+The steps below are for the agent carrying out the setup. Communicate in the user's current language, configure only the current tool, and do not install a copy for other AI tools by default.
 
-`EDITHERE_CLI` 是 skill 约定的可选定位方式，不是应用命令行开关，也不要求修改全局环境变量。免安装使用通过下文的本机路径记录即可跨会话定位。
+## 1. Check the environment and reuse an existing app
 
-## 2. 确定官方版本、下载并校验
+- Confirm that you are on the user's own Windows or macOS machine, with the tool permissions this task requires. The Windows release package and the macOS 14+ preview are available; there is no Linux release package yet.
+- Check the app directory the user provided this session first, then the `references/local-installation.md` in an existing skill, the current session's `EDITHERE_CLI` (if set), PATH and common installation directories; do not scan the whole disk by default.
+- On Windows the default installation directory is `%LOCALAPPDATA%\Programs\EditHere`, and the CLI is `edithere-cli.exe`. In the portable version the CLI sits inside the fully extracted directory and stays together with `EditHere.exe` and its dependency files.
+- On macOS the CLI is at `EditHere.app/Contents/MacOS/edithere-cli`, and the usual application directories are `/Applications` or `~/Applications`.
+- Once you have found an existing app, run `--version` and `--help` with the full path first to confirm that the commands this task needs are present. Reuse it directly if it works; if an older version really must be upgraded, explain the version difference first and arrange the upgrade after the user has saved and quit normally. Do not terminate the GUI process, overwrite files that are in use, or clear unsaved documents.
 
-仅在本机没有可用程序或确需升级时下载。
+`EDITHERE_CLI` is an optional way for the skill to locate the app; it is not an application command-line switch, and it does not require changing a global environment variable. For portable use, the local path recorded below is enough to locate the app across sessions.
 
-1. 从官方仓库 `Inginnng/EditHere` 的 [Releases](https://github.com/Inginnng/EditHere/releases) 元数据选择适合当前平台的发布版本，读取该版本说明、实际资产名称及 `SHA256SUMS.txt`，不要根据旧文档猜文件名或下载地址。发布资产名不含版本号，可直接用固定地址取最新版：`https://github.com/Inginnng/EditHere/releases/latest/download/EditHere-win-x64-setup.exe`（安装器）、`EditHere-win-x64.zip`（免安装版）、`EditHere-macos-universal.dmg`、`SHA256SUMS.txt`。
-2. 可通过官方公开页面或 GitHub API 读取发布信息。若本机已配置 GitHub CLI，可用 `gh release view --repo Inginnng/EditHere --json tagName,assets,body` 读取最新发布信息，再按得到的标签和准确资产名下载；不必为下载公开程序额外配置凭据。
-3. 如果返回 401/403/404 或下载失败，检查实际 URL、资产是否存在、API 限流与网络状态；已登录工具还应检查其认证状态。报告具体阻塞，不索要访问令牌、不猜镜像，也不把网页错误内容保存成安装包后执行。可继续复用本机已有完整程序。
-4. 下载程序和同一版本的 `SHA256SUMS.txt`，用 SHA-256 比对对应条目。Windows 可用 `Get-FileHash -Algorithm SHA256 -LiteralPath <文件路径>`；macOS 可用 `shasum -a 256 <文件路径>`。缺失条目或不一致时停止使用该文件并检查原因。
+## 2. Determine the official version, then download and verify
 
-应用包使用 `SHA256SUMS.txt` 校验；`SHA256SUMS-A1.txt` 对应宣传视频和品牌素材，不能代替应用包校验。校验和用于核对文件完整性，不等于发布者数字签名。
+Download only when there is no usable app on the machine or an upgrade is genuinely needed.
 
-当前源码版本为 **0.12.5**；从 GitHub 下载时以正式 Release 的实际版本与资产为准。Windows 安装器未签名；macOS 版尚未公证，也未完成实体 Mac 验收。若系统拦截，说明实际提示并保留用户决策，不关闭 Gatekeeper、SIP 或系统安全防护来完成配置。
+1. From the [Releases](https://github.com/Inginnng/EditHere/releases) metadata of the official `Inginnng/EditHere` repository, choose the release that suits the current platform, and read that release's notes, the actual asset names and `SHA256SUMS.txt`. Do not guess file names or download URLs from old documents. Release asset names carry no version number, so you can fetch the latest version from a fixed address: `https://github.com/Inginnng/EditHere/releases/latest/download/EditHere-win-x64-setup.exe` (installer), `EditHere-win-x64.zip` (portable), `EditHere-macos-universal.dmg`, `SHA256SUMS.txt`.
+2. You can read release information from the official public page or the GitHub API. If the GitHub CLI is configured on the machine, use `gh release view --repo Inginnng/EditHere --json tagName,assets,body` to read the latest release information, then download using the tag and exact asset names you get back; there is no need to configure extra credentials for downloading a public app.
+3. If you get a 401/403/404 or the download fails, check the actual URL, whether the asset exists, API rate limiting and network state; for a signed-in tool, also check its authentication state. Report the specific blocker, do not ask for an access token, do not guess a mirror, and do not save web error content as an installer and then run it. You can keep reusing a complete app that already exists on the machine.
+4. Download the app and the `SHA256SUMS.txt` for the same version, and compare the matching entry with SHA-256. On Windows use `Get-FileHash -Algorithm SHA256 -LiteralPath <file path>`; on macOS use `shasum -a 256 <file path>`. If the entry is missing or does not match, stop using that file and investigate why.
 
-## 3. 按用户选择准备程序
+The app package is verified with `SHA256SUMS.txt`; `SHA256SUMS-A1.txt` covers the promotional video and brand assets and cannot replace the app-package verification. A checksum confirms file integrity; it is not the same as a publisher's digital signature.
 
-### Windows：常规安装
+The current source version is **0.12.5**; when downloading from GitHub, go by the actual version and assets of the official release. The Windows installer is unsigned; the macOS build is not yet notarised, and acceptance on a real Mac has not been completed. If the system blocks it, explain the actual prompt and leave the decision to the user; do not turn off Gatekeeper, SIP or system security protections to complete the setup.
 
-新安装使用官方当前用户安装器，不要求以管理员身份安装。用户未要求开机启动或加入 PATH 时，本次 AI 配置采用 `/STARTUP=0 /ADDPATH=0`，后续使用完整 CLI 路径。
+## 3. Prepare the app according to the user's choice
 
-在确认已完成上述下载与校验后，可通过 PowerShell 执行：
+### Windows: standard install
+
+For a new installation use the official per-user installer; administrator rights are not required. Unless the user asks for launch at login or adding to PATH, this AI-driven setup uses `/STARTUP=0 /ADDPATH=0` and afterwards uses the full CLI path.
+
+Once you have confirmed the download and verification above are complete, you can run this in PowerShell:
 
 ```powershell
-# $InstallerPath 为已校验的安装器绝对路径。
+# $InstallerPath is the absolute path to the verified installer.
 $InstallProcess = Start-Process -FilePath $InstallerPath -ArgumentList '/S', '/STARTUP=0', '/ADDPATH=0' -WindowStyle Hidden -Wait -PassThru
 if ($InstallProcess.ExitCode -ne 0) {
-    throw "EditHere 安装失败，退出码：$($InstallProcess.ExitCode)"
+    throw "EditHere installation failed, exit code: $($InstallProcess.ExitCode)"
 }
 $EditHereCli = Join-Path $env:LOCALAPPDATA 'Programs\EditHere\edithere-cli.exe'
 ```
 
-`/S` 必须大写。沿用已有安装时不重新执行该示例、不改变用户的启动或 PATH 偏好；需要自定义目录时遵循该版本安装器实际支持的参数。
+`/S` must be uppercase. When reusing an existing installation, do not run this example again and do not change the user's startup or PATH preferences; if a custom directory is needed, follow the arguments that version of the installer actually supports.
 
-### Windows：免安装使用
+### Windows: portable use
 
-下载完整 Windows 免安装版 ZIP，解压到用户有写入权限、准备长期保留的目录，例如用户选定的 `Tools\EditHere`。保留全部依赖，不只复制 `edithere-cli.exe`。记录解压后的实际路径，不运行安装器，不修改 PATH 或开机启动设置。
+Download the complete Windows portable ZIP and extract it to a directory the user can write to and intends to keep long term, such as a `Tools\EditHere` directory of the user's choosing. Keep all dependencies; do not copy only `edithere-cli.exe`. Record the actual path after extraction, do not run the installer, and do not change PATH or launch-at-login settings.
 
-### macOS：应用包
+### macOS: app bundle
 
-下载匹配平台的官方 DMG，挂载后把完整 `EditHere.app` 复制到稳定目录，优先复用用户选定的应用目录。不要只提取 CLI，也不要从临时挂载卷长期运行。使用最终 `.app` 内的 CLI 完整路径；CLI 验证不需要主动发起截图或申请屏幕录制权限。DMG 中的 `skills/edithere` 位于挂载卷根目录，复制 `.app` 不会同时安装 skill，仍需执行下一步。
+Download the official DMG for the matching platform, mount it, and copy the complete `EditHere.app` to a stable directory, preferring an application directory the user has chosen. Do not extract only the CLI, and do not run long term from the temporary mounted volume. Use the full path to the CLI inside the final `.app`; verifying the CLI does not require taking a screenshot or requesting Screen Recording permission. The `skills/edithere` in the DMG sits at the root of the mounted volume, so copying the `.app` does not install the skill — you still need to do the next step.
 
-## 4. 安装或更新当前工具的 skill
+## 4. Install or update the skill for the current tool
 
-应用包内的 skill 可能早于路径定位修复。优先读取官方仓库默认分支（`HEAD`）当前版本：先将它解析为一次明确的 commit，再从该 commit 获取**整个 `skills/edithere` 目录**，包含 `SKILL.md`、引用文件及其他配套文件。不要把不同 commit 的文件混装。已有可信本地仓库时，也可使用已核对的同一版本文件。
+The skill bundled in the app package may predate the path-location fix. Prefer to read the current version from the official repository's default branch (`HEAD`): first resolve it to a single explicit commit, then fetch the **entire `skills/edithere` directory** from that commit, including `SKILL.md`, reference files and other companion files. Do not mix files from different commits. If a trusted local clone exists, you may also use the same verified version of the files.
 
-先识别当前工具实际发现的技能目录和现有 `edithere`，再选择位置：
+First identify the skills directory your tool actually discovers and any existing `edithere`, then choose a location:
 
-| 当前工具 | 配置位置 |
+| Current tool | Configuration location |
 | --- | --- |
-| Codex | 新安装按当前官方约定使用 `~/.agents/skills/edithere`。如果当前工具已经从 `~/.codex/skills/edithere` 或自定义 `CODEX_HOME/skills/edithere` 加载本技能，在原位置比较并更新，避免重名安装。 |
-| Claude Code | 默认 `~/.claude/skills/edithere`；尊重该工具实际配置的自定义配置根目录。 |
-| 其他 Agent | 仅使用该工具明确支持的 skill 目录或配置入口；若不支持技能自动发现，说明可参照此指南和命令行文档手动调用，不宣称已安装 skill。 |
+| Codex | For a new installation, use `~/.agents/skills/edithere` following the current official convention. If your tool already loads this skill from `~/.codex/skills/edithere` or a custom `CODEX_HOME/skills/edithere`, compare and update it in place to avoid installing a duplicate name. |
+| Claude Code | Default `~/.claude/skills/edithere`; respect the custom configuration root the tool actually uses. |
+| Other agents | Use only a skill directory or configuration entry point that the tool explicitly supports. If it does not support automatic skill discovery, explain that the CLI can be called manually as described in this guide and the command-line documentation, and do not claim the skill is installed. |
 
-参考：[Codex 技能说明](https://learn.chatgpt.com/docs/build-skills) · [Claude Code 技能说明](https://code.claude.com/docs/en/skills)。
+Reference: [Codex skills documentation](https://learn.chatgpt.com/docs/build-skills) · [Claude Code skills documentation](https://code.claude.com/docs/en/skills).
 
-如果目标目录已有文件，先比较并保留用户的本机修改；不盲目递归覆盖，不建立第二个同名 skill。完整技能目录是可读取的操作说明，安装前应检查其内容，执行仍须遵守当前工具与用户的权限边界。
+If the target directory already contains files, compare them first and preserve the user's local changes; do not blindly overwrite recursively, and do not create a second skill with the same name. The complete skill directory is readable operating instructions, so review its contents before installing; execution must still respect the permission boundaries of the current tool and the user.
 
-在**已安装的 skill 目录**中生成或更新 `references/local-installation.md`，使下次会话能找到免安装版或自定义目录中的程序。以下值必须换成实际检查结果：
+In the **installed skill directory**, create or update `references/local-installation.md` so the next session can find an app in a portable or custom directory. The values below must be replaced with the actual results of your checks:
 
 ```markdown
-# 本机 EditHere 配置
+# Local EditHere configuration
 
-- CLI 完整路径：C:\Users\example\Tools\EditHere\edithere-cli.exe
-- 程序目录：C:\Users\example\Tools\EditHere
-- CLI 版本：实际 --version 输出
-- 使用方式：免安装版 / 当前用户安装 / macOS 应用包
-- skill 来源：Inginnng/EditHere，实际 commit
+- CLI full path: C:\Users\example\Tools\EditHere\edithere-cli.exe
+- App directory: C:\Users\example\Tools\EditHere
+- CLI version: the actual --version output
+- Usage: portable / per-user install / macOS app bundle
+- Skill source: Inginnng/EditHere, the actual commit
 ```
 
-macOS 同样记录实际完整路径。该文件只记录本机路径与版本，不写入令牌等凭据，**不提交回项目仓库**；更新 skill 时保留并复核它。
+Record the actual full path on macOS as well. This file records only local paths and versions, never writes credentials such as tokens, and **is not committed back to the project repository**; keep it and review it when you update the skill.
 
-## 5. 验证与交付
+## 5. Verify and hand over
 
-通过完整路径分别执行 `--version` 和 `--help`，检查退出码及输出。Windows 示例：
+Run `--version` and `--help` with the full path, and check the exit code and output. A Windows example:
 
 ```powershell
 & $EditHereCli --version
-if ($LASTEXITCODE -ne 0) { throw 'EditHere CLI 版本检查失败。' }
+if ($LASTEXITCODE -ne 0) { throw 'The EditHere CLI version check failed.' }
 & $EditHereCli --help
-if ($LASTEXITCODE -ne 0) { throw 'EditHere CLI 帮助检查失败。' }
+if ($LASTEXITCODE -ne 0) { throw 'The EditHere CLI help check failed.' }
 ```
 
-有必要进一步验证时，可在独立临时目录用测试图片进行离线 `export`，输出使用不存在的新路径。安装验收不自动调用 `annotate`、`capture` 或 `open`，不打开或替换用户正在编辑的文档。桌面调用权限与错误处理见[命令行说明](AGENT-CLI.md#windows-agent-的桌面访问)。
+If further verification is needed, run an offline `export` with a test image in a separate temporary directory, writing output to a new path that does not yet exist. Installation acceptance does not automatically call `annotate`, `capture` or `open`, and does not open or replace a document the user is editing. For desktop invocation permissions and error handling, see the [command-line reference](AGENT-CLI.md#desktop-access-for-windows-agents).
 
-核查当前工具是否已发现 `edithere`。如果它必须重载或开启新会话才会发现，明确说“文件已配置，尚需重新加载”，不要仅因复制成功就声称技能已加载。CLI 可执行、技能文件已配置、当前会话可触发，是三个需分别确认的状态。
+Check whether your tool has discovered `edithere`. If it only discovers it after a reload or a new session, say explicitly “the files are configured, but a reload is still needed”, and do not claim the skill is loaded just because the copy succeeded. The CLI being executable, the skill files being configured, and the current session being able to trigger it are three states to confirm separately.
 
-完成后向用户说明：程序完整路径、版本、安装或免安装方式、skill 路径及其加载状态，以及仍存在的真实阻塞。提示用户在后续需要标注时输入：
+When you are done, tell the user: the app's full path, the version, whether it was installed or used portably, the skill path and its load state, and any real blockers that remain. Tell the user to type the following when they next need an annotation:
 
-> 用 EditHere 让我标注这张界面，完成后按反馈修改。
+> Use EditHere to let me annotate this interface. When I am done, update it based on my feedback.
 
-只有用户随后请求标注时，才按 skill 发起对应会话并等待用户点击“完成并返回 AI”。
+Only when the user subsequently asks for an annotation should you start the corresponding session as described in the skill and wait for the user to click **Finish and return to AI**.

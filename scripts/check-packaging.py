@@ -392,7 +392,7 @@ def check_release_notes() -> list[Problem]:
     # REG-153  A release page is one Markdown body with no language switch, so the
     # English notes have to be folded into the Chinese body rather than replacing
     # or trailing it. Losing that splice silently ships a Chinese-only release.
-    if "docs/releases/%s.en.md" not in workflow or "[English](#english)" not in workflow:
+    if "docs/releases/%s.md" not in workflow or "[English](#english)" not in workflow:
         problems.append(
             "release.yml: the release notes are no longer assembled from the Chinese page and "
             "the English page with a switcher at the top, so a tag would publish a "
@@ -453,7 +453,7 @@ def check_download_links() -> list[Problem]:
                 f"URL; deleted releases turn it into a dead link. Use "
                 f"/releases/latest/download/<stable name>."
             )
-    for name in ("README.md", "README.en.md"):
+    for name in ("README.md", "README.md"):
         if "releases/latest/download/" not in read(ROOT / name):
             problems.append(f"{name}: no /releases/latest/download/ link left in the download section.")
     return problems
@@ -610,17 +610,17 @@ def check_english_names() -> list[Problem]:
     # translated into their own languages and are checked by translations_in_qm.
     english = ROOT / "app" / "translations" / "edithere_en.ts"
     stale = "Exploded view"
-    if stale in read(ROOT / "README.en.md"):
+    if stale in read(ROOT / "README.md"):
         problems.append(
-            f"README.en.md: still calls the feature {stale!r}; the interface, the code "
-            f"identifiers and README.en.md all use 'Explode'."
+            f"README.md: still calls the feature {stale!r}; the interface, the code "
+            f"identifiers and README.md all use 'Explode'."
         )
     if stale in read(english):
         problems.append(
             f"{english.relative_to(ROOT).as_posix()}: still translates 大爆炸 as {stale!r}."
         )
-    if "Explode" not in read(ROOT / "README.en.md"):
-        problems.append("README.en.md: the public English name 'Explode' disappeared.")
+    if "Explode" not in read(ROOT / "README.md"):
+        problems.append("README.md: the public English name 'Explode' disappeared.")
     # REG-154  长截图 reads "Scrolling capture" on the toolbar button, in the tray
     # menu, on the settings page and in the progress window title. Three strings
     # said "long capture" instead, so the same feature was named two ways
@@ -639,9 +639,9 @@ def check_english_names() -> list[Problem]:
                     f"{english.name}: {source!r} is translated as {translation!r}; 长截图 is "
                     f"'Scrolling capture' everywhere else. Give the feature one English name."
                 )
-    if "scrolling capture" not in read(ROOT / "README.en.md").lower():
-        problems.append("README.en.md: the public English name 'Scrolling capture' disappeared.")
-    # REG-155  README.en.md quotes this button as the reader will look for it on
+    if "scrolling capture" not in read(ROOT / "README.md").lower():
+        problems.append("README.md: the public English name 'Scrolling capture' disappeared.")
+    # REG-155  README.md quotes this button as the reader will look for it on
     # screen, but the catalogue shipped "Done, back to AI" while the README
     # advertised "Finish and return to AI": one button under two English names.
     wanted = "Finish and return to AI"
@@ -654,10 +654,10 @@ def check_english_names() -> list[Problem]:
             if translation != wanted:
                 problems.append(
                     f"{english.name}: 完成并返回 AI is translated as {translation!r}, but "
-                    f"README.en.md quotes this button as {wanted!r}."
+                    f"README.md quotes this button as {wanted!r}."
                 )
-    if wanted not in read(ROOT / "README.en.md"):
-        problems.append(f"README.en.md: no longer quotes the interface button {wanted!r}.")
+    if wanted not in read(ROOT / "README.md"):
+        problems.append(f"README.md: no longer quotes the interface button {wanted!r}.")
     return problems
 
 
@@ -723,7 +723,7 @@ def check_ocr_bridge() -> list[Problem]:
 # --------------------------------------------------------------------------- #
 FEEDBACK_DOCS = (
     ROOT / "docs" / "AGENT-CLI.md",
-    ROOT / "docs" / "AGENT-CLI.en.md",
+    ROOT / "docs" / "AGENT-CLI.md",
     ROOT / "skills" / "edithere" / "SKILL.md",
     ROOT / "connector" / "skills" / "edithere" / "SKILL.md",
     ROOT / "trae-plugin" / "skills" / "edithere" / "SKILL.md",
@@ -921,7 +921,7 @@ def check_translated_docs(version: str) -> list[Problem]:
     """
     problems: list[Problem] = []
     for chinese in TRANSLATED_DOCS:
-        english = chinese[:-3] + ".en.md"
+        english = chinese[:-3] + ".md"
         if not (ROOT / english).is_file():
             problems.append(
                 f"{english}: missing. {chinese} is published in English as well; without the "
@@ -939,19 +939,19 @@ def check_translated_docs(version: str) -> list[Problem]:
                 f"Chinese page cannot find the English one."
             )
     # The release notes for the shipped version are bilingual too.
-    for name in ("docs/releases/%s.md" % version, "docs/releases/%s.en.md" % version):
+    for name in ("docs/releases/%s.md" % version, "docs/releases/%s.md" % version):
         if not (ROOT / name).is_file():
             problems.append(
                 f"{name}: missing. Every release publishes its notes in both languages, and "
                 f"release.yml folds the English page into the Chinese body."
             )
     # An English page that no English page links to is a file, not a translation.
-    readme = read(ROOT / "README.en.md")
+    readme = read(ROOT / "README.md")
     for chinese in TRANSLATED_DOCS:
-        english = Path(chinese).name[:-3] + ".en.md"
+        english = Path(chinese).name[:-3] + ".md"
         if english not in readme:
             problems.append(
-                f"README.en.md: never links {english}, so that English page cannot be reached "
+                f"README.md: never links {english}, so that English page cannot be reached "
                 f"from the English entry point."
             )
     return problems

@@ -73,7 +73,7 @@ test('all 5 targets share identical English references and scripts and preserve 
       assert.equal(readLf(`${target}/${ref}`), expected, `${target}/${ref} drifted from skills-src`);
     }
   }
-  assert.equal(readLf('docs/PROJECT-REVIEW.en.md'), readLf('skills-src/shared/references/project-review.md'));
+  assert.equal(readLf('docs/PROJECT-REVIEW.md'), readLf('skills-src/shared/references/project-review.md'));
   assert.match(readLf('docs/PROJECT-REVIEW.md'), /[\u4e00-\u9fff]/, 'docs/PROJECT-REVIEW.md remains in Chinese');
 
   for (const script of SHARED_SCRIPTS) {

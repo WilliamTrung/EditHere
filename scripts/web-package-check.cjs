@@ -181,7 +181,7 @@ function checkOffline(pkg) {
 
 function checkAgent(pkg, stamp) {
   checkIconLicense(pkg, manifestIconSources(pkg));
-  for (const relative of ['AI-SETUP.md', 'AI-SETUP.en.md',
+  for (const relative of ['AI-SETUP.md', 'AI-SETUP.md',
                           'web/EditHere.html', 'web/EditHere.mcp.html', 'web/MCP-THIRD-PARTY-NOTICES.md',
                           'web/install-skill.cjs', 'web/agent.cjs', 'web/agent-session.cjs',
                           'web/preview.cjs', 'web/preview-server.cjs', 'web/src/feedback.js', 'web/src/layout.js',
