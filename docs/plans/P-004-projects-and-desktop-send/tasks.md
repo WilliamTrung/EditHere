@@ -80,7 +80,7 @@ Criteria: build gates PASS; Send to team header + project-required dialog + Team
 ---
 
 ## T-04 — Desktop B2 Vietnamese locale
-- **Status:** todo
+- **Status:** deferred  <!-- Superseded by P-006/T-03. -->
 - **Assignee:** any
 - **Lane:** parallel
 - **Depends on:** T-03

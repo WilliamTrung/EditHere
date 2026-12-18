@@ -26,7 +26,7 @@ Commit `1246623`. Files: `app/teambuild.h`, `app/teamclient.{h,cpp}`, settings/e
 ---
 
 ## T-02 — Vietnamese translation + EN/VI language choices (desktop)
-- **Status:** in-progress
+- **Status:** deferred  <!-- Superseded by P-006/T-01+T-02 (stalled executor; vi.ts was mostly English copies). -->
 - **Assignee:** any
 - **Lane:** parallel
 - **Depends on:** T-01
