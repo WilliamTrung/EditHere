@@ -54,25 +54,28 @@ Implement design.md "Web bridge". Files: web/src/team-bridge.js, web/src/team-i1
 ---
 
 ## T-03 — Desktop B2: Send to team + Team settings
-- **Status:** todo
+- **Status:** merged
 - **Assignee:** any
 - **Lane:** parallel
 - **Depends on:** T-01
-- **Attempts:** 0
-- **Updated:** —
+- **Attempts:** 1
+- **Updated:** 2026-12-18T08:45:00Z
 
 ### Description
 Implement design.md "Desktop B2 (T-03)". Read first: app/b2window.cpp (handleAgentComplete ~2246, buildBundleFromPayload ~2039, settings.save ~1496, buildPreferencesJson), app/teamclient.*, app/settings.*, frontend/src/App.tsx (Finish and Return to AI button ~1367), frontend/src/views/SettingsView.tsx, frontend/src/bridge/*. Extend tests/team_test.cpp (payload has project/screen; fetchProjects against stub server).
 
 ### Acceptance criteria
-- [ ] Frontend `npm run build` OK; desktop build OK; CTest `core|ui|settings|startup-flow|team` pass.
-- [ ] B2 header shows Send to team; dialog requires a project; Team settings section saves and reloads.
+- [x] Frontend `npm run build` OK; desktop build OK; CTest `core|ui|settings|startup-flow|team` pass.
+- [x] B2 header shows Send to team; dialog requires a project; Team settings section saves and reloads.
 
 ### Solution
 
 ### Feedback
 
 ### Recap
+Commit `9d50a84`. Files: `app/b2window.*`, `app/teamclient.*`, `app/settings.*`, `app/controller.cpp`, `frontend/src/App.tsx`, `TeamSendDialog.tsx`, `SettingsView.tsx`, `bridge/*`, i18n en/zh_CN/zh_TW, `tests/team_test.cpp`.
+Commands: `frontend npm run build` — PASS (tsc+vite); `scripts/build-windows.ps1 -SkipTests` — PASS (`EditHere.exe`); `ctest -R '^(core|ui|settings|startup-flow|team)$'` — 6/6 PASS (75.4s).
+Criteria: build gates PASS; Send to team header + project-required dialog + Team settings PASS.
 
 ---
 
