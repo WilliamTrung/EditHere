@@ -173,12 +173,12 @@ Rules:
 ---
 
 ## T-07 — Remaining Chinese reaching users or agents (desktop)
-- **Status:** in-progress
+- **Status:** merged
 - **Assignee:** any
 - **Lane:** parallel
 - **Depends on:** T-01
 - **Attempts:** 1
-- **Updated:** 2026-12-18T09:24:00Z
+- **Updated:** 2026-12-18T09:40:00Z
 
 ### Description
 Director review of T-01 found Chinese that still reaches users/agents:
@@ -190,12 +190,16 @@ Director review of T-01 found Chinese that still reaches users/agents:
 After changes: run lupdate, keep edithere_en.ts complete; add new messages to edithere_vi.ts as unfinished (T-02 will translate).
 
 ### Acceptance criteria
-- [ ] Desktop build OK; ctest `core|ui|settings|startup-flow|team|i18n` and the ai-text tests pass.
-- [ ] `python scripts/check-en-vi.py ts app/translations/edithere_en.ts --lang en` passes.
-- [ ] A test asserts exported feedback JSON contains English labels (e.g. "Color region") and no CJK.
+- [x] Desktop build OK; ctest `core|ui|settings|startup-flow|team|i18n` and the ai-text tests pass.
+- [x] `python scripts/check-en-vi.py ts app/translations/edithere_en.ts --lang en` passes.
+- [x] A test asserts exported feedback JSON contains English labels (e.g. "Color region") and no CJK.
 
 ### Solution
 
 ### Feedback
 
 ### Recap
+- **Commit:** `22af7edc4be75f61e0be09bae9d4f6b44fa9137c`
+- **Files:** `app/targetlabels.{h,cpp}`, `app/{detector,table_detector,model,layout,overlay,platform_win,canvas,explosion,main,capturetoolbar,projectfiles,i18n}.{cpp,h}`, `CMakeLists.txt`, `app/translations/edithere_{en,vi}.ts`, `app/translations/built/edithere_{en,vi}.qm`, `tests/{i18n,layout}_test.cpp`, `features/ai-text/tests/aiinstructionsdialog_test.cpp`
+- **Extra CJK literals addressed:** none beyond items 1–4 (remaining `app/` strings use `tr()` / `h2d` NOOP; `features/ai-text/resources/instructions-prompt.txt` was already English).
+- **Commands:** `scripts/build-windows.ps1 -SkipTests` → PASS (`EditHere.exe`). `ctest -R '^(core|ui|settings|startup-flow|team|i18n|ai-feedback|ai-instructions)$'` → 9/9 PASS. `python scripts/check-en-vi.py ts app/translations/edithere_en.ts --lang en` → exit 0 PASS. `lupdate -no-obsolete` on `app/` → refreshed en/vi TS (15 new EditHere/shortcut strings; vi left unfinished for T-02).
