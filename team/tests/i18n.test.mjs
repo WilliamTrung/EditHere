@@ -63,7 +63,7 @@ test('source Chinese strings have dictionary or pattern coverage', () => {
     console.log('i18n misses (' + misses.length + '/' + strings.length + '):');
     for (const m of misses.slice(0, 40)) console.log(' - ' + JSON.stringify(m));
   }
-  assert.ok(rate >= 0.9, 'coverage ' + Math.round(rate * 100) + '% below 90%');
+  assert.equal(misses.length, 0, 'coverage ' + Math.round(rate * 100) + '% — missing ' + misses.length + ' strings');
 });
 
 test('dictionary entries have en and vi', () => {
