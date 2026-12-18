@@ -71,6 +71,7 @@ class Editor final : public QWidget {
     void pasteImage();
     bool openFiles(const QStringList &paths, std::exception_ptr *failure = nullptr);
     void exportJson();
+    void requestTeamSend();
     void generateInstructions();
     void fit();
     void showGuide();
@@ -100,6 +101,8 @@ class Editor final : public QWidget {
     void preferencesChanged();
     void exportPreferencesChanged(h2d::ImageExportMode imageMode, bool copyTextWithImage);
     void regionOcrPreferenceChanged(bool enabled);
+    void teamSendRequested();
+    void feedbackExported();
 
   protected:
     bool event(QEvent *) override;
@@ -252,6 +255,7 @@ class Editor final : public QWidget {
     QMap<QString, QShortcut *> shortcuts_;
     QShortcut *fullscreenShortcut_ = nullptr;
     QPushButton *fullscreen_ = nullptr;
+    QPushButton *teamSendDock_ = nullptr, *teamSendAgent_ = nullptr;
     // The client area's single child, placed by fitShell() rather than by a layout.
     QWidget *shell_ = nullptr;
     // The bar and the body below it, both placed by fitShell().

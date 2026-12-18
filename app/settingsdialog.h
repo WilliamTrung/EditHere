@@ -67,7 +67,8 @@ class SettingsDialog final : public QDialog {
     // Language currently installed by this dialog, so repeated selections are no-ops.
     LanguageMode appliedLanguage_ = LanguageMode::System;
     QCheckBox *includeRecognizedText_, *includeWindowTitle_, *captureOnStartup_, *launchAtLogin_, *fitImageOnOpen_, *embedFeedbackImage_, *copyJsonTextWithImage_,
-        *confirmBeforeDiscard_, *checkUpdatesOnStartup_, *scrollAutoCrop_, *scrollUltraLong_;
+        *confirmBeforeDiscard_, *checkUpdatesOnStartup_, *scrollAutoCrop_, *scrollUltraLong_, *teamAutoSend_;
+    QLineEdit *teamServerUrl_ = nullptr, *teamAuthor_ = nullptr, *teamKey_ = nullptr;
     bool legacyEmbedOriginal_ = true;
     bool legacyIncludeFeedbackPreview_ = false;
     bool regionOcrEnabled_ = true;
@@ -86,7 +87,8 @@ class SettingsDialog final : public QDialog {
     QMap<QString, QLabel *> shortcutGroupLabels_;
     QLabel *appearanceTitle_ = nullptr, *languageTitle_ = nullptr, *toolbarTitle_ = nullptr;
     QLabel *ocrTitle_ = nullptr;
-    QLabel *versionLabel_ = nullptr;
+    QLabel *versionLabel_ = nullptr, *teamTitle_ = nullptr, *modifiedVersionLabel_ = nullptr, *teamBuildNotice_ = nullptr;
+    void updateTeamBuildChrome();
     QVector<QLabel *> shortcutLabels_;
     QMap<QString, QKeySequenceEdit *> keys_;
     QMap<QString, QCheckBox *> toolbarActions_;

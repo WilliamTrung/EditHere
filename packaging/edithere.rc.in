@@ -22,6 +22,8 @@ BEGIN
             VALUE "OriginalFilename", "EditHere.exe"
             VALUE "ProductName", "EditHere"
             VALUE "ProductVersion", "@PROJECT_VERSION@"
+            VALUE "Comments", "Inginnng; modified by WilliamTrung"
+            VALUE "LegalCopyright", "Inginnng; modified by WilliamTrung"
         END
     END
     BLOCK "VarFileInfo"

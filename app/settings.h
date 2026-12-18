@@ -60,6 +60,10 @@ struct AppSettings {
     Qt::Orientation scrollAxis = Qt::Vertical;
     bool scrollAutoCrop = false;
     bool scrollUltraLong = false;
+    QString teamServerUrl;
+    QString teamAuthor;
+    QString teamKey;
+    bool teamAutoSend = false;
     bool operator==(const AppSettings &) const = default;
 };
 struct ShortcutDefinition {

@@ -32,7 +32,7 @@ endif()
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets Svg Concurrent Network Test Multimedia MultimediaWidgets)
 qt_standard_project_setup()
 add_subdirectory(features/ai-text)
-set(CORE app/settings.cpp app/model.cpp app/videoproject.cpp app/imageset.cpp app/skillsync.cpp app/detector.cpp app/table_detector.cpp app/layout.cpp app/fonts.cpp)
+set(CORE app/settings.cpp app/teamclient.cpp app/model.cpp app/videoproject.cpp app/imageset.cpp app/skillsync.cpp app/detector.cpp app/table_detector.cpp app/layout.cpp app/fonts.cpp)
 set(UI app/agentserver.cpp app/b2assetserver.cpp app/b2window.cpp app/ui.cpp app/i18n.cpp app/canvas.cpp app/editor.cpp app/inlinenoteedit.cpp app/overlay.cpp app/controller.cpp app/explosion.cpp app/settingsdialog.cpp app/updatechecker.cpp app/updateauth.cpp app/projectfiles.cpp app/guide.cpp app/autostart.cpp app/ocr.cpp app/capturesession.cpp app/capturetoolbar.cpp app/pinnedimagewindow.cpp app/ocrdialog.cpp app/scrollstitch.cpp app/scrollpng.cpp app/scrollcapture.cpp)
 if(WIN32)
   set(PLATFORM app/platform_win.cpp app/windowscapture.cpp app/webview2host_win.cpp)
@@ -56,7 +56,7 @@ target_compile_definitions(h2d_core PUBLIC
   EDITHERE_VERSION="${PROJECT_VERSION}"
   EDITHERE_SKILL_VERSION="${EDITHERE_SKILL_VERSION}"
   EDITHERE_MIN_SKILL_VERSION="${EDITHERE_MIN_SKILL_VERSION}")
-target_link_libraries(h2d_core PUBLIC Qt6::Gui)
+target_link_libraries(h2d_core PUBLIC Qt6::Gui Qt6::Network)
 qt_add_resources(h2d_core ai_hosts
   PREFIX "/shared"
   BASE "${CMAKE_CURRENT_SOURCE_DIR}/shared"
@@ -416,6 +416,9 @@ add_test(NAME startup-flow COMMAND startup_flow_tests -platform offscreen)
 qt_add_executable(update_tests tests/update_test.cpp)
 target_link_libraries(update_tests PRIVATE h2d_ui Qt6::Test)
 add_test(NAME updates COMMAND update_tests)
+qt_add_executable(team_tests tests/team_test.cpp)
+target_link_libraries(team_tests PRIVATE h2d_core Qt6::Test)
+add_test(NAME team COMMAND team_tests)
 # Isolate the public test trust root and synthetic transport from h2d_ui and
 # every distributable target. The fixture has no corresponding committed key.
 qt_add_executable(update_signature_tests tests/update_signature_test.cpp app/updatechecker.cpp app/updateauth.cpp)

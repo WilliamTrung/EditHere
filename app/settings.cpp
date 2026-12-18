@@ -1,4 +1,6 @@
 #include "settings.h"
+#include "teamclient.h"
+#include "teambuild.h"
 #include <QKeyEvent>
 #include <QCoreApplication>
 #include <QDir>
@@ -188,6 +190,9 @@ AppSettings defaultSettings() {
     AppSettings settings;
     for (const auto &definition : shortcutDefinitions())
         settings.shortcuts.insert(definition.id, definition.defaultKey);
+    settings.teamServerUrl = QString::fromUtf8(team::kDefaultServer);
+    if (team::kUpstreamUpdatesDisabled)
+        settings.checkUpdatesOnStartup = false;
     return settings;
 }
 QVector<ToolbarActionDefinition> trayActionDefinitions() {
@@ -240,6 +245,8 @@ QString validateSettings(const AppSettings &settings) {
     }
     if (settings.scrollAxis != Qt::Vertical && settings.scrollAxis != Qt::Horizontal)
         return tr("请选择有效的长截图方向。");
+    if (!settings.teamServerUrl.isEmpty() && !validTeamServerUrl(settings.teamServerUrl))
+        return tr("团队服务器地址无效，请使用 http 或 https 链接。");
     QVector<ShortcutDefinition> assigned;
     const auto definitions = shortcutDefinitions();
     for (const auto &definition : definitions) {
@@ -350,7 +357,15 @@ AppSettings loadSettings(const QString &filePath) {
     result.regionOcrEnabled = boolean("defaults/regionOcrEnabled", true);
     result.includeWindowTitle = boolean("defaults/includeWindowTitle", true);
     result.confirmBeforeDiscard = boolean("defaults/confirmBeforeDiscard", true);
-    result.checkUpdatesOnStartup = boolean("updates/checkOnStartup", true);
+    result.checkUpdatesOnStartup = boolean("updates/checkOnStartup", !team::kUpstreamUpdatesDisabled);
+    result.teamServerUrl = source.value("team/serverUrl", QString::fromUtf8(team::kDefaultServer)).toString().trimmed();
+    if (result.teamServerUrl.isEmpty())
+        result.teamServerUrl = QString::fromUtf8(team::kDefaultServer);
+    result.teamAuthor = source.value("team/author").toString().trimmed();
+    result.teamKey = source.value("team/key").toString();
+    result.teamAutoSend = boolean("team/autoSend", false);
+    if (team::kUpstreamUpdatesDisabled)
+        result.checkUpdatesOnStartup = false;
     result.autoSyncSkills = boolean("skills/autoSync", false);
     result.showInstalledSkillsOnly = boolean("skills/showInstalledOnly", false);
     const auto updateSource = source.value("updates/source", "auto").toString();
@@ -490,7 +505,11 @@ bool saveSettings(const AppSettings &settings, QString *error, const QString &fi
     target.setValue("defaults/includeWindowTitle", settings.includeWindowTitle);
     target.setValue("defaults/confirmBeforeDiscard", settings.confirmBeforeDiscard);
     target.setValue("defaults/tool", settings.defaultTool);
-    target.setValue("updates/checkOnStartup", settings.checkUpdatesOnStartup);
+    target.setValue("updates/checkOnStartup", team::kUpstreamUpdatesDisabled ? false : settings.checkUpdatesOnStartup);
+    target.setValue("team/serverUrl", settings.teamServerUrl);
+    target.setValue("team/author", settings.teamAuthor);
+    target.setValue("team/key", settings.teamKey);
+    target.setValue("team/autoSend", settings.teamAutoSend);
     target.setValue("skills/autoSync", settings.autoSyncSkills);
     target.setValue("skills/showInstalledOnly", settings.showInstalledSkillsOnly);
     target.setValue("updates/source", settings.updateSource);

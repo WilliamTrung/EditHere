@@ -1,4 +1,5 @@
 #include "controller.h"
+#include "teambuild.h"
 #include "agentprotocol.h"
 #include "agentserver.h"
 #include "autostart.h"
@@ -125,6 +126,10 @@ class StartupFlowTestAccess {
 
 class StartupFlowTests : public QObject {
     Q_OBJECT
+    static void skipIfTeamBuildDisablesStartupUpdates() {
+        if (team::kUpstreamUpdatesDisabled)
+            QSKIP("Team build disables upstream startup update checks.");
+    }
     static AppSettings quietSettings() {
         auto settings = defaultSettings();
         settings.shortcuts["capture"] = {};
@@ -188,8 +193,8 @@ class StartupFlowTests : public QObject {
     void startupUpdateDefaultPreservesExplicitOptOut() {
         QTemporaryDir directory;
         const auto settingsFile = directory.filePath("settings.ini");
-        QVERIFY(defaultSettings().checkUpdatesOnStartup);
-        QVERIFY(loadSettings(settingsFile).checkUpdatesOnStartup);
+        QVERIFY(defaultSettings().checkUpdatesOnStartup == !team::kUpstreamUpdatesDisabled);
+        QVERIFY(loadSettings(settingsFile).checkUpdatesOnStartup == !team::kUpstreamUpdatesDisabled);
         auto settings = quietSettings();
         QVERIFY(saveSettings(settings, nullptr, settingsFile));
         QVERIFY(!loadSettings(settingsFile).checkUpdatesOnStartup);
@@ -295,6 +300,7 @@ class StartupFlowTests : public QObject {
     }
 #endif
     void startupUpdateSchedulesOnceEvenWhenStartingInTheTray() {
+        skipIfTeamBuildDisablesStartupUpdates();
         QTemporaryDir directory;
         auto settings = quietSettings();
         settings.checkUpdatesOnStartup = true;
@@ -319,6 +325,7 @@ class StartupFlowTests : public QObject {
         QTest::newRow("newer-local") << int(UpdateChecker::NewerLocal);
     }
     void startupUpdateDoesNotPromptWithoutANewerRelease() {
+        skipIfTeamBuildDisablesStartupUpdates();
         QFETCH(int, status);
         QTemporaryDir directory;
         auto settings = quietSettings();
@@ -334,6 +341,7 @@ class StartupFlowTests : public QObject {
         QTest::newRow("close") << true;
     }
     void skippingStartupUpdatePreservesUnsavedWork() {
+        skipIfTeamBuildDisablesStartupUpdates();
         QFETCH(bool, closeWindow);
         QTemporaryDir directory;
         auto settings = quietSettings();
@@ -382,6 +390,7 @@ class StartupFlowTests : public QObject {
         editor->hide();
     }
     void skippedStartupVersionStaysSkippedAcrossLaunchesAndNewVersionPrompts() {
+        skipIfTeamBuildDisablesStartupUpdates();
         QTemporaryDir directory;
         const auto settingsFile = directory.filePath("settings.ini");
         auto settings = quietSettings();
@@ -427,6 +436,7 @@ class StartupFlowTests : public QObject {
         QTest::newRow("guide") << QStringLiteral("guide");
     }
     void startupUpdateDefersDuringActiveWork() {
+        skipIfTeamBuildDisablesStartupUpdates();
         QFETCH(QString, activity);
         QTemporaryDir directory;
         auto settings = quietSettings();
@@ -463,6 +473,7 @@ class StartupFlowTests : public QObject {
         editor->hide();
     }
     void acceptingStartupUpdateUsesCheckedReleaseAndCanCancel() {
+        skipIfTeamBuildDisablesStartupUpdates();
         QTemporaryDir directory;
         auto settings = quietSettings();
         settings.checkUpdatesOnStartup = true;

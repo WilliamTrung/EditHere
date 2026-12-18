@@ -354,8 +354,12 @@ Editor::Editor(QWidget *parent) : QWidget(parent) {
     agentFinish->setObjectName("agentFinish");
     agentCancel->setEnabled(false);
     agentFinish->setEnabled(false);
+    teamSendAgent_ = textButton({}, true, agentBanner_);
+    teamSendAgent_->setObjectName("teamSend");
+    agentRow->addWidget(teamSendAgent_);
     agentRow->addWidget(agentCancel);
     agentRow->addWidget(agentFinish);
+    connect(teamSendAgent_, &QPushButton::clicked, this, &Editor::requestTeamSend);
     connect(agentCancel, &QPushButton::clicked, this, &Editor::agentCancelRequested);
     connect(agentFinish, &QPushButton::clicked, this, &Editor::agentFinishRequested);
     agentBanner_->hide();
@@ -593,6 +597,10 @@ Editor::Editor(QWidget *parent) : QWidget(parent) {
         else if (definition.id == "fit") connect(button, &QPushButton::clicked, this, &Editor::fit);
         else if (definition.id == "copyImage") connect(button, &QPushButton::clicked, this, &Editor::copyImage);
     }
+    teamSendDock_ = textButton({}, true, shell);
+    teamSendDock_->setObjectName("teamSend");
+    dock->addWidget(teamSendDock_);
+    connect(teamSendDock_, &QPushButton::clicked, this, &Editor::requestTeamSend);
     auto more = iconButton("more", {}, shell);
     more->setObjectName("moreActions");
     dock->addWidget(more);
@@ -714,6 +722,10 @@ void Editor::retranslate() {
         cancel->setText(tr("取消"));
     if (auto finish = findChild<QPushButton *>("agentFinish"))
         finish->setText(tr("完成并返回 AI"));
+    if (teamSendDock_)
+        teamSendDock_->setText(tr("发送给团队"));
+    if (teamSendAgent_)
+        teamSendAgent_->setText(tr("发送给团队"));
     emptyNotes_->setText(tr("圈出位置，或添加一条全局意见。"));
     if (emptyHint_)
         emptyHint_->setText(tr("可拖入图片或视频，也可粘贴图片"));
@@ -1474,6 +1486,11 @@ void Editor::updateControls() {
     notesToggle_->setToolTip(detailsStack_->isHidden() ? tr("展开批注框") : tr("收起批注框"));
     for (auto it = outputButtons_.begin(); it != outputButtons_.end(); ++it)
         it.value()->setEnabled(it.key()=="capture" || hasDocument() || video_.has_value());
+    const bool canTeamSend = hasDocument() || video_.has_value() || imageSet_.has_value();
+    if (teamSendDock_)
+        teamSendDock_->setEnabled(canTeamSend);
+    if (teamSendAgent_)
+        teamSendAgent_->setEnabled(canTeamSend);
     if (copyJsonTextOptions_) copyJsonTextOptions_->setEnabled(hasDocument() || video_.has_value());
     hideAnnotations_->setEnabled(hasDocument());
 }
@@ -2269,6 +2286,7 @@ void Editor::copyJson() {
         mime->setUrls(feedbackBundleUrls(path, bundle));
         QApplication::clipboard()->setMimeData(mime);
         toast(tr("JSON 与配套图片文件已复制"));
+        emit feedbackExported();
     } catch(const std::exception &error) { showError(QString::fromUtf8(error.what())); }
 }
 void Editor::changed(bool contentChanged) {
@@ -2633,6 +2651,13 @@ void Editor::setAgentSession(bool active) {
     agentBanner_->findChild<QPushButton *>("agentFinish")->setEnabled(active);
     agentBanner_->findChild<QPushButton *>("agentCancel")->setEnabled(active);
     agentBanner_->setVisible(active);
+    if (teamSendDock_)
+        teamSendDock_->setVisible(!active);
+    if (teamSendAgent_)
+        teamSendAgent_->setVisible(active);
+}
+void Editor::requestTeamSend() {
+    emit teamSendRequested();
 }
 bool Editor::hasUnsavedChanges() {
     finishNoteEdit();
@@ -2948,6 +2973,7 @@ void Editor::exportJson() {
             const QString path = writeFeedbackTempBundle(bundle, preferences_.feedbackDir); cleanupOldFeedbackTempFiles(path, preferences_.feedbackDir);
             auto mime = new QMimeData; mime->setUrls(feedbackBundleUrls(path, bundle)); QApplication::clipboard()->setMimeData(mime);
             status->setText(tr("JSON 与配套图片文件已复制"));
+            emit feedbackExported();
         } catch (const std::exception &error) { status->setText(QString::fromUtf8(error.what())); }
     });
     refresh(); dialog.exec();

@@ -27,12 +27,15 @@
 #include "trayeventguard_mac.h"
 #endif
 #include "updateauth.h"
+#include "teamclient.h"
+#include "teambuild.h"
 #include <QApplication>
 #include <QBuffer>
 #include <QClipboard>
 #include <QJsonArray>
 #include <QMenu>
 #include <QMessageBox>
+#include <QInputDialog>
 #include <QPushButton>
 #include <QScreen>
 #include <QScopedValueRollback>
@@ -107,6 +110,8 @@ Controller::Controller(QObject *parent, const AppSettings &settings, const QStri
     settingsAction_->setObjectName("traySettings");
     updatesAction_ = addTrayAction([this] { openSettings(true); });
     updatesAction_->setObjectName("trayUpdates");
+    if (team::kUpstreamUpdatesDisabled)
+        updatesAction_->setVisible(false);
     menu->addSeparator();
     quitAction_ = addTrayAction([this] { quit(); });
     tray_.setContextMenu(menu);
@@ -181,6 +186,21 @@ Controller::Controller(QObject *parent, const AppSettings &settings, const QStri
             tray_.showMessage("EditHere", tr("设置未能保存：") + error);
         }
     });
+    teamClient_ = new TeamClient(this);
+    connect(teamClient_, &TeamClient::sent, this, [this](const QString &id, int notes) {
+        teamSendInFlight_ = false;
+        tray_.showMessage(tr("EditHere"), tr("已发送给团队 #%1 · %2 条意见").arg(id).arg(notes));
+    });
+    connect(teamClient_, &TeamClient::failed, this, [this](const QString &message) {
+        teamSendInFlight_ = false;
+        const auto localized = message == QStringLiteral("Team key rejected")  ? tr("团队密钥被拒绝")
+                               : message == QStringLiteral("Too large")        ? tr("反馈内容过大")
+                               : message == QStringLiteral("Cannot reach team server") ? tr("无法连接团队服务器")
+                                                                                       : message;
+        tray_.showMessage(tr("EditHere"), localized);
+    });
+    connect(&editor_, &Editor::teamSendRequested, this, &Controller::sendToTeam);
+    connect(&editor_, &Editor::feedbackExported, this, &Controller::maybeAutoSendToTeam);
     connect(&editor_, &Editor::regionOcrPreferenceChanged, this, [this](bool enabled) {
         settings_.regionOcrEnabled = enabled;
         QString error;
@@ -340,7 +360,10 @@ void Controller::retranslate() {
     if (openAction_) openAction_->setText(tr("打开图片或项目"));
     if (accessibilityAction_) accessibilityAction_->setText(tr("启用系统元素识别"));
     if (settingsAction_) settingsAction_->setText(tr("设置…"));
-    if (updatesAction_) updatesAction_->setText(tr("检查更新…"));
+    if (updatesAction_) {
+        updatesAction_->setText(tr("检查更新…"));
+        updatesAction_->setVisible(!team::kUpstreamUpdatesDisabled);
+    }
     if (quitAction_) quitAction_->setText(tr("退出"));
     updateTrayShortcut();
 }
@@ -636,6 +659,8 @@ void Controller::start(bool demo, const QString &path, bool background, bool fir
     }
 }
 void Controller::scheduleStartupUpdate() {
+    if (team::kUpstreamUpdatesDisabled)
+        return;
     if (!agentSessionId_.isEmpty())
         return;
     if (!installationReceiptChecked_) {
@@ -2491,5 +2516,85 @@ void Controller::finishAgentSession() {
     diagnostics::write(diagnostics::Level::Info, "agent.session_end", "Annotation completed; returning feedback",
                        {{"session", id}, {"code", "success"}, {"annotationCount", result["annotations"]}});
     emit agentSessionFinished(id, result);
+    maybeAutoSendToTeam();
+}
+namespace {
+QString captureTitleFromBundle(const FeedbackBundle &bundle) {
+    const auto root = QJsonDocument::fromJson(bundle.json).object();
+    if (root.contains(QStringLiteral("capture")))
+        return root.value(QStringLiteral("capture")).toObject().value(QStringLiteral("windowTitle")).toString();
+    if (root.contains(QStringLiteral("pages"))) {
+        for (const auto &page : root.value(QStringLiteral("pages")).toArray()) {
+            const auto title = page.toObject().value(QStringLiteral("feedback")).toObject()
+                                   .value(QStringLiteral("capture"))
+                                   .toObject()
+                                   .value(QStringLiteral("windowTitle"))
+                                   .toString();
+            if (!title.isEmpty())
+                return title;
+        }
+    }
+    if (root.contains(QStringLiteral("frames"))) {
+        for (const auto &frame : root.value(QStringLiteral("frames")).toArray()) {
+            const auto title = frame.toObject().value(QStringLiteral("feedback")).toObject()
+                                   .value(QStringLiteral("capture"))
+                                   .toObject()
+                                   .value(QStringLiteral("windowTitle"))
+                                   .toString();
+            if (!title.isEmpty())
+                return title;
+        }
+    }
+    return {};
+}
+QString teamSourcePageUrl(const QString &captureTitle) {
+    QString source = QStringLiteral("EditHere desktop %1 (team build)").arg(QStringLiteral(EDITHERE_VERSION));
+    if (!captureTitle.isEmpty())
+        source += QStringLiteral(" · ") + captureTitle;
+    return source;
+}
+} // namespace
+void Controller::sendToTeam() {
+    if (teamSendInFlight_ || (!editor_.hasDocument() && !editor_.hasVideo() && !editor_.hasImageSet()))
+        return;
+    QString author = settings_.teamAuthor.trimmed();
+    if (author.isEmpty()) {
+        bool ok = false;
+        author = QInputDialog::getText(&editor_, tr("发送给团队"), tr("你的名字"), QLineEdit::Normal, {}, &ok).trimmed();
+        if (!ok || author.isEmpty())
+            return;
+        auto next = settings_;
+        next.teamAuthor = author;
+        if (QString error; !saveSettings(next, &error)) {
+            tray_.showMessage(tr("EditHere"), error.isEmpty() ? tr("无法保存你的名字。") : error);
+            return;
+        }
+        settings_ = next;
+        editor_.setPreferences(settings_);
+    }
+    FeedbackBundle bundle;
+    try {
+        FeedbackExportOptions options;
+        options.mode = ImageExportMode::Embedded;
+        options.preview = true;
+        options.includeRecognizedText = settings_.includeRecognizedText;
+        options.includeWindowTitle = settings_.includeWindowTitle;
+        bundle = editor_.agentFeedbackBundle(options);
+    } catch (const std::exception &error) {
+        tray_.showMessage(tr("EditHere"), QString::fromUtf8(error.what()));
+        return;
+    }
+    const auto captureTitle = captureTitleFromBundle(bundle);
+    const auto source = teamSourcePageUrl(captureTitle);
+  const auto title = captureTitle;
+    teamClient_->setServerUrl(settings_.teamServerUrl);
+    teamClient_->setTeamKey(settings_.teamKey);
+    teamSendInFlight_ = true;
+    teamClient_->send(buildTeamPayload(bundle, author, title, source));
+}
+void Controller::maybeAutoSendToTeam() {
+    if (!settings_.teamAutoSend)
+        return;
+    sendToTeam();
 }
 } // namespace h2d

@@ -65,6 +65,8 @@ class Controller final : public QObject {
         std::function<void(CaptureCallback)> grab = captureScreens;
     } captureIo_;
     void finishAgentSession();
+    void sendToTeam();
+    void maybeAutoSendToTeam();
     // Rebuilds the tray menu and tooltip; called on startup and on a language change.
     void retranslate();
     void clearOverlays();
@@ -224,5 +226,7 @@ class Controller final : public QObject {
     OcrEngine *ocr_ = nullptr;
     QPointer<OcrDialog> ocrDialog_;
     QImage ocrPicture_;
+    class TeamClient *teamClient_ = nullptr;
+    bool teamSendInFlight_ = false;
 };
 } // namespace h2d

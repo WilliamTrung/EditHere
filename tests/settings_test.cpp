@@ -1,4 +1,5 @@
 #include "settings.h"
+#include "teambuild.h"
 #include "aicredentials.h"
 #include "aisettingspage.h"
 #include "settingsdialog.h"
@@ -969,7 +970,10 @@ class SettingsTests : public QObject {
         QString error = "old error";
         QVERIFY2(saveSettings(changed, &error, path), qPrintable(error));
         QVERIFY(error.isEmpty());
-        QVERIFY(loadSettings(path) == changed);
+        auto expected = changed;
+        if (team::kUpstreamUpdatesDisabled)
+            expected.checkUpdatesOnStartup = false;
+        QVERIFY(loadSettings(path) == expected);
         QSettings persisted(path, QSettings::IniFormat);
         QCOMPARE(persisted.value("appearance/theme").toString(), QString("dark"));
         // "Don't ask again" is a preference, not a mood: it has to come back after a
@@ -1311,7 +1315,7 @@ class SettingsTests : public QObject {
         original.launchAtLogin = true;
         original.fitImageOnOpen = false;
         original.embedOriginal = false;
-        original.checkUpdatesOnStartup = true;
+        original.checkUpdatesOnStartup = !team::kUpstreamUpdatesDisabled;
         original.defaultTool = 1;
         original.toolbarActions = {"copyImage"};
         original.shortcuts["capture"] = QKeySequence("Ctrl+Alt+9");

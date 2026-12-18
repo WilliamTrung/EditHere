@@ -6,6 +6,7 @@
 #include "ocr.h"
 #include "ui.h"
 #include "updatechecker.h"
+#include "teambuild.h"
 #include <QCheckBox>
 #include <QComboBox>
 #include <QApplication>
@@ -222,6 +223,37 @@ SettingsDialog::SettingsDialog(const AppSettings &settings, QWidget *parent, AiC
     auto defaultsLayout = new QVBoxLayout(defaults);
     defaultsLayout->setContentsMargins(32, 0, 32, 28);
     defaultsLayout->setSpacing(18);
+    teamTitle_ = new QLabel(defaults);
+    teamTitle_->setObjectName("settingsSection");
+    defaultsLayout->addWidget(teamTitle_);
+    auto teamForm = new QFormLayout;
+    teamForm->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);
+    teamServerUrl_ = new QLineEdit(defaults);
+    teamServerUrl_->setObjectName("teamServerUrl");
+    teamAuthor_ = new QLineEdit(defaults);
+    teamAuthor_->setObjectName("teamAuthor");
+    teamKey_ = new QLineEdit(defaults);
+    teamKey_->setObjectName("teamKey");
+    teamKey_->setEchoMode(QLineEdit::Password);
+    teamAutoSend_ = new QCheckBox(defaults);
+    teamAutoSend_->setObjectName("teamAutoSend");
+    auto serverLabel = new QLabel(defaults);
+    serverLabel->setObjectName("teamServerUrlLabel");
+    serverLabel->setBuddy(teamServerUrl_);
+    auto authorLabel = new QLabel(defaults);
+    authorLabel->setObjectName("teamAuthorLabel");
+    authorLabel->setBuddy(teamAuthor_);
+    auto keyLabel = new QLabel(defaults);
+    keyLabel->setObjectName("teamKeyLabel");
+    keyLabel->setBuddy(teamKey_);
+    teamForm->addRow(serverLabel, teamServerUrl_);
+    teamForm->addRow(authorLabel, teamAuthor_);
+    teamForm->addRow(keyLabel, teamKey_);
+    defaultsLayout->addLayout(teamForm);
+    defaultsLayout->addWidget(teamAutoSend_);
+    for (auto input : {teamServerUrl_, teamAuthor_, teamKey_})
+        connect(input, &QLineEdit::textChanged, this, [this] { error_->hide(); });
+    connect(teamAutoSend_, &QCheckBox::toggled, this, [this] { error_->hide(); });
     captureOnStartup_ = new QCheckBox(defaults);
     captureOnStartup_->setObjectName("captureOnStartup");
     launchAtLogin_ = new QCheckBox(defaults);
@@ -383,6 +415,16 @@ SettingsDialog::SettingsDialog(const AppSettings &settings, QWidget *parent, AiC
     versionLabel_ = new QLabel(aboutContent);
     versionLabel_->setObjectName("settingsSection");
     aboutLayout->addWidget(versionLabel_);
+    modifiedVersionLabel_ = mutedLabel({}, aboutContent);
+    modifiedVersionLabel_->setObjectName("aboutModifiedVersion");
+    modifiedVersionLabel_->setWordWrap(true);
+    modifiedVersionLabel_->setTextFormat(Qt::RichText);
+    modifiedVersionLabel_->setOpenExternalLinks(true);
+    aboutLayout->addWidget(modifiedVersionLabel_);
+    teamBuildNotice_ = mutedLabel({}, aboutContent);
+    teamBuildNotice_->setObjectName("teamBuildUpdateNotice");
+    teamBuildNotice_->setWordWrap(true);
+    aboutLayout->addWidget(teamBuildNotice_);
     auto description = mutedLabel({}, aboutContent);
     description->setObjectName("aboutDescription");
     description->setWordWrap(true);
@@ -690,8 +732,45 @@ SettingsDialog::SettingsDialog(const AppSettings &settings, QWidget *parent, AiC
     // Every label is set in retranslate(), so the constructor has to call it too.
     retranslate();
     setDraft(settings);
+    updateTeamBuildChrome();
     updateNavigation();
     updateAppearance();
+}
+void SettingsDialog::updateTeamBuildChrome() {
+    if (!team::kUpstreamUpdatesDisabled) {
+        if (modifiedVersionLabel_)
+            modifiedVersionLabel_->hide();
+        if (teamBuildNotice_)
+            teamBuildNotice_->hide();
+        return;
+    }
+    if (modifiedVersionLabel_) {
+        modifiedVersionLabel_->show();
+        modifiedVersionLabel_->setText(
+            tr("修改版 · 由 %1 修改 · 基于 Inginnng 的 EditHere<br><a href=\"https://github.com/WilliamTrung/EditHere\">https://github.com/WilliamTrung/EditHere</a>")
+                .arg(QString::fromUtf8(team::kModifiedBy)));
+    }
+    if (teamBuildNotice_) {
+        teamBuildNotice_->show();
+        teamBuildNotice_->setText(tr("此修改版不会自动更新，请向团队管理员获取新版本。"));
+    }
+    checkUpdatesOnStartup_->hide();
+    if (auto label = findChild<QLabel *>("updateSourceLabel"))
+        label->hide();
+    if (updateSource_)
+        updateSource_->hide();
+    if (auto hint = findChild<QLabel *>("updateSourceHint"))
+        hint->hide();
+    if (auto status = findChild<QLabel *>("updateStatus"))
+        status->hide();
+    if (auto check = findChild<QPushButton *>("checkUpdates"))
+        check->hide();
+    if (auto releases = findChild<QPushButton *>("openReleases"))
+        releases->hide();
+    if (auto cancelUpdate = findChild<QPushButton *>("cancelUpdate"))
+        cancelUpdate->hide();
+    if (auto progress = findChild<QProgressBar *>("updateProgress"))
+        progress->hide();
 }
 void SettingsDialog::changeEvent(QEvent *event) {
     QDialog::changeEvent(event);
@@ -829,6 +908,17 @@ void SettingsDialog::retranslate() {
     }
     if (versionLabel_)
         versionLabel_->setText(tr("EditHere") + "  " EDITHERE_VERSION);
+    if (teamTitle_)
+        teamTitle_->setText(tr("团队"));
+    if (auto label = findChild<QLabel *>("teamServerUrlLabel"))
+        label->setText(tr("服务器地址"));
+    if (auto label = findChild<QLabel *>("teamAuthorLabel"))
+        label->setText(tr("你的名字"));
+    if (auto label = findChild<QLabel *>("teamKeyLabel"))
+        label->setText(tr("团队密钥"));
+    if (teamAutoSend_)
+        teamAutoSend_->setText(tr("完成后自动发送给团队"));
+    updateTeamBuildChrome();
     if (auto description = findChild<QLabel *>("aboutDescription"))
         description->setText(tr("截图、批注与布局调整，让设计修改意见更清楚。"));
     if (auto note = findChild<QPushButton *>("aboutNoteButton")) {
@@ -967,6 +1057,10 @@ void SettingsDialog::setDraft(const AppSettings &settings) {
     scrollAutoCrop_->setChecked(settings.scrollAutoCrop);
     scrollUltraLong_->setChecked(settings.scrollUltraLong);
     defaultTool_->setCurrentIndex(settings.defaultTool);
+    teamServerUrl_->setText(settings.teamServerUrl);
+    teamAuthor_->setText(settings.teamAuthor);
+    teamKey_->setText(settings.teamKey);
+    teamAutoSend_->setChecked(settings.teamAutoSend);
 }
 AppSettings SettingsDialog::settings() const {
     AppSettings result;
@@ -986,7 +1080,13 @@ AppSettings SettingsDialog::settings() const {
     result.includeRecognizedText = includeRecognizedText_->isChecked();
     result.includeWindowTitle = includeWindowTitle_->isChecked();
     result.confirmBeforeDiscard = confirmBeforeDiscard_->isChecked();
-    result.checkUpdatesOnStartup = checkUpdatesOnStartup_->isChecked();
+    result.checkUpdatesOnStartup = team::kUpstreamUpdatesDisabled ? false : checkUpdatesOnStartup_->isChecked();
+    result.teamServerUrl = teamServerUrl_->text().trimmed();
+    if (result.teamServerUrl.isEmpty())
+        result.teamServerUrl = QString::fromUtf8(team::kDefaultServer);
+    result.teamAuthor = teamAuthor_->text().trimmed();
+    result.teamKey = teamKey_->text();
+    result.teamAutoSend = teamAutoSend_->isChecked();
     result.updateSource = updateSource_->currentData().toString();
     result.feedbackDir = QDir::fromNativeSeparators(feedbackDir_->text().trimmed());
     result.scrollAxis = static_cast<Qt::Orientation>(scrollAxis_->currentData().toInt());
