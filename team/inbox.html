@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EditHere team inbox</title>
+<title data-t="title">EditHere team inbox</title>
 <style>
 :root { color-scheme: light dark; --bg: #f4f6f8; --panel: #fff; --text: #1a1a1a; --muted: #5c6570; --line: #d8dee6; --accent: #2563eb; }
 @media (prefers-color-scheme: dark) {
@@ -47,37 +47,79 @@ textarea { width: 100%; min-height: 4rem; font: inherit; padding: 0.5rem; border
 <body>
 <div id="gate">
   <div class="card">
-    <h2>Admin sign-in</h2>
-    <p>Paste the team <code>TEAM_ADMIN_TOKEN</code>.</p>
-    <input id="token-input" type="password" autocomplete="off" placeholder="Bearer token">
-    <button type="button" class="primary" id="token-save">Continue</button>
+    <h2 data-t="signInH">Admin sign-in</h2>
+    <p><span data-t="signInP">Paste the team admin token</span> (<code>TEAM_ADMIN_TOKEN</code>).</p>
+    <input id="token-input" type="password" autocomplete="off" placeholder="TEAM_ADMIN_TOKEN">
+    <button type="button" class="primary" id="token-save" data-t="continue">Continue</button>
   </div>
 </div>
 <header>
-  <h1>EditHere team inbox</h1>
+  <h1 data-t="title">EditHere team inbox</h1>
   <span id="status-line" class="row-meta"></span>
-  <a href="/guide" style="margin-right:8px">MCP guide</a>
-  <button type="button" id="sign-out">Sign out</button>
+  <a href="/guide" style="margin-right:8px" data-t="guide">MCP guide</a>
+  <button type="button" id="lang-switch" aria-label="Language / Ngôn ngữ" style="margin-right:8px">EN | VI</button>
+  <button type="button" id="sign-out" data-t="signOut">Sign out</button>
 </header>
 <div class="layout">
   <nav>
     <div class="tabs" id="tabs"></div>
     <div class="list" id="list"></div>
   </nav>
-  <main id="detail"><p class="empty">Select a submission.</p></main>
+  <main id="detail"><p class="empty" data-t="select">Select a submission.</p></main>
 </div>
 <div id="lightbox"><img alt=""></div>
 <script>
 'use strict';
 const LS_TOKEN = 'edithere-team-admin';
+const LS_LANG = 'edithere-team-lang';
+const I18N = {
+  en: {
+    title: 'EditHere team inbox', signInH: 'Admin sign-in', signInP: 'Paste the team admin token', continue: 'Continue',
+    guide: 'MCP guide', signOut: 'Sign out', select: 'Select a submission.',
+    tabNew: 'New', tabAccepted: 'Accepted', tabSent: 'Sent', tabDone: 'Done', tabRejected: 'Rejected', tabAll: 'All', tabDrafts: 'Drafts',
+    stNew: 'new', stAccepted: 'accepted', stSent: 'sent', stDone: 'done', stRejected: 'rejected',
+    loading: 'Loading…', loadingDraft: 'Loading draft…', noItems: 'No items.', untitledDraft: '(untitled draft)', noTitle: '(no title)',
+    notes: (n) => n + (n === 1 ? ' note' : ' notes'), draftNotes: 'in progress',
+    justNow: 'just now', mAgo: (n) => n + 'm ago', hAgo: (n) => n + 'h ago', dAgo: (n) => n + 'd ago',
+    draft: 'Draft', inProgress: 'In progress', updated: 'updated', revision: 'Revision', page: 'Page', groupNotes: 'Group notes',
+    annotated: 'Annotated', adminNote: 'Admin note', accept: 'Accept', reject: 'Reject', markSent: 'Mark sent', markDone: 'Mark done',
+    copyCmd: 'Copy agent command', downloadJson: 'Download JSON', copied: 'Agent command copied.',
+    applyLine: (id) => 'Apply the UI feedback in ./.edithere-feedback/' + id + '/NOTES.md',
+    tokenShort: 'Token must be at least 16 characters.'
+  },
+  vi: {
+    title: 'Hộp thư phản hồi EditHere', signInH: 'Đăng nhập quản trị', signInP: 'Dán token quản trị của nhóm', continue: 'Tiếp tục',
+    guide: 'Hướng dẫn MCP', signOut: 'Đăng xuất', select: 'Chọn một phản hồi.',
+    tabNew: 'Mới', tabAccepted: 'Đã nhận', tabSent: 'Đã giao', tabDone: 'Hoàn thành', tabRejected: 'Từ chối', tabAll: 'Tất cả', tabDrafts: 'Bản nháp',
+    stNew: 'mới', stAccepted: 'đã nhận', stSent: 'đã giao', stDone: 'hoàn thành', stRejected: 'từ chối',
+    loading: 'Đang tải…', loadingDraft: 'Đang tải bản nháp…', noItems: 'Không có mục nào.', untitledDraft: '(bản nháp chưa đặt tên)', noTitle: '(chưa có tiêu đề)',
+    notes: (n) => n + ' ghi chú', draftNotes: 'đang làm',
+    justNow: 'vừa xong', mAgo: (n) => n + ' phút trước', hAgo: (n) => n + ' giờ trước', dAgo: (n) => n + ' ngày trước',
+    draft: 'Bản nháp', inProgress: 'Đang thực hiện', updated: 'cập nhật', revision: 'Phiên bản', page: 'Trang', groupNotes: 'Ghi chú chung',
+    annotated: 'Ảnh có ghi chú', adminNote: 'Ghi chú của quản trị', accept: 'Nhận', reject: 'Từ chối', markSent: 'Đánh dấu đã giao', markDone: 'Đánh dấu hoàn thành',
+    copyCmd: 'Sao chép lệnh cho agent', downloadJson: 'Tải JSON', copied: 'Đã sao chép lệnh cho agent.',
+    applyLine: (id) => 'Áp dụng phản hồi giao diện trong ./.edithere-feedback/' + id + '/NOTES.md',
+    tokenShort: 'Token phải có ít nhất 16 ký tự.'
+  }
+};
+let lang = localStorage.getItem(LS_LANG);
+if (lang !== 'en' && lang !== 'vi') lang = /^vi\b/i.test(navigator.language || '') ? 'vi' : 'en';
+function tr(key, ...args) { const v = I18N[lang][key] ?? I18N.en[key] ?? key; return typeof v === 'function' ? v(...args) : v; }
+function applyStatic() {
+  document.documentElement.lang = lang;
+  document.title = tr('title');
+  document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = tr(el.dataset.t); });
+  $('lang-switch').textContent = lang === 'vi' ? 'VI | EN' : 'EN | VI';
+}
+const statusLabel = (status) => tr('st' + status.charAt(0).toUpperCase() + status.slice(1));
 const TABS = [
-  {id: 'new', label: 'New', status: 'new'},
-  {id: 'accepted', label: 'Accepted', status: 'accepted'},
-  {id: 'sent', label: 'Sent', status: 'sent'},
-  {id: 'done', label: 'Done', status: 'done'},
-  {id: 'rejected', label: 'Rejected', status: 'rejected'},
-  {id: 'all', label: 'All', status: ''},
-  {id: 'drafts', label: 'Drafts', drafts: true}
+  {id: 'new', label: 'tabNew', status: 'new'},
+  {id: 'accepted', label: 'tabAccepted', status: 'accepted'},
+  {id: 'sent', label: 'tabSent', status: 'sent'},
+  {id: 'done', label: 'tabDone', status: 'done'},
+  {id: 'rejected', label: 'tabRejected', status: 'rejected'},
+  {id: 'all', label: 'tabAll', status: ''},
+  {id: 'drafts', label: 'tabDrafts', drafts: true}
 ];
 let token = localStorage.getItem(LS_TOKEN) || '';
 let activeTab = 'new';
@@ -104,10 +146,10 @@ async function api(path, options = {}) {
 function relativeTime(iso) {
   if (!iso) return '';
   const delta = Date.now() - Date.parse(iso);
-  if (delta < 60000) return 'just now';
-  if (delta < 3600000) return Math.floor(delta / 60000) + 'm ago';
-  if (delta < 86400000) return Math.floor(delta / 3600000) + 'h ago';
-  return Math.floor(delta / 86400000) + 'd ago';
+  if (delta < 60000) return tr('justNow');
+  if (delta < 3600000) return tr('mAgo', Math.floor(delta / 60000));
+  if (delta < 86400000) return tr('hAgo', Math.floor(delta / 3600000));
+  return tr('dAgo', Math.floor(delta / 86400000));
 }
 
 function releaseUrls() {
@@ -124,22 +166,22 @@ function setTab(id) {
 
 function renderTabs() {
   $('tabs').innerHTML = TABS.map((tab) =>
-    '<button type="button" data-tab="' + tab.id + '"' + (tab.id === activeTab ? ' class="active"' : '') + '>' + tab.label + '</button>'
+    '<button type="button" data-tab="' + tab.id + '"' + (tab.id === activeTab ? ' class="active"' : '') + '>' + tr(tab.label) + '</button>'
   ).join('');
   $('tabs').querySelectorAll('button').forEach((btn) => btn.addEventListener('click', () => setTab(btn.dataset.tab)));
 }
 
 async function loadList() {
   const tab = TABS.find((t) => t.id === activeTab) || TABS[0];
-  $('list').innerHTML = '<p class="empty">Loading…</p>';
+  if (!$('list').children.length) $('list').innerHTML = '<p class="empty">' + tr('loading') + '</p>';
   try {
     if (tab.drafts) {
       const {items} = await api('/api/admin/drafts');
       renderList(items.map((d) => ({
         id: d.clientId,
-        title: d.title || '(untitled draft)',
+        title: d.title || tr('untitledDraft'),
         author: d.author,
-        notes: '…',
+        notes: null,
         updatedAt: d.updatedAt,
         draft: true
       })));
@@ -149,7 +191,7 @@ async function loadList() {
     const {items} = await api('/api/admin/feedback' + query);
     renderList(items.map((item) => ({
       id: item.id,
-      title: item.title || '(no title)',
+      title: item.title || tr('noTitle'),
       author: item.author,
       notes: item.summary?.annotations ?? 0,
       updatedAt: item.updatedAt || item.createdAt,
@@ -162,15 +204,15 @@ async function loadList() {
 
 function renderList(items) {
   if (!items.length) {
-    $('list').innerHTML = '<p class="empty">No items.</p>';
-    $('detail').innerHTML = '<p class="empty">Select a submission.</p>';
+    $('list').innerHTML = '<p class="empty">' + tr('noItems') + '</p>';
+    $('detail').innerHTML = '<p class="empty">' + tr('select') + '</p>';
     return;
   }
   $('list').innerHTML = items.map((item) =>
     '<button type="button" class="row' + (item.id === selectedId ? ' active' : '') + '" data-id="' + item.id + '"' +
     (item.draft ? ' data-draft="1"' : '') + '>' +
     '<div class="row-title">' + escapeHtml(item.title) + '</div>' +
-    '<div class="row-meta">' + escapeHtml(item.author) + ' · ' + item.notes + ' notes · ' + relativeTime(item.updatedAt) + '</div></button>'
+    '<div class="row-meta">' + escapeHtml(item.author) + ' · ' + (item.notes === null ? tr('draftNotes') : tr('notes', item.notes)) + ' · ' + relativeTime(item.updatedAt) + '</div></button>'
   ).join('');
   $('list').querySelectorAll('.row').forEach((row) => row.addEventListener('click', () => {
     selectedId = row.dataset.id;
@@ -190,14 +232,14 @@ function collectPageNotes(feedback) {
     for (const page of feedback.pages) {
       const notes = [];
       walkObjects(page.feedback, notes);
-      sections.push({name: page.name || 'Page', notes});
+      sections.push({name: page.name || tr('page'), notes});
     }
     const group = Array.isArray(feedback.groupNotes) ? feedback.groupNotes : [];
     return {sections, group};
   }
   const notes = [];
   walkObjects(feedback, notes);
-  return {sections: [{name: 'Page', notes}], group: []};
+  return {sections: [{name: tr('page'), notes}], group: []};
 }
 
 function walkObjects(value, out) {
@@ -213,21 +255,22 @@ function walkObjects(value, out) {
 
 async function loadDraftDetail(clientId) {
   releaseUrls();
-  $('detail').innerHTML = '<p class="empty">Loading draft…</p>';
+  $('detail').innerHTML = '<p class="empty">' + tr('loadingDraft') + '</p>';
   try {
     const draft = await api('/api/admin/drafts/' + encodeURIComponent(clientId));
     $('detail').innerHTML =
-      '<article class="detail"><h2>' + escapeHtml(draft.title || 'Draft') + '</h2>' +
-      '<p class="meta">In progress · ' + escapeHtml(draft.author) + ' · updated ' + relativeTime(draft.updatedAt) + '</p>' +
-      '<p>Revision ' + draft.revision + '</p></article>';
+      '<article class="detail"><h2>' + escapeHtml(draft.title || tr('draft')) + '</h2>' +
+      '<p class="meta">' + tr('inProgress') + ' · ' + escapeHtml(draft.author) + ' · ' + tr('updated') + ' ' + relativeTime(draft.updatedAt) + '</p>' +
+      '<p>' + tr('revision') + ' ' + draft.revision + '</p></article>';
   } catch (error) {
     $('detail').innerHTML = '<p class="empty">' + error.message + '</p>';
   }
 }
 
-async function loadFeedbackDetail(id) {
+async function loadFeedbackDetail(id, {quiet = false} = {}) {
+  if (quiet && document.activeElement && document.activeElement.id === 'admin-note') return;
+  if (!quiet) $('detail').innerHTML = '<p class="empty">' + tr('loading') + '</p>';
   releaseUrls();
-  $('detail').innerHTML = '<p class="empty">Loading…</p>';
   try {
     const {meta, feedback} = await api('/api/admin/feedback/' + encodeURIComponent(id));
     const notes = collectPageNotes(feedback);
@@ -238,7 +281,7 @@ async function loadFeedbackDetail(id) {
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       objectUrls.push(url);
-      thumbs += '<img src="' + url + '" alt="Annotated ' + n + '" data-full="' + url + '">';
+      thumbs += '<img src="' + url + '" alt="' + tr('annotated') + ' ' + n + '" data-full="' + url + '">';
     }
     let notesHtml = '<div class="notes">';
     for (const section of notes.sections) {
@@ -250,7 +293,7 @@ async function loadFeedbackDetail(id) {
       notesHtml += '</ol></section>';
     }
     if (notes.group.length) {
-      notesHtml += '<section><h3>Group notes</h3><ol>';
+      notesHtml += '<section><h3>' + tr('groupNotes') + '</h3><ol>';
       for (const note of notes.group) {
         notesHtml += '<li><strong>' + (note.number ?? '') + '</strong> ' + escapeHtml(note.text) + '</li>';
       }
@@ -260,19 +303,19 @@ async function loadFeedbackDetail(id) {
     $('detail').innerHTML =
       '<article class="detail">' +
       '<h2>' + escapeHtml(meta.title || meta.id) + '</h2>' +
-      '<p class="meta">' + escapeHtml(meta.author) + ' · ' + meta.status + ' · ' + relativeTime(meta.createdAt) +
+      '<p class="meta">' + escapeHtml(meta.author) + ' · ' + statusLabel(meta.status) + ' · ' + relativeTime(meta.createdAt) +
       (meta.pageUrl ? ' · <a href="' + escapeHtml(meta.pageUrl) + '" rel="noopener noreferrer">' + escapeHtml(meta.pageUrl) + '</a>' : '') +
       '</p>' +
       '<div class="thumbs">' + thumbs + '</div>' +
       notesHtml +
-      '<label>Admin note<textarea id="admin-note">' + escapeHtml(meta.adminNote || '') + '</textarea></label>' +
+      '<label>' + tr('adminNote') + '<textarea id="admin-note">' + escapeHtml(meta.adminNote || '') + '</textarea></label>' +
       '<div class="actions">' +
-      '<button type="button" data-status="accepted">Accept</button>' +
-      '<button type="button" data-status="rejected">Reject</button>' +
-      '<button type="button" data-status="sent">Mark sent</button>' +
-      '<button type="button" data-status="done">Mark done</button>' +
-      '<button type="button" id="copy-cmd">Copy agent command</button>' +
-      '<button type="button" id="download-json">Download JSON</button>' +
+      '<button type="button" data-status="accepted">' + tr('accept') + '</button>' +
+      '<button type="button" data-status="rejected">' + tr('reject') + '</button>' +
+      '<button type="button" data-status="sent">' + tr('markSent') + '</button>' +
+      '<button type="button" data-status="done">' + tr('markDone') + '</button>' +
+      '<button type="button" id="copy-cmd">' + tr('copyCmd') + '</button>' +
+      '<button type="button" id="download-json">' + tr('downloadJson') + '</button>' +
       '</div></article>';
     $('detail').querySelectorAll('[data-status]').forEach((btn) => btn.addEventListener('click', () => updateStatus(id, btn.dataset.status)));
     $('copy-cmd').addEventListener('click', () => copyAgentCommand(id));
@@ -301,10 +344,10 @@ async function updateStatus(id, status) {
 
 async function copyAgentCommand(id) {
   const cmd = 'node team/cli.mjs pull ' + id + ' --out ./.edithere-feedback/' + id + '\n' +
-    'Apply the UI feedback in ./.edithere-feedback/' + id + '/NOTES.md';
+    tr('applyLine', id);
   try {
     await navigator.clipboard.writeText(cmd);
-    $('status-line').textContent = 'Agent command copied.';
+    $('status-line').textContent = tr('copied');
   } catch {
     $('status-line').textContent = cmd;
   }
@@ -324,7 +367,7 @@ function startRefresh() {
   clearInterval(refreshTimer);
   refreshTimer = setInterval(() => {
     loadList().catch(() => {});
-    if (selectedId && activeTab !== 'drafts') loadFeedbackDetail(selectedId).catch(() => {});
+    if (selectedId && activeTab !== 'drafts') loadFeedbackDetail(selectedId, {quiet: true}).catch(() => {});
   }, 15000);
 }
 
@@ -337,7 +380,7 @@ function signedIn() {
 
 $('token-save').addEventListener('click', () => {
   token = $('token-input').value.trim();
-  if (token.length < 16) { $('status-line').textContent = 'Token must be at least 16 characters.'; return; }
+  if (token.length < 16) { $('status-line').textContent = tr('tokenShort'); return; }
   localStorage.setItem(LS_TOKEN, token);
   signedIn();
 });
@@ -350,6 +393,18 @@ $('sign-out').addEventListener('click', () => {
   $('token-input').value = '';
 });
 
+$('lang-switch').addEventListener('click', () => {
+  lang = lang === 'vi' ? 'en' : 'vi';
+  localStorage.setItem(LS_LANG, lang);
+  applyStatic();
+  renderTabs();
+  if (token.length >= 16) {
+    loadList();
+    if (selectedId && activeTab !== 'drafts') loadFeedbackDetail(selectedId);
+  }
+});
+
+applyStatic();
 $('lightbox').addEventListener('click', () => $('lightbox').classList.remove('open'));
 
 if (token.length >= 16) signedIn();
