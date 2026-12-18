@@ -1,6 +1,6 @@
 # P-001 — Team feedback hub for EditHere Web
 
-- **Status:** approved
+- **Status:** complete
 - **Owner:** director (Claude)
 - **Created:** 2026-12-18T04:07:33Z
 - **Source:** user ask — "on annotation added -> send to API; everyone in my team can use it and send feedback directly to the system; I view it and direct it to an agent."
