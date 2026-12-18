@@ -1,5 +1,6 @@
 #pragma once
 #include "settings.h"
+#include "targetlabels.h"
 #include <QString>
 namespace h2d {
 QString languageDisplayName(LanguageMode mode);
@@ -17,6 +18,6 @@ void resetInterfaceLanguage();
 // True when Chinese glyphs are shown without a Latin/Vietnamese translation.
 bool isChineseInterface();
 
-// Region labels such as "色块区域" double as stable identifiers in feedback JSON.
+// UI label for a target identifier (English or legacy Chinese).
 QString localizedLabel(const QString &label);
 } // namespace h2d

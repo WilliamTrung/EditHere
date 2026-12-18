@@ -61,8 +61,10 @@ int main(int argc, char **argv) {
             return 2;
         qint64 excluded = argc >= 5 ? QString::fromLocal8Bit(argv[4]).toLongLong() : 0;
         QJsonArray result;
-        for (const auto &c : nativeElementsAt({x, y}, excluded))
-            result.append(QJsonObject{{"bounds", rectJson(c.bounds)}, {"target", c.target}});
+        for (const auto &c : nativeElementsAt({x, y}, excluded)) {
+            QJsonObject row{{"bounds", rectJson(c.bounds)}, {"target", exportTargetForAgents(c.target)}};
+            result.append(row);
+        }
         QByteArray output = QJsonDocument(result).toJson(QJsonDocument::Compact);
         std::fwrite(output.constData(), 1, size_t(output.size()), stdout);
         return 0;

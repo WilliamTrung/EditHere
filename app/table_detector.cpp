@@ -210,16 +210,16 @@ QVector<Candidate> detectTableBlocks(const QImage &original) {
         const bool table = valid.size() > 1;
         if (closed(0, 0, columns, rows))
             add(rect(0, 0, columns, rows), table ? "outer" : "frame",
-                table ? QT_TRANSLATE_NOOP("EditHere", "整个表格") : QT_TRANSLATE_NOOP("EditHere", "边框区域"));
+                table ? QT_TRANSLATE_NOOP("EditHere", "Whole table") : QT_TRANSLATE_NOOP("EditHere", "Border region"));
         if (table) {
             for (int y = 0; y < rows; ++y)
                 if (closed(0, y, columns, y + 1))
-                    add(rect(0, y, columns, y + 1), "row", QT_TRANSLATE_NOOP("EditHere", "表格行"));
+                    add(rect(0, y, columns, y + 1), "row", QT_TRANSLATE_NOOP("EditHere", "Table row"));
             for (int x = 0; x < columns; ++x)
                 if (closed(x, 0, x + 1, rows))
-                    add(rect(x, 0, x + 1, rows), "column", QT_TRANSLATE_NOOP("EditHere", "表格列"));
+                    add(rect(x, 0, x + 1, rows), "column", QT_TRANSLATE_NOOP("EditHere", "Table column"));
             for (auto b : valid)
-                add(b, "cell", QT_TRANSLATE_NOOP("EditHere", "单元格"), true);
+                add(b, "cell", QT_TRANSLATE_NOOP("EditHere", "Cell"), true);
         }
     }
     // Retain complete table/row/column ranges before sampling very dense cell sets.

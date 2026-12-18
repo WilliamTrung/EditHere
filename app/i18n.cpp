@@ -105,7 +105,7 @@ bool installLanguage(LanguageMode mode) {
 QString localizedLabel(const QString &label) {
     if (label.isEmpty())
         return label;
-    const QByteArray source = label.toUtf8();
-    return QCoreApplication::translate("EditHere", source.constData());
+    const QString canonical = canonicalTargetLabel(label);
+    return QCoreApplication::translate("EditHere", canonical.toUtf8().constData());
 }
 } // namespace h2d

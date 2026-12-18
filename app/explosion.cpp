@@ -567,7 +567,7 @@ void LayoutCanvas::wheelEvent(QWheelEvent *event) {
     } else {
         updateHover(point);
         const bool specific = std::any_of(choices_.cbegin(), choices_.cend(), [&](const LayoutChoice &choice) {
-            return !(choice.label == "色块区域" && backgroundBounds(choice.bounds, state_.canvas));
+            return !(choice.label == QStringLiteral("Color region") && backgroundBounds(choice.bounds, state_.canvas));
         });
         if (specific) {
             level_ = std::clamp(level_ + (delta > 0 ? 1 : -1), 0, int(choices_.size()) - 1);

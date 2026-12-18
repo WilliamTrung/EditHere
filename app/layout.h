@@ -49,7 +49,7 @@ struct LayoutSequence {
 };
 LayoutState createLayout(QSize size, const QVector<Candidate> &candidates);
 QString addLayoutRegion(LayoutState &state, QRectF currentBounds,
-                        const QString &label = QT_TRANSLATE_NOOP("EditHere", "手动区域"));
+                        const QString &label = QT_TRANSLATE_NOOP("EditHere", "Manual region"));
 // Empty unless the selected group has its own transformation to undo.
 QRectF layoutResetBounds(const LayoutState &state, const LayoutGroup &group);
 bool dismissLayoutGroup(LayoutState &state, QString id);

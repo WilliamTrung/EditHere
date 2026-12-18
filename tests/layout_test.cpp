@@ -644,7 +644,7 @@ class LayoutTests : public QObject {
             QVERIFY(area >= previousArea);
             previousArea = area;
         }
-        QCOMPARE(labels, QStringList({"3", "crossing", "34", "3456", "123456", "整个图片"}));
+        QCOMPARE(labels, QStringList({"3", "crossing", "34", "3456", "123456", "Whole image"}));
         QVERIFY(layoutChoices(state, {120, 100}).isEmpty());
         for (const auto &choice : layoutChoices(state, {30, 40}))
             QVERIFY(choice.label != "3");

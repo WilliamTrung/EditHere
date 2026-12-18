@@ -697,7 +697,7 @@ void Canvas::wheelEvent(QWheelEvent *e) {
                     QRectF(doc_->image.rect()).adjusted(1, 1, -1, -1));
                 return !entireImage && !(method == "color-region" &&
                                         backgroundBounds(candidate.bounds, doc_->image.size())) &&
-                       !(method == "layout-region" && candidate.target["label"] == "色块区域" &&
+                       !(method == "layout-region" && candidate.target["label"] == QStringLiteral("Color region") &&
                          backgroundBounds(candidate.bounds, doc_->image.size()));
             });
         if (specific)

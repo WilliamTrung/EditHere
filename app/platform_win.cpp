@@ -586,7 +586,7 @@ void captureScreens(CaptureCallback callback) {
                     CloseHandle(process);
                 }
                 auto target = manualTarget();
-                target["label"] = QT_TRANSLATE_NOOP("EditHere", "窗口");
+                target["label"] = QT_TRANSLATE_NOOP("EditHere", "Window");
                 target["source"] = "window";
                 target["windowId"] = QString::number(quintptr(hwnd));
                 f.frontWindows.append({bounds, target});

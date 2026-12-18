@@ -1,5 +1,6 @@
 #include "model.h"
 #include "fonts.h"
+#include "targetlabels.h"
 #include <QBuffer>
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -108,10 +109,7 @@ QRect moveRect(QRect r, QPoint d, QSize s, int h) {
 }
 QJsonObject manualTarget() {
     return {{"source", "manual"},
-            // Not translated: "手动标注" is a stable target label written into the
-            // feedback JSON and asserted by tests/fixtures/desktop-review.json. It is
-            // marked for display-time translation through localizedLabel().
-            {"label", QT_TRANSLATE_NOOP("EditHere", "手动标注")},
+            {"label", QT_TRANSLATE_NOOP("EditHere", "Manual annotation")},
             {"controlType", QJsonValue::Null},
             {"automationId", QJsonValue::Null},
             {"method", "user-selection"},
@@ -1327,7 +1325,7 @@ static QJsonObject documentObject(const Document &input, bool embed, bool curren
                                 : QJsonValue(QJsonValue::Null)},
             {"rectangle", n.isPoint || n.isGlobal ? QJsonValue(QJsonValue::Null) : QJsonValue(rectJson(n.rect))},
             {"comment", n.comment},
-            {"target", n.target},
+            {"target", exportTargetForAgents(n.target)},
             {"createdAt", n.createdAt},
             {"updatedAt", n.updatedAt}};
         if (current && !n.recognizedText.isEmpty())
@@ -2584,6 +2582,7 @@ Document loadDocumentObject(QJsonObject root, const QString &path) {
         n.createdAt = o["createdAt"].toString();
         n.updatedAt = o["updatedAt"].toString();
         n.target = o["target"].toObject();
+        normalizeTargetLabel(n.target);
         if (root["schemaVersion"] == "1.0.0" && n.target["source"] == "accessibility")
             fail(tr("辅助功能元素需要 1.1.0 格式"));
         exactKeys(n.target, {"source", "label", "controlType", "automationId", "method",

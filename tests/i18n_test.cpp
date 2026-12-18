@@ -11,6 +11,7 @@
 #include <QJsonObject>
 #include <QPushButton>
 #include <QLibraryInfo>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QTest>
@@ -50,8 +51,8 @@ class I18nTests : public QObject {
         QVERIFY(!isChineseInterface());
         QTest::qWait(1);
 
-        QCOMPARE(localizedLabel(QString::fromUtf8("色块区域")), QString("Color block area"));
-        QCOMPARE(QCoreApplication::translate("EditHere", "整个屏幕"), QString("Whole screen"));
+        QCOMPARE(localizedLabel(QString::fromUtf8("色块区域")), QString("Color region"));
+        QCOMPARE(QCoreApplication::translate("EditHere", "Whole screen"), QString("Whole screen"));
         QCOMPARE(localizedLabel(QString("action-button")), QString("action-button"));
 
         QTemporaryDir directory;
@@ -120,6 +121,43 @@ class I18nTests : public QObject {
 
         QVERIFY(installLanguage(LanguageMode::English));
         QCOMPARE(QCoreApplication::translate("QPlatformTheme", "Save"), QString("Save"));
+    }
+    void exportedFeedbackUsesEnglishTargetLabels() {
+        static const QRegularExpression cjk(
+            QStringLiteral("[\\x{3400}-\\x{9FFF}\\x{3000}-\\x{303F}\\x{FF00}-\\x{FFEF}]"));
+        auto doc = fromImage(exampleImage(), "demo", "Labels");
+        Note note;
+        note.point = {5, 5};
+        note.comment = "Highlight";
+        note.target = manualTarget();
+        doc.notes.append(note);
+        Note legacy;
+        legacy.isPoint = false;
+        legacy.rect = {10, 10, 40, 40};
+        legacy.comment = "Region";
+        auto legacyTarget = manualTarget();
+        legacyTarget["label"] = QString::fromUtf8("色块区域");
+        legacyTarget["method"] = "color-region";
+        legacy.target = legacyTarget;
+        doc.notes.append(legacy);
+        const auto exported = exportDocument(doc, true);
+        bool sawColorRegion = false;
+        bool sawManual = false;
+        for (const auto &value : exported["annotations"].toArray()) {
+            const auto annotation = value.toObject();
+            const auto label = annotation["target"].toObject()["label"].toString();
+            QVERIFY2(!cjk.match(label).hasMatch(), qPrintable(label));
+            if (label == QStringLiteral("Color region"))
+                sawColorRegion = true;
+            if (label == QStringLiteral("Manual annotation"))
+                sawManual = true;
+        }
+        QVERIFY(sawColorRegion);
+        QVERIFY(sawManual);
+        auto legacyTargetJson = manualTarget();
+        legacyTargetJson["label"] = QString::fromUtf8("手动标注");
+        normalizeTargetLabel(legacyTargetJson);
+        QCOMPARE(legacyTargetJson["label"].toString(), QStringLiteral("Manual annotation"));
     }
     void oneFeatureKeepsOneEnglishName() {
         // README.md presents this feature as "Explode" (大爆炸) in three places, and the

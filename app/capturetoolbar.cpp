@@ -1844,9 +1844,9 @@ void CaptureToolbar::buildMenu(QMenu *menu) {
              {QStringLiteral("R"), tr("恢复上次选区")},
              {QStringLiteral("H"), tr("更多选项")},
              {QStringLiteral("< / >"), tr("历史截图上一张 / 下一张")},
-             {QStringLiteral("Shift + 方向键"), tr("从对角收缩 1 px")},
-             {QStringLiteral("Ctrl + 方向键"), tr("向外扩展 1 px")},
-             {QStringLiteral("方向键"), tr("移动指针 1 px")},
+             {tr("Shift + Arrow keys"), tr("从对角收缩 1 px")},
+             {tr("Ctrl + Arrow keys"), tr("向外扩展 1 px")},
+             {tr("Arrow keys"), tr("移动指针 1 px")},
              {QStringLiteral("Esc"), tr("取消")}}) {
         auto *action = keys->addAction(QStringLiteral("%1  %2").arg(line.first, line.second));
         action->setEnabled(false);

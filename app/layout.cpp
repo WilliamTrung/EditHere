@@ -1,5 +1,6 @@
 #include "layout.h"
 #include "detector.h"
+#include "targetlabels.h"
 #include "model.h"
 #include <QCoreApplication>
 #include <QHash>
@@ -210,7 +211,7 @@ void appendCanvasGroup(LayoutState &state) {
     QStringList all;
     for (const auto &piece : state.pieces)
         all.append(piece.id);
-    state.groups.append({uniqueId(), QT_TRANSLATE_NOOP("EditHere", "整个图片"), "canvas",
+    state.groups.append({uniqueId(), QT_TRANSLATE_NOOP("EditHere", "Whole image"), "canvas",
                          QRectF(QPointF(0, 0), state.canvas), all});
 }
 } // namespace
@@ -836,7 +837,8 @@ LayoutState importLayout(const QJsonObject &json, QSize original) {
         require(o["id"].isString() && o["label"].isString() && o["origin"].isString() &&
                     o["pieceIds"].isArray() && o["pieceIds"].toArray().size() <= MaxLayoutPieces,
                 tr("布局区域字段不正确"));
-        LayoutGroup group{o["id"].toString(), o["label"].toString(), o["origin"].toString(), {}, {}};
+        LayoutGroup group{o["id"].toString(), canonicalTargetLabel(o["label"].toString()),
+                          o["origin"].toString(), {}, {}};
         if (!o["originalRectangle"].isNull())
             group.originalBounds = rectangle(o["originalRectangle"]);
         for (const auto &id : o["pieceIds"].toArray()) {

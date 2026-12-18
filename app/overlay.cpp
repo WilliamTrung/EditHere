@@ -134,7 +134,7 @@ void Overlay::requestDetection() {
         if (generation == detectionGeneration_) {
             visual_ = worker->result();
             auto full = manualTarget();
-            full["label"] = QT_TRANSLATE_NOOP("EditHere", "整个屏幕");
+            full["label"] = QT_TRANSLATE_NOOP("EditHere", "Whole screen");
             visual_.append({QRect(QPoint(0, 0), frame_.image.size()), full});
             if (selected_.isEmpty()) {
                 picker_.update(candidates(), cursor_, false, shouldPreferWindow());
@@ -208,7 +208,7 @@ QVector<Candidate> Overlay::candidates() const {
                 candidate.bounds = clipped;
                 result.append(candidate);
             }
-            auto target=manualTarget(); target["label"]=QT_TRANSLATE_NOOP("EditHere", "整个屏幕");
+            auto target=manualTarget(); target["label"]=QT_TRANSLATE_NOOP("EditHere", "Whole screen");
             result.append({frame_.image.rect(),target});
             return result;
         }
@@ -248,7 +248,7 @@ QVector<Candidate> Overlay::candidates() const {
         if(front->bounds != frame_.image.rect() &&
            rectOverlapRatio(front->bounds, frame_.image.rect()) < 0.95) {
             auto screenTarget = manualTarget();
-            screenTarget["label"] = QT_TRANSLATE_NOOP("EditHere", "整个屏幕");
+            screenTarget["label"] = QT_TRANSLATE_NOOP("EditHere", "Whole screen");
             result.append({frame_.image.rect(), screenTarget});
         }
         return result;
