@@ -1,0 +1,89 @@
+# P-004 — Tasks
+
+## T-01 — Projects & screens: store, HTTP, MCP, CLI, inbox
+- **Status:** todo
+- **Assignee:** any
+- **Lane:** parallel
+- **Depends on:** —
+- **Attempts:** 0
+- **Updated:** —
+
+### Description
+Implement design.md sections Data, HTTP contracts, MCP, CLI / handoff, Inbox. Files: team/store.mjs, team/server.mjs, team/mcp.mjs, team/handoff.mjs, team/cli.mjs, team/inbox.html, team/skill/SKILL.md, team/README.md, team/tests/*. Keep every existing test passing; add tests for: project CRUD + 409, submit requires project when projects exist (400s), unknown/archived project 400, legacy record shows project null and can be assigned, admin filters (project, __none__, screen), public /api/projects screens list, MCP list_projects / get_screen_feedback grouping + image items / wait_for_feedback project filter / set_feedback_status ids[], inbox HTML contains the project filter. Inbox strings in EN and VI (existing I18N table).
+
+### Acceptance criteria
+- [ ] `node --test team/tests/*.test.mjs` passes (all old + new).
+- [ ] No npm dependencies added.
+
+### Solution
+
+### Feedback
+
+### Recap
+
+---
+
+## T-02 — Web bridge: project/screen send dialog
+- **Status:** todo
+- **Assignee:** any
+- **Lane:** parallel
+- **Depends on:** T-01
+- **Attempts:** 0
+- **Updated:** —
+
+### Description
+Implement design.md "Web bridge". Files: web/src/team-bridge.js, web/src/team-i18n.js, rebuilt web/EditHere.team.html, team/tests (bridge/i18n tests extended: new strings have en+vi without CJK). Do not edit upstream web sources.
+
+### Acceptance criteria
+- [ ] `node web/build.cjs` OK, `web/EditHere.html` unchanged; `node --test team/tests/*.test.mjs` passes.
+
+### Solution
+
+### Feedback
+
+### Recap
+
+---
+
+## T-03 — Desktop B2: Send to team + Team settings
+- **Status:** todo
+- **Assignee:** any
+- **Lane:** parallel
+- **Depends on:** T-01
+- **Attempts:** 0
+- **Updated:** —
+
+### Description
+Implement design.md "Desktop B2 (T-03)". Read first: app/b2window.cpp (handleAgentComplete ~2246, buildBundleFromPayload ~2039, settings.save ~1496, buildPreferencesJson), app/teamclient.*, app/settings.*, frontend/src/App.tsx (Finish and Return to AI button ~1367), frontend/src/views/SettingsView.tsx, frontend/src/bridge/*. Extend tests/team_test.cpp (payload has project/screen; fetchProjects against stub server).
+
+### Acceptance criteria
+- [ ] Frontend `npm run build` OK; desktop build OK; CTest `core|ui|settings|startup-flow|team` pass.
+- [ ] B2 header shows Send to team; dialog requires a project; Team settings section saves and reloads.
+
+### Solution
+
+### Feedback
+
+### Recap
+
+---
+
+## T-04 — Desktop B2 Vietnamese locale
+- **Status:** todo
+- **Assignee:** any
+- **Lane:** parallel
+- **Depends on:** T-03
+- **Attempts:** 0
+- **Updated:** —
+
+### Description
+Implement design.md "Desktop B2 Vietnamese (T-04)". Real natural Vietnamese for every key (no CJK, no copies of English except product names/shortcuts/format names).
+
+### Acceptance criteria
+- [ ] `frontend/tests/i18n.test.cjs` passes; frontend build OK; desktop build OK.
+
+### Solution
+
+### Feedback
+
+### Recap
