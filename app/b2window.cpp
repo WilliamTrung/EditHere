@@ -82,8 +82,7 @@ ThemeMode stringToThemeMode(const QString &value) {
 QString languageModeToString(LanguageMode lang) {
     switch (lang) {
     case LanguageMode::English: return "en";
-    case LanguageMode::TraditionalChinese: return "zh_TW";
-    case LanguageMode::SimplifiedChinese: return "zh_CN";
+    case LanguageMode::Vietnamese: return "vi";
     case LanguageMode::System:
     default: return "system";
     }
@@ -91,8 +90,10 @@ QString languageModeToString(LanguageMode lang) {
 
 LanguageMode stringToLanguageMode(const QString &value, LanguageMode fallback) {
     if (value == "en" || value == "English") return LanguageMode::English;
-    if (value == "zh_TW" || value == QString::fromUtf8("繁體中文")) return LanguageMode::TraditionalChinese;
-    if (value == "zh_CN" || value == QString::fromUtf8("简体中文")) return LanguageMode::SimplifiedChinese;
+    if (value == "vi" || value == QString::fromUtf8("Tiếng Việt")) return LanguageMode::Vietnamese;
+    if (value == "zh_TW" || value == "zh_CN" || value == QString::fromUtf8("繁體中文") ||
+        value == QString::fromUtf8("简体中文"))
+        return LanguageMode::English;
     if (value == "system" || value == QString::fromUtf8("跟随系统")) return LanguageMode::System;
     return fallback;
 }

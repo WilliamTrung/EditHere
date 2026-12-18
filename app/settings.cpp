@@ -38,12 +38,10 @@ QString themeName(ThemeMode mode) {
 }
 QString languageName(LanguageMode mode) {
     switch (mode) {
-    case LanguageMode::SimplifiedChinese:
-        return "zh_CN";
-    case LanguageMode::TraditionalChinese:
-        return "zh_TW";
     case LanguageMode::English:
         return "en";
+    case LanguageMode::Vietnamese:
+        return "vi";
     case LanguageMode::System:
         return "system";
     }
@@ -52,20 +50,26 @@ QString languageName(LanguageMode mode) {
 bool parseLanguage(const QString &name, LanguageMode *mode) {
     if (name == "system")
         *mode = LanguageMode::System;
-    else if (name == "zh_CN")
-        *mode = LanguageMode::SimplifiedChinese;
-    else if (name == "zh_TW")
-        *mode = LanguageMode::TraditionalChinese;
     else if (name == "en")
+        *mode = LanguageMode::English;
+    else if (name == "vi")
+        *mode = LanguageMode::Vietnamese;
+    else if (name == "zh_CN" || name == "zh_TW")
         *mode = LanguageMode::English;
     else
         return false;
     return true;
 }
-// The recogniser offers the first three of those choices, stored under the same
-// names; only the type differs.
 QString languageName(OcrLanguageMode mode) {
-    return languageName(static_cast<LanguageMode>(mode));
+    switch (mode) {
+    case OcrLanguageMode::SimplifiedChinese:
+        return "zh_CN";
+    case OcrLanguageMode::English:
+        return "en";
+    case OcrLanguageMode::System:
+        return "system";
+    }
+    return {};
 }
 QString validateToolbarActions(const QStringList &actions) {
     QSet<QString> known;

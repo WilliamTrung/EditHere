@@ -152,7 +152,7 @@ class Recording {
     }
     AppSettings settings() {
         auto result = defaultSettings(); result.theme = ThemeMode::Light;
-        result.language = LanguageMode::SimplifiedChinese; result.regionOcrEnabled = false;
+        result.language = LanguageMode::English; result.regionOcrEnabled = false;
         result.confirmBeforeDiscard = false;
         return result;
     }
@@ -325,7 +325,7 @@ int main(int argc, char **argv) {
     std::fprintf(stderr, "[recorder] loading fonts\n"); std::fflush(stderr);
     for (const auto &name : {"msyh.ttc", "msyhbd.ttc", "segoeui.ttf", "georgia.ttf"})
         QFontDatabase::addApplicationFont(qEnvironmentVariable("WINDIR") + "/Fonts/" + name);
-    installLanguage(LanguageMode::SimplifiedChinese); applyTheme(ThemeMode::Light);
+    installLanguage(LanguageMode::English); applyTheme(ThemeMode::Light);
     std::fprintf(stderr, "[recorder] recording scene\n"); std::fflush(stderr);
     try { Recording(QString::fromLocal8Bit(argv[2]), QString::fromLocal8Bit(argv[3])).run(QString::fromLocal8Bit(argv[1])); }
     catch (const std::exception &error) { std::fprintf(stderr, "readme_feature_recorder: %s\n", error.what()); return 1; }

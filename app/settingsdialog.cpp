@@ -193,9 +193,8 @@ SettingsDialog::SettingsDialog(const AppSettings &settings, QWidget *parent, AiC
     language_ = new QComboBox(appearance);
     language_->setObjectName("interfaceLanguage");
     language_->addItem({}, static_cast<int>(LanguageMode::System));
-    language_->addItem({}, static_cast<int>(LanguageMode::SimplifiedChinese));
-    language_->addItem({}, static_cast<int>(LanguageMode::TraditionalChinese));
     language_->addItem({}, static_cast<int>(LanguageMode::English));
+    language_->addItem({}, static_cast<int>(LanguageMode::Vietnamese));
     language_->setMinimumHeight(36);
     appearanceLayout->addWidget(language_);
     ocrTitle_ = new QLabel(appearance);
@@ -826,9 +825,8 @@ void SettingsDialog::retranslate() {
         description->setText(tr("切换后立即预览；保存后生效，取消则回到原来的语言。"));
     language_->setAccessibleName(tr("界面语言"));
     language_->setItemText(0, tr("跟随系统"));
-    language_->setItemText(1, languageDisplayName(LanguageMode::SimplifiedChinese));
-    language_->setItemText(2, languageDisplayName(LanguageMode::TraditionalChinese));
-    language_->setItemText(3, languageDisplayName(LanguageMode::English));
+    language_->setItemText(1, languageDisplayName(LanguageMode::English));
+    language_->setItemText(2, languageDisplayName(LanguageMode::Vietnamese));
     if (ocrTitle_)
         ocrTitle_->setText(tr("文字识别语言"));
     if (auto description = findChild<QLabel *>("ocrLanguageDescription"))

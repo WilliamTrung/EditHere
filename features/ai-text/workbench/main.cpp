@@ -152,7 +152,7 @@ int main(int argc, char **argv) {
         }
     }
 
-    installLanguage(LanguageMode::SimplifiedChinese);
+    installLanguage(LanguageMode::English);
     applyTheme(parser.isSet("dark") ? ThemeMode::Dark : ThemeMode::Light);
     MemoryCredentials credentials;
     std::unique_ptr<LocalReplay> replay;

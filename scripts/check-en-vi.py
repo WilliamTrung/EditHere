@@ -1,189 +1,298 @@
 #!/usr/bin/env python3
-"""Minimal EN/VI checker for P-006 (json-catalog + scan)."""
+"""EN/VI translation and CJK policy checks (P-006)."""
 from __future__ import annotations
 
 import argparse
 import json
 import re
 import sys
+import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
 CJK_RE = re.compile(r"[\u3400-\u9fff\u3000-\u303f\uff00-\uffef]")
-PLACEHOLDER_RE = re.compile(r"%[1-9LnL]?\d?|%\{[^}]+\}|\{[a-zA-Z0-9_]+\}")
-HTML_TAG_RE = re.compile(r"<[^>]+>")
-
-TEXT_EXTENSIONS = {
-    ".txt", ".md", ".json", ".xml", ".html", ".htm", ".css", ".js", ".mjs", ".cjs",
-    ".ts", ".tsx", ".svg", ".vue", ".yml", ".yaml", ".ini", ".ps1", ".bat", ".cmd",
-    ".qm", ".ts", ".csv", ".plist",
-}
-
-VI_DIACRITIC = re.compile(
-    r"[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ"
-    r"ÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴĐ]"
+PLACEHOLDER_RE = re.compile(r"%[Ln\d]+|<[^>]+>")
+VI_DIACRITIC_RE = re.compile(
+    r"[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴĐ]"
 )
-
 BRAND_TOKENS = frozenset(
     {
-        "edithere", "edit here", "json", "mcp", "ocr", "url", "png", "svg", "api",
-        "http", "https", "github", "markdown", "ctrl", "hdr", "dwm", "uia", "qt6",
-        "c++", "openai", "anthropic", "deepseek", "glm", "kimi", "z.ai", "zhipu",
-        "mcp", "cli", "hud", "inventory", "esc", "codex", "cursor", "windsurf",
-        "gitee", "atomgit", "miib", "utf-16", "mb", "mib", "dpi", "windows",
+        "edithere",
+        "json",
+        "mcp",
+        "ocr",
+        "url",
+        "png",
+        "svg",
+        "api",
+        "http",
+        "https",
+        "qt",
+        "github",
     }
 )
 
 
-def placeholders(text: str) -> frozenset[str]:
-    return frozenset(PLACEHOLDER_RE.findall(text)) | frozenset(HTML_TAG_RE.findall(text))
+def placeholder_set(text: str) -> frozenset[str]:
+    return frozenset(PLACEHOLDER_RE.findall(text or ""))
 
 
-def parse_ts_catalog(path: Path) -> dict[str, str]:
-    text = path.read_text(encoding="utf-8")
-    pairs = re.findall(r'"([^"]+)":\s*"((?:[^"\\]|\\.)*)"', text)
-    return {k: bytes(v, "utf-8").decode("unicode_escape") if "\\" in v else v for k, v in pairs}
+def letter_run(s: str) -> str:
+    return re.sub(r"[^A-Za-z]", "", s or "")
 
 
-def is_brand_only(s: str) -> bool:
-    letters = re.sub(r"[^a-zA-Z0-9]+", " ", s).strip().lower()
-    if not letters:
-        return True
-    tokens = letters.split()
-    return all(t in BRAND_TOKENS or t.isdigit() for t in tokens)
+def is_brand_or_tech_equal(en: str, vi: str) -> bool:
+    a, b = letter_run(en).lower(), letter_run(vi).lower()
+    if not a or a != b:
+        return False
+    return a in BRAND_TOKENS or len(a) <= 4
 
 
-def check_json_catalog(
-    catalog_path: Path, lang: str, en_path: Path | None
-) -> list[str]:
+def parse_ts_messages(path: Path) -> list[tuple[str, str, str, str]]:
+    """Return (context, source, translation, unfinished_flag) per message."""
+    root = ET.parse(path).getroot()
+    out: list[tuple[str, str, str, str]] = []
+    for ctx in root.findall("context"):
+        name_el = ctx.find("name")
+        context = (name_el.text or "") if name_el is not None else ""
+        for msg in ctx.findall("message"):
+            src_el = msg.find("source")
+            source = (src_el.text or "") if src_el is not None else ""
+            tr_el = msg.find("translation")
+            if tr_el is None:
+                out.append((context, source, "", "missing"))
+                continue
+            unfinished = tr_el.attrib.get("type", "")
+            text = tr_el.text or ""
+            if unfinished == "vanished":
+                text = ""
+            out.append((context, source, text, unfinished))
+    return out
+
+
+def check_ts(path: Path, lang: str) -> int:
     errors: list[str] = []
-    catalog = parse_ts_catalog(catalog_path)
-    en_catalog: dict[str, str] = {}
-    if en_path:
-        en_catalog = parse_ts_catalog(en_path)
-
-    if lang == "vi":
-        vi_with_diacritic = 0
-        vi_long = 0
-        vi_same_as_en = 0
-        vi_total = 0
-
-    for key, value in catalog.items():
-        if not value or value.strip() == "":
-            errors.append(f"{key}: empty translation")
+    messages = parse_ts_messages(path)
+    if not messages:
+        errors.append(f"{path}: no messages found")
+    for context, source, translation, unfinished in messages:
+        loc = f"{path} [{context!r}] {source[:60]!r}"
+        if unfinished in ("unfinished", "missing", "vanished") or not translation.strip():
+            errors.append(f"{loc}: missing or unfinished translation")
             continue
-        if CJK_RE.search(value):
-            errors.append(f"{key}: CJK in translation: {value!r}")
-        source = en_catalog.get(key, value)
-        if placeholders(value) != placeholders(source):
+        if CJK_RE.search(translation):
+            errors.append(f"{loc}: CJK in translation")
+        if placeholder_set(source) != placeholder_set(translation):
             errors.append(
-                f"{key}: placeholder mismatch source={placeholders(source)!r} trans={placeholders(value)!r}"
+                f"{loc}: placeholder/HTML mismatch "
+                f"{sorted(placeholder_set(source))} vs {sorted(placeholder_set(translation))}"
             )
-
         if lang == "vi":
-            vi_total += 1
-            letter_count = len(re.sub(r"[^a-zA-ZàáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴĐ]", "", value))
-            if letter_count >= 3:
-                vi_long += 1
-                if VI_DIACRITIC.search(value):
-                    vi_with_diacritic += 1
-            en_val = en_catalog.get(key, "")
-            if en_val and value.strip() == en_val.strip() and not is_brand_only(value):
-                vi_same_as_en += 1
+            letters = re.findall(r"[A-Za-z]{3,}", translation)
+            if letters:
+                with_diacritic = sum(1 for w in letters if VI_DIACRITIC_RE.search(w))
+                if with_diacritic / len(letters) < 0.70:
+                    errors.append(f"{loc}: fewer than 70% of letter words have Vietnamese diacritics")
+            long_pairs = [
+                (source, translation)
+                for source, translation in [(source, translation)]
+                if len(letter_run(translation)) >= 3
+            ]
+            if long_pairs:
+                same_as_en = sum(
+                    1
+                    for s, t in long_pairs
+                    if s.strip() == t.strip() or (letter_run(s).lower() == letter_run(t).lower() and not is_brand_or_tech_equal(s, t))
+                )
+                if same_as_en / len(long_pairs) > 0.05:
+                    errors.append(f"{loc}: translation equals English source too often for vi")
+    if errors:
+        for line in errors:
+            print(line, file=sys.stderr)
+        print(f"{len(errors)} problem(s) in {path}", file=sys.stderr)
+        return 1
+    print(f"OK: {path} ({lang}, {len(messages)} messages)")
+    return 0
 
-    if lang == "vi" and vi_total:
-        if vi_long and vi_with_diacritic / vi_long < 0.70:
-            errors.append(
-                f"vi: only {vi_with_diacritic}/{vi_long} long strings have Vietnamese diacritics (need >= 70%)"
-            )
-        if vi_total and vi_same_as_en / vi_total > 0.05:
-            errors.append(
-                f"vi: {vi_same_as_en}/{vi_total} translations equal English (max 5%)"
-            )
 
-    return errors
+def load_json_catalog_strings(path: Path) -> list[tuple[str, str]]:
+    """Parse TS or TS-like JSON export; for .ts reuse parse_ts_messages."""
+    if path.suffix.lower() == ".ts":
+        return [(s, t) for _, s, t, _ in parse_ts_messages(path)]
+    data = json.loads(path.read_text(encoding="utf-8"))
+    pairs: list[tuple[str, str]] = []
+
+    def walk(obj, prefix: str = "") -> None:
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                walk(v, f"{prefix}.{k}" if prefix else k)
+        elif isinstance(obj, list):
+            for i, v in enumerate(obj):
+                walk(v, f"{prefix}[{i}]")
+        elif isinstance(obj, str):
+            pairs.append((prefix, obj))
+
+    walk(data)
+    return pairs
 
 
-def scan_path(target: Path) -> list[str]:
-    findings: list[str] = []
-    if target.suffix.lower() == ".zip" and target.is_file():
-        with zipfile.ZipFile(target) as zf:
-            for name in zf.namelist():
-                if CJK_RE.search(name):
-                    findings.append(f"zip name: {name}")
-                if Path(name).suffix.lower() in TEXT_EXTENSIONS:
-                    try:
-                        data = zf.read(name)
-                    except KeyError:
-                        continue
-                    try:
-                        text = data.decode("utf-8")
-                    except UnicodeDecodeError:
-                        continue
-                    for i, line in enumerate(text.splitlines(), 1):
-                        if CJK_RE.search(line):
-                            findings.append(f"{name}:{i}: {line.strip()[:120]}")
-        return findings
-
-    if target.is_file():
-        if CJK_RE.search(target.name):
-            findings.append(f"file name: {target}")
-        if target.suffix.lower() in TEXT_EXTENSIONS:
-            try:
-                text = target.read_text(encoding="utf-8")
-            except (UnicodeDecodeError, OSError):
-                return findings
-            for i, line in enumerate(text.splitlines(), 1):
-                if CJK_RE.search(line):
-                    findings.append(f"{target}:{i}: {line.strip()[:120]}")
-        return findings
-
-    for path in sorted(target.rglob("*")):
-        if not path.is_file():
+def check_json_catalog(path: Path, lang: str, en_path: Path) -> int:
+    # Frontend catalogues (frontend/src/i18n/*.ts) are TypeScript object literals, not Qt XML.
+    if not en_path.read_text(encoding="utf-8").lstrip().startswith("<"):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("check_frontend_catalog", Path(__file__).with_name("check_frontend_catalog.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        result = mod.check_json_catalog(path, lang, en_path)
+        if isinstance(result, int):
+            return result
+        for err in result:
+            print(err)
+        print(('FAIL' if result else 'OK') + f': {path} ({lang})')
+        return 1 if result else 0
+    if lang != "vi":
+        print("json-catalog only supports --lang vi", file=sys.stderr)
+        return 2
+    en_map = {s: t for _, s, t, u in parse_ts_messages(en_path) if u not in ("unfinished", "missing", "vanished")}
+    # For frontend JSON, keys are paths — match values to en catalog by value equality.
+    en_by_value = {v: k for k, v in en_map.items()}
+    errors: list[str] = []
+    for key, value in load_json_catalog_strings(path):
+        if not isinstance(value, str) or not value.strip():
             continue
-        rel = path.relative_to(target)
-        if CJK_RE.search(path.name):
-            findings.append(f"file name: {rel}")
-        if path.suffix.lower() not in TEXT_EXTENSIONS:
-            continue
+        source = en_by_value.get(value, value)
+        translation = value
+        loc = f"{path} {key}"
+        if CJK_RE.search(translation):
+            errors.append(f"{loc}: CJK in catalogue value")
+        if placeholder_set(source) != placeholder_set(translation):
+            errors.append(f"{loc}: placeholder mismatch")
+        letters = re.findall(r"[A-Za-z]{3,}", translation)
+        if letters:
+            with_diacritic = sum(1 for w in letters if VI_DIACRITIC_RE.search(w))
+            if with_diacritic / len(letters) < 0.70:
+                errors.append(f"{loc}: insufficient Vietnamese diacritics")
+    if errors:
+        for line in errors:
+            print(line, file=sys.stderr)
+        return 1
+    print(f"OK: {path} (vi catalogue)")
+    return 0
+
+
+TEXT_SUFFIXES = {
+    ".txt",
+    ".md",
+    ".json",
+    ".ts",
+    ".tsx",
+    ".js",
+    ".mjs",
+    ".cjs",
+    ".html",
+    ".css",
+    ".xml",
+    ".svg",
+    ".qm",
+    ".ts",
+    ".ini",
+    ".py",
+    ".sh",
+    ".ps1",
+    ".yml",
+    ".yaml",
+    ".toml",
+    ".plist",
+    ".rc",
+    ".cmake",
+    ".cmd",
+    ".bat",
+}
+
+
+def is_probably_text(path: Path) -> bool:
+    if path.suffix.lower() in TEXT_SUFFIXES or path.name in ("CMakeLists.txt", "Makefile"):
+        return True
+    return False
+
+
+def scan_path(target: Path) -> int:
+    hits: list[str] = []
+
+    def check_name(p: Path) -> None:
+        if CJK_RE.search(p.name):
+            hits.append(f"CJK file name: {p}")
+
+    def check_file(p: Path) -> None:
+        check_name(p)
+        if not is_probably_text(p):
+            return
         try:
-            text = path.read_text(encoding="utf-8")
+            text = p.read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):
-            continue
+            return
         for i, line in enumerate(text.splitlines(), 1):
             if CJK_RE.search(line):
-                findings.append(f"{rel}:{i}: {line.strip()[:120]}")
-    return findings
+                hits.append(f"{p}:{i}: {line.strip()[:120]}")
+
+    if target.is_file() and str(target).lower().endswith(".zip"):
+        with zipfile.ZipFile(target) as zf:
+            for info in zf.infolist():
+                if info.is_dir():
+                    continue
+                name = info.filename
+                if CJK_RE.search(Path(name).name):
+                    hits.append(f"CJK zip entry: {name}")
+                    continue
+                if not is_probably_text(Path(name)):
+                    continue
+                try:
+                    data = zf.read(info).decode("utf-8")
+                except UnicodeDecodeError:
+                    continue
+                for i, line in enumerate(data.splitlines(), 1):
+                    if CJK_RE.search(line):
+                        hits.append(f"{name}:{i}: {line.strip()[:120]}")
+    elif target.is_file():
+        check_file(target)
+    else:
+        for p in sorted(target.rglob("*")):
+            if p.is_dir():
+                check_name(p)
+                continue
+            check_file(p)
+
+    if hits:
+        for h in hits:
+            print(h, file=sys.stderr)
+        print(f"{len(hits)} CJK hit(s) under {target}", file=sys.stderr)
+        return 1
+    print(f"OK: no CJK under {target}")
+    return 0
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description="EN/VI translation and CJK checks")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    jc = sub.add_parser("json-catalog")
-    jc.add_argument("file")
-    jc.add_argument("--lang", required=True, choices=("vi", "en"))
-    jc.add_argument("--en", dest="en_file")
+    p_ts = sub.add_parser("ts", help="Validate Qt .ts catalogue")
+    p_ts.add_argument("file", type=Path)
+    p_ts.add_argument("--lang", choices=("en", "vi"), required=True)
 
-    sc = sub.add_parser("scan")
-    sc.add_argument("path")
+    p_json = sub.add_parser("json-catalog", help="Validate frontend catalogue")
+    p_json.add_argument("file", type=Path)
+    p_json.add_argument("--lang", choices=("vi",), required=True)
+    p_json.add_argument("--en", type=Path, required=True, dest="en_catalog")
+
+    p_scan = sub.add_parser("scan", help="Scan tree or zip for CJK")
+    p_scan.add_argument("path", type=Path)
 
     args = parser.parse_args()
+    if args.cmd == "ts":
+        return check_ts(args.file, args.lang)
     if args.cmd == "json-catalog":
-        path = Path(args.file)
-        en_path = Path(args.en_file) if args.en_file else None
-        errors = check_json_catalog(path, args.lang, en_path)
-        for e in errors:
-            print(e, file=sys.stderr)
-        return 1 if errors else 0
-
-    if args.cmd == "scan":
-        findings = scan_path(Path(args.path))
-        for f in findings:
-            print(f)
-        return 1 if findings else 0
-
-    return 2
+        return check_json_catalog(args.file, args.lang, args.en_catalog)
+    return scan_path(args.path)
 
 
 if __name__ == "__main__":

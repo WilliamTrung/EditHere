@@ -275,7 +275,7 @@ class ReadmeRecorder {
         state_ = std::make_unique<QTemporaryDir>();
         require(state_->isValid(), "no temporary folder");
         AppSettings settings = defaultSettings();
-        settings.language = zh_ ? LanguageMode::SimplifiedChinese : LanguageMode::English;
+        settings.language = LanguageMode::English;
         settings.ocrLanguage = zh_ ? OcrLanguageMode::SimplifiedChinese : OcrLanguageMode::English;
         settings.theme = ThemeMode::Light;
         settings.shortcuts["capture"] = {}; // Never register a real global hotkey.
@@ -1302,7 +1302,7 @@ int main(int argc, char **argv) {
     for (const char *font : {"segoeui.ttf", "segoeuib.ttf", "seguisb.ttf", "msyh.ttc", "msyhbd.ttc", "consola.ttf"})
         QFontDatabase::addApplicationFont(fonts + font);
     const QString language = QString::fromLocal8Bit(argv[1]);
-    h2d::installLanguage(language == "zh" ? h2d::LanguageMode::SimplifiedChinese : h2d::LanguageMode::English);
+    h2d::installLanguage(h2d::LanguageMode::English);
     h2d::applyTheme(h2d::ThemeMode::Light);
     try {
         h2d::ReadmeRecorder recorder(language, QString::fromLocal8Bit(argv[3]), output);

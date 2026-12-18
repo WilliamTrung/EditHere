@@ -166,16 +166,13 @@ if(WIN32)
     BASE "${CMAKE_CURRENT_SOURCE_DIR}/app"
     FILES app/ocrbridge.ps1)
 endif()
-# Interface translations. Simplified Chinese is the source language written in the
-# code, so only English and Traditional Chinese need a .ts. The Linguist tools compile
-# them when they are installed; the minimal Qt used by CI has no Linguist, which is why
-# the compiled .qm files are committed under app/translations/built and used as the
-# fallback.
+# Interface translations. Source strings in code are Chinese; English and Vietnamese
+# catalogues are compiled when Linguist is available. CI embeds committed .qm files.
 find_package(Qt6 QUIET COMPONENTS LinguistTools)
 if(Qt6LinguistTools_FOUND)
   qt_add_translations(EditHere TS_FILES
     app/translations/edithere_en.ts
-    app/translations/edithere_zh_TW.ts)
+    app/translations/edithere_vi.ts)
 else()
   message(STATUS "Qt Linguist tools not found; embedding the prebuilt translations.")
   qt_add_resources(EditHere app_translations
@@ -183,7 +180,7 @@ else()
     BASE "${CMAKE_CURRENT_SOURCE_DIR}/app/translations/built"
     FILES
       app/translations/built/edithere_en.qm
-      app/translations/built/edithere_zh_TW.qm)
+      app/translations/built/edithere_vi.qm)
 endif()
 if(WIN32)
   enable_language(RC)
@@ -387,7 +384,7 @@ qt_add_resources(settings_tests settings_test_translations
   BASE "${CMAKE_CURRENT_SOURCE_DIR}/app/translations/built"
   FILES
     app/translations/built/edithere_en.qm
-    app/translations/built/edithere_zh_TW.qm)
+    app/translations/built/edithere_vi.qm)
 add_test(NAME settings COMMAND settings_tests -platform offscreen)
 qt_add_executable(diagnostics_tests tests/diagnostics_test.cpp)
 target_link_libraries(diagnostics_tests PRIVATE h2d_diagnostics Qt6::Test)
@@ -402,7 +399,7 @@ qt_add_resources(i18n_tests i18n_test_translations
   BASE "${CMAKE_CURRENT_SOURCE_DIR}/app/translations/built"
   FILES
     app/translations/built/edithere_en.qm
-    app/translations/built/edithere_zh_TW.qm)
+    app/translations/built/edithere_vi.qm)
 add_test(NAME i18n COMMAND i18n_tests -platform offscreen)
 qt_add_executable(guide_tests tests/guide_test.cpp)
 target_link_libraries(guide_tests PRIVATE h2d_ui Qt6::Test)
@@ -412,6 +409,12 @@ target_link_libraries(autostart_tests PRIVATE h2d_ui Qt6::Test)
 add_test(NAME autostart COMMAND autostart_tests)
 qt_add_executable(startup_flow_tests tests/startup_flow_test.cpp)
 target_link_libraries(startup_flow_tests PRIVATE h2d_ui Qt6::Test)
+qt_add_resources(startup_flow_tests startup_flow_test_translations
+  PREFIX "/i18n"
+  BASE "${CMAKE_CURRENT_SOURCE_DIR}/app/translations/built"
+  FILES
+    app/translations/built/edithere_en.qm
+    app/translations/built/edithere_vi.qm)
 add_test(NAME startup-flow COMMAND startup_flow_tests -platform offscreen)
 qt_add_executable(update_tests tests/update_test.cpp)
 target_link_libraries(update_tests PRIVATE h2d_ui Qt6::Test)

@@ -910,7 +910,7 @@ class StartupFlowTests : public QObject {
         QTemporaryDir directory;
         const auto stateFile = directory.filePath("settings.ini");
         auto settings = quietSettings();
-        settings.language = LanguageMode::SimplifiedChinese; // This test binary has no embedded QM resource.
+        settings.language = LanguageMode::English; // This test binary has no embedded QM resource; strings stay Chinese.
         settings.shortcuts["capture"] = QKeySequence("Ctrl+Shift+F8");
         settings.shortcuts["annotate"] = QKeySequence("Ctrl+Shift+F9");
         Controller controller(nullptr, settings, stateFile);
@@ -2529,7 +2529,7 @@ class StartupFlowTests : public QObject {
     void clipboardPinsCanBeToggledAndReboundWhileOpen() {
         QTemporaryDir directory;
         auto settings = quietSettings();
-        settings.language = LanguageMode::SimplifiedChinese;
+        settings.language = LanguageMode::English;
         settings.launchAtLogin = launchAtLoginEnabled();
         Controller controller(nullptr, settings, directory.filePath("settings.ini"));
         auto *clipboard = QApplication::clipboard();
@@ -2583,7 +2583,7 @@ class StartupFlowTests : public QObject {
         QTemporaryDir directory;
         const auto path = directory.filePath("settings.ini");
         auto settings = quietSettings();
-        settings.language = LanguageMode::SimplifiedChinese;
+        settings.language = LanguageMode::English;
         settings.launchAtLogin = launchAtLoginEnabled();
         settings.shortcuts["pinClipboard"] = QKeySequence("Ctrl+Alt+Shift+F17");
         settings.shortcuts["togglePins"] = QKeySequence("Ctrl+Alt+Shift+F18");
@@ -2622,7 +2622,7 @@ class StartupFlowTests : public QObject {
         QVERIFY(directory.isValid());
         const auto settingsFile = directory.filePath("settings.ini");
         auto settings = quietSettings();
-        settings.language = LanguageMode::SimplifiedChinese;
+        settings.language = LanguageMode::English;
         settings.launchAtLogin = launchAtLoginEnabled();
         settings.shortcuts["capture"] = QKeySequence("Ctrl+Alt+Shift+F21", QKeySequence::PortableText);
         settings.shortcuts["annotate"] = QKeySequence("Ctrl+Alt+Shift+F22", QKeySequence::PortableText);
@@ -2671,7 +2671,7 @@ class StartupFlowTests : public QObject {
         const QKeySequence occupied("Ctrl+Alt+Shift+F19", QKeySequence::PortableText);
         const QKeySequence replacement("Ctrl+Alt+Shift+F20", QKeySequence::PortableText);
         auto settings = quietSettings();
-        settings.language = LanguageMode::SimplifiedChinese;
+        settings.language = LanguageMode::English;
         settings.launchAtLogin = startupError.isEmpty() && hasLoginItem;
         settings.shortcuts["capture"] = originalCapture;
         settings.shortcuts["annotate"] = originalAnnotate;

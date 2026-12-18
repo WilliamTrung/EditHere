@@ -488,11 +488,14 @@ class SettingsTests : public QObject {
     }
     void aiSettingsCancelAndNarrowTranslatedLayout() {
         struct RestoreAppearance {
-            ~RestoreAppearance() { installLanguage(LanguageMode::SimplifiedChinese); applyTheme(ThemeMode::Light); }
+            ~RestoreAppearance() {
+                resetInterfaceLanguage();
+                applyTheme(ThemeMode::Light);
+            }
         } restore;
-        QVERIFY(installLanguage(LanguageMode::SimplifiedChinese));
+        QVERIFY(installLanguage(LanguageMode::English));
         auto settings = defaultSettings();
-        settings.language = LanguageMode::SimplifiedChinese;
+        settings.language = LanguageMode::English;
         settings.aiAnalysisEnabled = true;
         FakeAiCredentials credentials;
         credentials.keys["openai"] = "saved-key-for-test";
@@ -610,6 +613,7 @@ class SettingsTests : public QObject {
         QCOMPARE(credentials.keys.value("openai"), QString("explicitly-saved"));
     }
     void initTestCase() {
+        resetInterfaceLanguage();
         QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
 #ifdef Q_OS_WIN
         if (QGuiApplication::platformName() == "offscreen") {
@@ -724,12 +728,11 @@ class SettingsTests : public QObject {
         single->setCurrentIndex(single->findData("show"));
         dialog.resize(620, 680);
         dialog.show();
-        for (auto language : {LanguageMode::English, LanguageMode::TraditionalChinese, LanguageMode::SimplifiedChinese}) {
+        for (auto language : {LanguageMode::English}) {
             QVERIFY(installLanguage(language));
             QTest::qWait(10);
             QCOMPARE(single->currentData().toString(), QString("show"));
-            QCOMPARE(single->currentText(), language == LanguageMode::English ? QString("Show current window") :
-                     language == LanguageMode::TraditionalChinese ? QString("顯示目前視窗") : QString("显示当前窗口"));
+            QCOMPARE(single->currentText(), QString("Show current window"));
             page->ensureWidgetVisible(hint);
             QTest::qWait(10);
             QVERIFY(page->viewport()->rect().contains(single->mapTo(page->viewport(), single->rect().center())));
@@ -743,6 +746,7 @@ class SettingsTests : public QObject {
         QVERIFY(page->viewport()->rect().contains(single->mapTo(page->viewport(), single->rect().center())));
         artifact(dialog, "tray-settings-small.png");
         dialog.reject();
+        resetInterfaceLanguage();
     }
     void recognizedTextExportPreferencePersistsAndDefaultsOn() {
         QVERIFY(defaultSettings().includeRecognizedText);
