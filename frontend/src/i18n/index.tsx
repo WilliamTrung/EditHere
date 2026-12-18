@@ -1,14 +1,12 @@
 import { createContext, useContext, useLayoutEffect, useMemo, type ReactNode } from 'react';
 import type { GeneralPreferences } from '../bridge/types';
-import zhCN, { type MessageCatalog, type MessageKey } from './zh_CN';
-import zhTW from './zh_TW';
-import en from './en';
+import en, { type MessageCatalog, type MessageKey } from './en';
+import vi from './vi';
 
 export const LANGUAGE_LABEL_KEYS = {
   system: 'settings.followSystem',
-  zh_CN: 'settings.simplifiedChinese',
-  zh_TW: 'settings.traditionalChinese',
   en: 'settings.english',
+  vi: 'settings.vietnamese',
 } as const;
 
 export type Locale = NonNullable<GeneralPreferences['effectiveLanguage']>;
@@ -16,25 +14,43 @@ type Value = string | number;
 type Placeholders<Message extends string> =
   Message extends `${string}{${infer Name}}${infer Tail}` ? Name | Placeholders<Tail> : never;
 type MessageArgs<Key extends MessageKey> =
-  [Placeholders<(typeof zhCN)[Key]>] extends [never]
+  [Placeholders<(typeof en)[Key]>] extends [never]
     ? []
-    : [values: Record<Placeholders<(typeof zhCN)[Key]>, Value>];
+    : [values: Record<Placeholders<(typeof en)[Key]>, Value>];
 
 export type Translate = <Key extends MessageKey>(key: Key, ...args: MessageArgs<Key>) => string;
 
-const catalogs: Record<Locale, MessageCatalog> = { zh_CN: zhCN, zh_TW: zhTW, en };
-const documentLanguages: Record<Locale, string> = { zh_CN: 'zh-CN', zh_TW: 'zh-TW', en: 'en' };
+const catalogs: Record<Locale, MessageCatalog> = { en, vi };
+const documentLanguages: Record<Locale, string> = { en: 'en', vi: 'vi' };
+
+export function normalizeLanguageCode(
+  language: string | undefined,
+): GeneralPreferences['language'] | undefined {
+  if (language === 'system' || language === 'en' || language === 'vi') return language;
+  if (language === 'zh_CN' || language === 'zh_TW' || language === 'zh-CN' || language === 'zh-TW') {
+    return 'en';
+  }
+  return undefined;
+}
+
+export function normalizeEffectiveLanguage(
+  effective: string | undefined,
+): GeneralPreferences['effectiveLanguage'] | undefined {
+  if (effective === 'en' || effective === 'vi') return effective;
+  if (effective === 'zh_CN' || effective === 'zh_TW') return 'en';
+  return undefined;
+}
 
 export function resolveLocale(
   language: GeneralPreferences['language'],
   effectiveLanguage: GeneralPreferences['effectiveLanguage'],
   browserLanguage: string,
 ): Locale {
-  if (language !== 'system') return language;
-  if (effectiveLanguage) return effectiveLanguage;
+  if (language === 'en' || language === 'vi') return language;
+  if (effectiveLanguage === 'en' || effectiveLanguage === 'vi') return effectiveLanguage;
   const parts = browserLanguage.toLowerCase().split(/[-_]/);
-  if (parts[0] !== 'zh') return 'en';
-  return parts.some((part) => ['hant', 'tw', 'hk', 'mo'].includes(part)) ? 'zh_TW' : 'zh_CN';
+  if (parts[0] === 'vi') return 'vi';
+  return 'en';
 }
 
 export function createTranslator(locale: Locale): Translate {

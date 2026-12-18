@@ -49,25 +49,25 @@ test('B2 workbench imports images, shares export choices, and keeps its loupe cl
   };
 
   await t.test('a fresh workbench follows the system theme and display language', async (t) => {
-    const fresh = await newPage({ locale: 'zh-TW', colorScheme: 'dark' });
+    const fresh = await newPage({ locale: 'vi-VN', colorScheme: 'dark' });
     t.after(() => fresh.close());
     fresh.setDefaultTimeout(8000);
     await fresh.goto(url);
-    await fresh.locator('html[lang="zh-TW"][data-theme="dark"]').waitFor();
-    await fresh.getByRole('button', { name: '設定與關於', exact: true }).click();
-    const theme = fresh.locator('.segmented-control[aria-label="應用程式主題"]');
-    const language = fresh.locator('.settings-row').filter({ hasText: '介面語言（Language）' });
-    await theme.locator('button.selected').getByText('跟隨系統', { exact: true }).waitFor();
-    await language.getByRole('button', { name: '跟隨系統', exact: true }).waitFor();
+    await fresh.locator('html[lang="vi"][data-theme="dark"]').waitFor();
+    await fresh.getByRole('button', { name: 'Cài đặt và Giới thiệu', exact: true }).click();
+    const theme = fresh.locator('.segmented-control[aria-label="Chủ đề ứng dụng"]');
+    const language = fresh.locator('.settings-row').filter({ hasText: 'Ngôn ngữ hiển thị' });
+    await theme.locator('button.selected').getByText('Theo hệ thống', { exact: true }).waitFor();
+    await language.getByRole('button', { name: 'Theo hệ thống', exact: true }).waitFor();
     await fresh.emulateMedia({ colorScheme: 'light' });
     await fresh.locator('html[data-theme="light"]').waitFor();
 
-    await theme.getByRole('button', { name: '深色', exact: true }).click();
+    await theme.getByRole('button', { name: 'Tối', exact: true }).click();
     await fresh.locator('html[data-theme="dark"]').waitFor();
     await fresh.reload();
     await fresh.locator('html[data-theme="dark"]').waitFor();
-    await fresh.getByRole('button', { name: '設定與關於', exact: true }).click();
-    assert.equal(await theme.locator('button.selected').textContent(), '深色');
+    await fresh.getByRole('button', { name: 'Cài đặt và Giới thiệu', exact: true }).click();
+    assert.equal(await theme.locator('button.selected').textContent(), 'Tối');
   });
 
   const page = await newPage({ viewport: { width: 1400, height: 900 } });

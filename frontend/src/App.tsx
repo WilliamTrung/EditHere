@@ -1,4 +1,11 @@
-import { createTranslator, I18nProvider, LANGUAGE_LABEL_KEYS, resolveLocale } from './i18n';
+import {
+  createTranslator,
+  I18nProvider,
+  LANGUAGE_LABEL_KEYS,
+  normalizeEffectiveLanguage,
+  normalizeLanguageCode,
+  resolveLocale,
+} from './i18n';
 import { canHandleShortcut, createShortcutMatcher, TEXT_INPUT_SELECTOR } from './utils/shortcuts';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -241,14 +248,13 @@ export default function App() {
     }
     setPreferences((prev) => ({
       ...prev,
-      language:
-        p.language === 'system' || p.language === 'zh_CN' || p.language === 'zh_TW' || p.language === 'en'
-          ? p.language
-          : prev.language,
+      language: normalizeLanguageCode(
+        typeof p.language === 'string' ? p.language : undefined,
+      ) ?? prev.language,
       effectiveLanguage:
-        p.effectiveLanguage === 'zh_CN' || p.effectiveLanguage === 'zh_TW' || p.effectiveLanguage === 'en'
-          ? p.effectiveLanguage
-          : prev.effectiveLanguage,
+        normalizeEffectiveLanguage(
+          typeof p.effectiveLanguage === 'string' ? p.effectiveLanguage : undefined,
+        ) ?? prev.effectiveLanguage,
       includeCoordinates: typeof p.includeCoordinates === 'boolean' ? p.includeCoordinates : prev.includeCoordinates,
       ocrLanguage:
         p.ocrLanguage === 'system' || p.ocrLanguage === 'zh_CN' || p.ocrLanguage === 'en'
@@ -569,12 +575,13 @@ export default function App() {
 
   const notifyLanguageChange = (updated: Record<string, unknown>) => {
     const language = updated.language;
-    if (language !== 'system' && language !== 'zh_CN' && language !== 'zh_TW' && language !== 'en') return;
+    const normalized = normalizeLanguageCode(typeof language === 'string' ? language : undefined);
+    if (!normalized) return;
     const effective = updated.effectiveLanguage;
-    const effectiveLanguage = effective === 'zh_CN' || effective === 'zh_TW' || effective === 'en' ? effective : undefined;
-    const nextLocale = resolveLocale(language, effectiveLanguage, browserLocale);
+    const effectiveLanguage = normalizeEffectiveLanguage(typeof effective === 'string' ? effective : undefined);
+    const nextLocale = resolveLocale(normalized, effectiveLanguage, browserLocale);
     const nextT = createTranslator(nextLocale);
-    notify(nextT("settings.displayLanguageChangedTo", { language: nextT(LANGUAGE_LABEL_KEYS[language]) }));
+    notify(nextT("settings.displayLanguageChangedTo", { language: nextT(LANGUAGE_LABEL_KEYS[normalized]) }));
   };
 
   const handleSaveSettingsPatch = async (patch: Record<string, unknown>): Promise<{ ok: boolean; error?: string }> => {
@@ -628,7 +635,8 @@ export default function App() {
       const updated = await desktopRpc<Record<string, unknown>>('settings.resetDefaults');
       hydratePreferences(updated);
       const effective = updated.effectiveLanguage;
-      const defaultLocale = effective === 'zh_CN' || effective === 'zh_TW' || effective === 'en' ? effective : locale;
+      const defaultLocale =
+        normalizeEffectiveLanguage(typeof effective === 'string' ? effective : undefined) ?? locale;
       notify(createTranslator(defaultLocale)("app.allDefaultsRestored"));
     } catch (err) {
       notify(err instanceof Error ? err.message : t("app.couldNotRestoreDefaults"));

@@ -392,7 +392,7 @@ export default function SettingsView({
                   </DropdownMenu.Trigger>
                   <DropdownMenu.Portal>
                     <DropdownMenu.Content className="dropdown-menu" align="end" sideOffset={6}>
-                      {(['system', 'zh_CN', 'zh_TW', 'en'] as LanguageCode[]).map((code) => (
+                      {(['system', 'en', 'vi'] as LanguageCode[]).map((code) => (
                         <DropdownMenu.Item
                           key={code}
                           className="dropdown-item"
@@ -1159,7 +1159,9 @@ export default function SettingsView({
                     : t("settings.assistantDetectedEdithereSkillIsMissing");
                   const variantsNote =
                     host.otherVariants && host.otherVariants.length > 0
-                      ? t("settings.alsoFound", { variants: host.otherVariants.join('、') })
+                      ? t("settings.alsoFound", {
+                          variants: host.otherVariants.join(t('settings.variantListSeparator')),
+                        })
                       : '';
                   const actionLabel =
                     host.status === 'outdated' || host.status === 'legacy'

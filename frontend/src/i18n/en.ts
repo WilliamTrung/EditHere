@@ -1,5 +1,3 @@
-import type { MessageCatalog } from './zh_CN';
-
 const messages = {
   "validation.requiredText": "Enter annotation text (required before submission)",
   "validation.pageNote": "Page {page} · Annotation #{note}",
@@ -376,7 +374,8 @@ const messages = {
   "settings.shortcutDisabled": "Shortcut disabled",
   "settings.shortcutSetTo": "Shortcut set to {keys}",
   "settings.shortcuts": "Shortcuts",
-  "settings.simplifiedChinese": "简体中文",
+  "settings.vietnamese": "Tiếng Việt",
+  "settings.variantListSeparator": ", ",
   "settings.singleClickTrayIcon": "Single-click Tray Icon",
   "settings.smartSelect": "Smart Select",
   "settings.softShadowOnDesktopCaptures": "Soft Shadow on Desktop Captures",
@@ -397,7 +396,6 @@ const messages = {
   "settings.temporaryFeedbackFolder": "Temporary Feedback Folder",
   "settings.theEdithereSkillIsMissingFromAll": "The EditHere Skill is missing from all detected assistants",
   "settings.thePreviewIsUpToDate": "The preview is up to date.",
-  "settings.traditionalChinese": "繁體中文",
   "settings.unassigned": "Unassigned",
   "settings.unifiedMcpConfiguration": "Unified MCP Configuration",
   "settings.upToDate": "Up to Date",
@@ -601,6 +599,9 @@ const messages = {
   "workspace.zoomIn": "Zoom In",
   "workspace.toggleActualPixelSize": "Toggle actual pixel size",
   "workspace.zoomOut": "Zoom Out"
-} satisfies MessageCatalog;
+} as const;
+
+export type MessageKey = keyof typeof messages;
+export type MessageCatalog = Record<MessageKey, string>;
 
 export default messages;
