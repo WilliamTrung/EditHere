@@ -33,7 +33,7 @@ Unicode true
 !macroend
 
 Name "EditHere"
-Caption "EditHere 安装"
+Caption "EditHere Setup"
 OutFile "${OUTPUT_FILE}"
 !ifdef EDITHERE_TEST_SCOPE_ROOT
 InstallDir "${EDITHERE_TEST_SCOPE_ROOT}\default"
@@ -45,19 +45,19 @@ RequestExecutionLevel user
 SetCompressor /SOLID zlib
 BrandingText "EditHere"
 VIProductVersion "${APP_VERSION}.0"
-VIAddVersionKey /LANG=2052 "ProductName" "EditHere"
-VIAddVersionKey /LANG=2052 "FileDescription" "EditHere 安装程序"
-VIAddVersionKey /LANG=2052 "FileVersion" "${APP_VERSION}"
-VIAddVersionKey /LANG=2052 "LegalCopyright" "Inginnng; modified by WilliamTrung"
-VIAddVersionKey /LANG=2052 "Comments" "Inginnng; modified by WilliamTrung"
+VIAddVersionKey /LANG=1033 "ProductName" "EditHere"
+VIAddVersionKey /LANG=1033 "FileDescription" "EditHere Setup"
+VIAddVersionKey /LANG=1033 "FileVersion" "${APP_VERSION}"
+VIAddVersionKey /LANG=1033 "LegalCopyright" "Inginnng; modified by WilliamTrung"
+VIAddVersionKey /LANG=1033 "Comments" "EditHere team build, modified by WilliamTrung"
 !define MUI_ICON "${PROJECT_ROOT}\assets\icons\edithere.ico"
 !define MUI_UNICON "${PROJECT_ROOT}\assets\icons\edithere.ico"
 !define MUI_ABORTWARNING
 !define MUI_CUSTOMFUNCTION_ABORT ReportCancelledHandoff
 !define MUI_FINISHPAGE_RUN "$INSTDIR\EditHere.exe"
 !define MUI_FINISHPAGE_RUN_PARAMETERS "--autostart"
-!define MUI_FINISHPAGE_RUN_TEXT "启动 EditHere（驻留系统托盘）"
-!define MUI_FINISHPAGE_TEXT "EditHere 已安装，可以开始使用。"
+!define MUI_FINISHPAGE_RUN_TEXT "Start EditHere (stay in the system tray)"
+!define MUI_FINISHPAGE_TEXT "EditHere is installed and ready to use."
 Page custom ShowUpdateConfirmation
 !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipInstallPageForUpdate
 !insertmacro MUI_PAGE_WELCOME
@@ -73,7 +73,7 @@ Page custom ShowUpdateConfirmation
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
-!insertmacro MUI_LANGUAGE "SimpChinese"
+!insertmacro MUI_LANGUAGE "English"
 Var StartupChoice
 Var PathChoice
 Var PreviousDirectory
@@ -103,9 +103,9 @@ FunctionEnd
 
 Function ShowUpdateProgress
     ${If} $UpdateMode == 1
-        !insertmacro MUI_HEADER_TEXT "正在更新 EditHere" "正在安装程序文件，请稍候。"
+        !insertmacro MUI_HEADER_TEXT "Updating EditHere" "Installing program files. Please wait."
     ${Else}
-        !insertmacro MUI_HEADER_TEXT "正在安装 EditHere" "正在安装程序文件，请稍候。"
+        !insertmacro MUI_HEADER_TEXT "Installing EditHere" "Installing program files. Please wait."
     ${EndIf}
 FunctionEnd
 
@@ -114,31 +114,31 @@ Function ShowUpdateConfirmation
     ${OrIf} $AutomaticUpdate == 1
         Abort
     ${EndIf}
-    !insertmacro MUI_HEADER_TEXT "更新现有版本" "更新程序文件，保留您的设置、项目和安装选项。"
+    !insertmacro MUI_HEADER_TEXT "Update existing installation" "Updating program files while keeping your settings, projects, and install options."
     nsDialogs::Create 1018
     Pop $0
     ${If} $0 == error
         Abort
     ${EndIf}
-    ${NSD_CreateLabel} 0 8u 100% 20u "已安装 EditHere，点击下面的按钮即可更新现有版本。"
+    ${NSD_CreateLabel} 0 8u 100% 20u "EditHere is already installed. Click Next to update the existing installation."
     Pop $0
-    ${NSD_CreateLabel} 0 42u 100% 14u "当前版本：$PreviousVersion"
+    ${NSD_CreateLabel} 0 42u 100% 14u "Current version: $PreviousVersion"
     Pop $0
-    ${NSD_CreateLabel} 0 62u 100% 14u "安装包版本：${APP_VERSION}"
+    ${NSD_CreateLabel} 0 62u 100% 14u "Package version: ${APP_VERSION}"
     Pop $0
-    ${NSD_CreateLabel} 0 90u 100% 40u "安装位置：$INSTDIR"
+    ${NSD_CreateLabel} 0 90u 100% 40u "Install location: $INSTDIR"
     Pop $0
     GetDlgItem $0 $HWNDPARENT 1
-    SendMessage $0 ${WM_SETTEXT} 0 "STR:更新现有版本"
+    SendMessage $0 ${WM_SETTEXT} 0 "STR:Update existing installation"
     nsDialogs::Show
 FunctionEnd
 
 Function ShowCompletion
     ${If} $UpdateMode == 1
-        SendMessage $mui.FinishPage.Title ${WM_SETTEXT} 0 "STR:EditHere 更新完成"
-        SendMessage $mui.FinishPage.Text ${WM_SETTEXT} 0 "STR:现有版本已更新，可以继续使用 EditHere。"
+        SendMessage $mui.FinishPage.Title ${WM_SETTEXT} 0 "STR:EditHere update complete"
+        SendMessage $mui.FinishPage.Text ${WM_SETTEXT} 0 "STR:The existing installation was updated. You can continue using EditHere."
     ${Else}
-        SendMessage $mui.FinishPage.Title ${WM_SETTEXT} 0 "STR:EditHere 安装完成"
+        SendMessage $mui.FinishPage.Title ${WM_SETTEXT} 0 "STR:EditHere installation complete"
     ${EndIf}
 FunctionEnd
 
@@ -179,7 +179,7 @@ Function ValidateRegisteredDirectory
     Call CompareRegisteredDirectory
     ${If} $RegisteredDirectoryMatches != 1
         StrCpy $DirectoryAllowed 0
-        StrCpy $FailureStep "更新请求与现有安装记录不一致，现有版本未被修改。"
+        StrCpy $FailureStep "The update request does not match the existing installation record; the current version was not modified."
     ${EndIf}
 FunctionEnd
 
@@ -209,14 +209,14 @@ Function ReadPreviousVersion
     ${If} $PreviousVersion != ""
         ${VersionCompare} "$PreviousVersion" "${APP_VERSION}" $0
         ${If} $0 == 1
-            StrCpy $FailureStep "已安装更新版本的 EditHere（$PreviousVersion）。请使用最新安装包。"
+            StrCpy $FailureStep "A newer version of EditHere is already installed ($PreviousVersion). Use the latest installer package."
             Call ReportEarlyFailure
             MessageBox MB_ICONINFORMATION "$FailureStep" /SD IDOK
             SetErrorLevel 1
             Abort
         ${EndIf}
     ${Else}
-        StrCpy $PreviousVersion "已安装"
+        StrCpy $PreviousVersion "installed"
     ${EndIf}
 FunctionEnd
 
@@ -278,11 +278,11 @@ Function RestartPreviousApplication
 FunctionEnd
 
 Function ReportCancelledHandoff
-    StrCpy $FailureStep "用户取消了安装，现有版本未被修改。"
+    StrCpy $FailureStep "Installation was cancelled; the existing version was not modified."
     Call ReportEarlyFailure
 FunctionEnd
 
-Section "EditHere 程序和 Agent skill（必需）" Core
+Section "EditHere application and Agent skill (required)" Core
     SectionIn RO
     SetShellVarContext current
     ; Silent installs and callers skipping pages use the same directory guard,
@@ -296,23 +296,23 @@ Section "EditHere 程序和 Agent skill（必需）" Core
     ${GetParent} "$INSTDIR" $ParentDirectory
     ${If} $ParentDirectory == ""
     ${OrIf} $ParentDirectory == $INSTDIR
-        StrCpy $FailureStep "安装目录无效。"
+        StrCpy $FailureStep "The install directory is invalid."
         Goto stage_failed
     ${EndIf}
-    StrCpy $FailureStep "无法创建暂存目录。请检查磁盘空间和目录写入权限。"
+    StrCpy $FailureStep "Could not create the staging directory. Check disk space and write permissions."
     ClearErrors
     CreateDirectory "$ParentDirectory"
     GetTempFileName $StageDirectory "$ParentDirectory"
     Delete "$StageDirectory"
     CreateDirectory "$StageDirectory"
     IfErrors stage_failed
-    StrCpy $FailureStep "解压程序文件失败。请检查磁盘空间、目录权限及杀毒软件拦截。"
+    StrCpy $FailureStep "Failed to extract program files. Check disk space, directory permissions, and antivirus blocking."
     SetOutPath "$StageDirectory"
     SetOverwrite on
     File /r "${PACKAGE_DIR}\*"
     IfErrors stage_failed
     ${If} $PortableMode != 1
-        StrCpy $FailureStep "无法生成卸载程序。请检查磁盘空间和目录写入权限。"
+        StrCpy $FailureStep "Could not create the uninstaller. Check disk space and write permissions."
         WriteUninstaller "$StageDirectory\Uninstall.exe"
         IfErrors stage_failed
     ${EndIf}
@@ -322,20 +322,20 @@ Section "EditHere 程序和 Agent skill（必需）" Core
     stage_failed:
         SetOutPath "$PLUGINSDIR"
         Call ReportEarlyFailure
-        StrCpy $FailureSummary "安装准备未完成，目标目录中的现有文件未被修改。$\r$\n$FailureStep"
+        StrCpy $FailureSummary "Install preparation did not complete; existing files in the target directory were not modified.$\r$\n$FailureStep"
         ${If} $StageDirectory != ""
-            StrCpy $FailureSummary "$FailureSummary$\r$\n目标目录：$INSTDIR$\r$\n暂存目录：$StageDirectory"
+            StrCpy $FailureSummary "$FailureSummary$\r$\nTarget directory: $INSTDIR$\r$\nStaging directory: $StageDirectory"
         ${EndIf}
         MessageBox MB_ICONSTOP "$FailureSummary" /SD IDOK
         SetErrorLevel 1
         Abort
     stage_complete:
 SectionEnd
-Section "登录 Windows 后启动（仅驻留托盘）" Startup
+Section "Start after Windows sign-in (tray only)" Startup
 SectionEnd
-Section "将命令行加入当前用户 PATH" CommandPath
+Section "Add command line to current user PATH" CommandPath
 SectionEnd
-Section /o "创建桌面快捷方式" Desktop
+Section /o "Create desktop shortcut" Desktop
 SectionEnd
 Section -Maintain
     StrCpy $StartupChoice 0
@@ -360,14 +360,14 @@ Section -Maintain
     ; owns the transaction it must commit or restore it before the UI exits.
     GetDlgItem $0 $HWNDPARENT 2
     EnableWindow $0 0
-    DetailPrint "正在安装程序文件，请稍候..."
+    DetailPrint "Installing program files. Please wait..."
     nsExec::ExecToStack '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\maintain.ps1" -Mode Install $WorkerArguments'
     Pop $WorkerReturn
     Pop $1
     ${If} $WorkerReturn == "error"
     ${OrIf} $WorkerReturn == "timeout"
         StrCpy $WorkerStarted 0
-        StrCpy $FailureStep "无法启动维护程序，请检查 PowerShell 和杀毒软件拦截。"
+        StrCpy $FailureStep "Could not start the maintenance worker. Check PowerShell and antivirus blocking."
         Call ReportEarlyFailure
         StrCpy $WorkerStarted 1
         StrCpy $1 "$FailureStep"
@@ -377,7 +377,7 @@ Section -Maintain
     ${If} $WorkerReturn != 0
         StrCpy $FailureStep "$1"
         Call RestartPreviousApplication
-        MessageBox MB_ICONSTOP "安装未完成：$\r$\n$1$\r$\n目标目录：$INSTDIR$\r$\n诊断日志：$LOCALAPPDATA\EditHere\Installer" /SD IDOK
+        MessageBox MB_ICONSTOP "Installation did not complete:$\r$\n$1$\r$\nTarget directory: $INSTDIR$\r$\nDiagnostic log: $LOCALAPPDATA\EditHere\Installer" /SD IDOK
         SetErrorLevel 1
         Abort
     ${EndIf}
@@ -397,11 +397,11 @@ Function .onInit
     StrCpy $WorkerStarted 0
     StrCpy $RecoveryLaunchAttempted 0
     StrCpy $HandoffId ""
-    StrCpy $FailureStep "安装器准备失败，请重新运行安装包。"
+    StrCpy $FailureStep "Installer preparation failed. Run the installer package again."
     ${GetOptions} $Parameters "/HANDOFF=" $HandoffId
     Call PrepareMaintenanceWorker
     ${IfNot} ${RunningX64}
-        StrCpy $FailureStep "EditHere 需要 64 位 Windows。"
+        StrCpy $FailureStep "EditHere requires 64-bit Windows."
         Call ReportEarlyFailure
         MessageBox MB_ICONSTOP "$FailureStep" /SD IDOK
         SetErrorLevel 1
@@ -433,7 +433,7 @@ Function .onInit
         ; the worker; the executable may be temporarily absent after a crash.
         ${If} $UpdateMode != 1
         ${OrIf} $RegisteredDirectoryMatches == 1
-            StrCpy $FailureStep "便携更新需要指定现有便携版目录。"
+            StrCpy $FailureStep "A portable update must specify the existing portable installation directory."
             Call ReportEarlyFailure
             MessageBox MB_ICONSTOP "$FailureStep" /SD IDOK
             SetErrorLevel 1
@@ -508,7 +508,7 @@ Section "Uninstall"
     CopyFiles /SILENT "$INSTDIR\maintain.ps1" "$PLUGINSDIR\maintain.ps1"
     CopyFiles /SILENT "$INSTDIR\integrate.ps1" "$PLUGINSDIR\integrate.ps1"
     ${If} ${Errors}
-        MessageBox MB_ICONSTOP "无法准备卸载维护程序。请重新运行安装包修复后卸载。" /SD IDOK
+        MessageBox MB_ICONSTOP "Could not prepare the uninstall maintenance worker. Run the installer to repair, then uninstall again." /SD IDOK
         SetErrorLevel 1
         Abort
     ${EndIf}
@@ -519,7 +519,7 @@ Section "Uninstall"
     Pop $0
     Pop $1
     ${If} $0 != 0
-        MessageBox MB_ICONSTOP "卸载未完成：$\r$\n$1$\r$\n可重新运行卸载程序重试。" /SD IDOK
+        MessageBox MB_ICONSTOP "Uninstall did not complete:$\r$\n$1$\r$\nRun the uninstaller again to retry." /SD IDOK
         SetErrorLevel 1
         Abort
     ${EndIf}

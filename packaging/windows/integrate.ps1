@@ -184,12 +184,12 @@ function Notify-Shell {
     } catch {
         # Registry changes/restoration have already succeeded. Notification is
         # best effort; its failure must not abort installation or rollback.
-        Write-Warning ('系统设置已保存，但 Windows 通知未完成：'+$_.Exception.Message)
+        Write-Warning ('System settings were saved, but the Windows notification did not complete: '+$_.Exception.Message)
     }
 }
 try {
     $root=[IO.Path]::GetFullPath($InstallDirectory).TrimEnd('\')
-    if($root -eq [IO.Path]::GetPathRoot($root).TrimEnd('\') -or $root.Contains(';')){throw '安装路径无效。'}
+    if($root -eq [IO.Path]::GetPathRoot($root).TrimEnd('\') -or $root.Contains(';')){throw 'Invalid install path.'}
     if($RegistryRoot -or $ScopeRoot) {
         if(!$ScopeRoot -or $RegistryRoot -notmatch '^Software\\EditHere\\InstallerTests\\[A-Za-z0-9_-]{6,80}$' -or
            !(Test-Path -LiteralPath (Join-Path $ScopeRoot '.edithere-maintenance-fixture') -PathType Leaf) -or
@@ -198,7 +198,7 @@ try {
         }
     }
     if($Mode -eq 'Check') {
-        if((Get-EditHereProcesses).Count){[Console]::Error.WriteLine('EditHere 正在运行。');exit 2}
+        if((Get-EditHereProcesses).Count){[Console]::Error.WriteLine('EditHere is running.');exit 2}
         exit 0
     }
     if($Mode -eq 'Close') {
@@ -213,7 +213,7 @@ try {
             Wait-WebViewLoader $root
             if(!(Get-EditHereProcesses).Count){exit 0}
         }
-        [Console]::Error.WriteLine('EditHere 或命令行工具仍在运行。请从系统托盘退出 EditHere，并结束仍在使用 EditHere 的命令后重试。')
+        [Console]::Error.WriteLine('EditHere or the command-line tool is still running. Exit EditHere from the system tray, end any commands still using EditHere, and try again.')
         exit 2
     }
     $user=[Microsoft.Win32.Registry]::CurrentUser
@@ -235,7 +235,7 @@ try {
     $registeredLocation=if($uninstall){[string]$uninstall.GetValue('InstallLocation','')}else{''}
     if($uninstall){$uninstall.Dispose()}
     if($Mode -ne 'Restore' -and (($previousRoot -and !(SamePath $previousRoot $root)) -or
-       ($registeredLocation -and !(SamePath $registeredLocation $root)))){throw '安装目录与现有登记不一致，未修改系统设置。'}
+       ($registeredLocation -and !(SamePath $registeredLocation $root)))){throw 'The install directory does not match the existing registration; system settings were not modified.'}
     if($Mode -eq 'Snapshot') {
         if(!$SnapshotPath){throw 'SnapshotPath is required.'}
         $pathState=Read-PathState
@@ -276,9 +276,9 @@ try {
     foreach($part in @($pathState.tokens)){$parts.Add($part)}
     $pathKind=if($pathState.value.present){[Microsoft.Win32.RegistryValueKind]$pathState.value.kind}else{[Microsoft.Win32.RegistryValueKind]::ExpandString}
     if($Mode -eq 'Install') {
-        if(!(Test-Path -LiteralPath $exe -PathType Leaf) -or !(Test-Path -LiteralPath (Join-Path $root 'edithere-cli.exe') -PathType Leaf)){throw '安装文件不完整。'}
-        if($Version -notmatch '^\d+\.\d+\.\d+$'){throw '安装版本无效。'}
-        if($Startup -eq '1' -and $command.Length -gt 260){throw '登录启动命令超过 Windows 长度限制，请使用更短的安装目录。'}
+        if(!(Test-Path -LiteralPath $exe -PathType Leaf) -or !(Test-Path -LiteralPath (Join-Path $root 'edithere-cli.exe') -PathType Leaf)){throw 'Install files are incomplete.'}
+        if($Version -notmatch '^\d+\.\d+\.\d+$'){throw 'Invalid install version.'}
+        if($Startup -eq '1' -and $command.Length -gt 260){throw 'The logon startup command exceeds the Windows length limit; use a shorter install directory.'}
         $added=$addedBefore
         if($AddToPath -eq '1' -and !(@($parts | Where-Object {SamePath $_ $root}).Count)) {
             $parts.Add($root);$added=1
@@ -293,7 +293,7 @@ try {
         $run=$user.CreateSubKey($runKey)
         try {if($Startup -eq '1'){$run.SetValue('EditHere',$command,[Microsoft.Win32.RegistryValueKind]::String)}
              elseif([string]$run.GetValue('EditHere','') -eq $command){$run.DeleteValue('EditHere',$false)}}finally{$run.Dispose()}
-        $handler=$user.CreateSubKey($handlerKey);try{$handler.SetValue('','EditHere 项目')}finally{$handler.Dispose()}
+        $handler=$user.CreateSubKey($handlerKey);try{$handler.SetValue('','EditHere Project')}finally{$handler.Dispose()}
         $icon=$user.CreateSubKey($handlerKey+'\DefaultIcon');try{$icon.SetValue('','"'+$exe+'",0')}finally{$icon.Dispose()}
         $open=$user.CreateSubKey($handlerKey+'\shell\open\command');try{$open.SetValue('','"'+$exe+'" "%1"')}finally{$open.Dispose()}
         $merged=if($RegistryRoot){$user.OpenSubKey($extensionKey)}else{[Microsoft.Win32.Registry]::ClassesRoot.OpenSubKey('.edithere')}
