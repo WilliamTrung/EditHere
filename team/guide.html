@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EditHere team · MCP guide</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f6f7fb; --card:#fff; --text:#1d2433; --muted:#5b6577; --line:#dde2ec; --accent:#2f75f0; --code:#f0f3f8; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#12151c; --card:#1b2029; --text:#e6e9ef; --muted:#9aa4b5; --line:#2c3340; --code:#232a35; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; align-items:center; gap:12px; padding:14px 24px; border-bottom:1px solid var(--line); background:var(--card); position:sticky; top:0; }
+  header h1 { font-size:17px; margin:0; flex:1; }
+  header a { color:var(--accent); text-decoration:none; font-size:14px; }
+  .lang button { border:1px solid var(--line); background:transparent; color:var(--text); padding:4px 10px; cursor:pointer; font:inherit; font-size:13px; }
+  .lang button:first-child { border-radius:6px 0 0 6px; } .lang button:last-child { border-radius:0 6px 6px 0; border-left:0; }
+  .lang button[aria-pressed="true"] { background:var(--accent); color:#fff; border-color:var(--accent); }
+  main { max-width:860px; margin:0 auto; padding:24px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin:0 0 16px; }
+  h2 { font-size:16px; margin:0 0 8px; }
+  p, li { color:var(--text); } .muted { color:var(--muted); font-size:14px; }
+  pre { position:relative; background:var(--code); border:1px solid var(--line); border-radius:8px; padding:12px 14px; overflow:auto; font:13px/1.5 ui-monospace, Consolas, monospace; white-space:pre; }
+  pre button { position:absolute; top:6px; right:6px; font:12px system-ui; border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:6px; padding:2px 8px; cursor:pointer; }
+  label { display:block; font-weight:600; margin-bottom:6px; }
+  input { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--text); font:13px ui-monospace, Consolas, monospace; }
+  table { border-collapse:collapse; width:100%; font-size:14px; } td, th { text-align:left; padding:6px 8px; border-top:1px solid var(--line); vertical-align:top; } th { color:var(--muted); font-weight:600; }
+  code { font:13px ui-monospace, Consolas, monospace; background:var(--code); padding:1px 5px; border-radius:4px; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .tabs button { border:1px solid var(--line); background:transparent; color:var(--text); border-radius:999px; padding:4px 12px; cursor:pointer; font:inherit; font-size:13px; }
+  .tabs button[aria-selected="true"] { background:var(--accent); color:#fff; border-color:var(--accent); }
+  footer { text-align:center; color:var(--muted); font-size:12px; padding:8px 0 24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 data-t="title"></h1>
+  <a href="/" data-t="navEditor"></a>
+  <a href="/inbox" data-t="navInbox"></a>
+  <span class="lang" role="group" aria-label="Language / Ngôn ngữ"><button type="button" data-lang="en">EN</button><button type="button" data-lang="vi">VI</button></span>
+</header>
+<main>
+  <section>
+    <h2 data-t="whatH"></h2>
+    <p data-t="whatP"></p>
+    <p class="muted" data-t="whatNote"></p>
+  </section>
+
+  <section>
+    <h2 data-t="step1H"></h2>
+    <p data-t="step1P"></p>
+    <table>
+      <tr><th data-t="endpoint"></th><td><code id="endpoint"></code></td></tr>
+      <tr><th data-t="transport"></th><td data-t="transportV"></td></tr>
+      <tr><th data-t="auth"></th><td><code>Authorization: Bearer &lt;TEAM_ADMIN_TOKEN&gt;</code></td></tr>
+    </table>
+    <p style="margin-top:14px"><label for="token" data-t="tokenLabel"></label><input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="TEAM_ADMIN_TOKEN"></p>
+    <p class="muted" data-t="tokenNote"></p>
+  </section>
+
+  <section>
+    <h2 data-t="step2H"></h2>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <p class="muted" id="client-note"></p>
+    <pre id="client-config"><button type="button" data-copy="client-config"></button><code></code></pre>
+  </section>
+
+  <section>
+    <h2 data-t="step3H"></h2>
+    <p data-t="step3P"></p>
+    <pre id="curl"><button type="button" data-copy="curl"></button><code></code></pre>
+  </section>
+
+  <section>
+    <h2 data-t="toolsH"></h2>
+    <table>
+      <tr><th data-t="tool"></th><th data-t="purpose"></th></tr>
+      <tr><td><code>list_feedback</code></td><td data-t="tList"></td></tr>
+      <tr><td><code>get_feedback</code></td><td data-t="tGet"></td></tr>
+      <tr><td><code>wait_for_feedback</code></td><td data-t="tWait"></td></tr>
+      <tr><td><code>set_feedback_status</code></td><td data-t="tStatus"></td></tr>
+      <tr><td><code>list_drafts</code></td><td data-t="tDrafts"></td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2 data-t="watchH"></h2>
+    <p data-t="watchP"></p>
+    <pre id="watch"><button type="button" data-copy="watch"></button><code></code></pre>
+    <p class="muted" data-t="watchNote"></p>
+  </section>
+</main>
+<footer data-t="footer"></footer>
+<script>
+(() => {
+  'use strict';
+  const T = {
+    en: {
+      title: 'EditHere team · MCP connection guide', navEditor: 'Editor', navInbox: 'Inbox',
+      whatH: 'What is this?',
+      whatP: 'The team hub exposes an MCP (Model Context Protocol) endpoint. Connect your coding agent — Claude Code, Cursor, VS Code, Codex or any MCP client — and it can list, read and wait for teammates\u2019 UI feedback, then mark each item done after implementing it.',
+      whatNote: 'Only the hub owner needs this. Teammates just open the editor, annotate and click \u201cSend to team\u201d.',
+      step1H: '1. Endpoint and token', step1P: 'Your agent connects to this URL and sends the admin token in a header.',
+      endpoint: 'Endpoint', transport: 'Transport', transportV: 'Streamable HTTP (JSON responses)', auth: 'Header',
+      tokenLabel: 'Admin token (optional — fills the snippets below)',
+      tokenNote: 'The token stays in this page only; it is not saved or sent anywhere. The server owner reads it from the deploy secrets.',
+      step2H: '2. Add the server to your agent', step3H: '3. Test the connection',
+      step3P: 'This should print the five tools. A 401 means the token is wrong.',
+      toolsH: 'Available tools', tool: 'Tool', purpose: 'What it does',
+      tList: 'List submissions, optionally by status (new, accepted, rejected, sent, done).',
+      tGet: 'Read one submission: numbered notes, structured JSON with pixel coordinates, annotated previews and original screenshots as images.',
+      tWait: 'Wait up to ~50 s for new submissions and return as soon as one arrives. Use it to watch the hub.',
+      tStatus: 'Change a submission\u2019s status and add a note, e.g. mark it done with a summary.',
+      tDrafts: 'See what teammates are still annotating (autosaved drafts).',
+      watchH: 'Watch for new feedback',
+      watchP: 'Agents do not react to server pushes, so let the agent poll with wait_for_feedback. In Claude Code, start a loop:',
+      watchNote: 'The agent asks before changing code. Stop the loop at any time.',
+      copy: 'Copy', copied: 'Copied',
+      notes: {
+        claude: 'Run in a terminal. Add --scope user to use it in every project.',
+        cursor: 'Add to ~/.cursor/mcp.json (all projects) or .cursor/mcp.json (one project), then reload Cursor.',
+        vscode: 'Add to .vscode/mcp.json in your project (VS Code with Copilot agent mode).',
+        codex: 'Add to ~/.codex/config.toml, and set EDITHERE_TEAM_TOKEN in your environment.',
+        other: 'Any client that supports Streamable HTTP with custom headers.'
+      },
+      watchPrompt: '/loop Call the edithere-team wait_for_feedback tool (pass the cursor from the previous call as since). For each new item, call get_feedback, summarise the notes and screenshots, and ask me before implementing. After I approve and you finish, call set_feedback_status with status done and a short summary.',
+      footer: 'EditHere team hub · modified version by WilliamTrung · based on EditHere by Inginnng (PolyForm Noncommercial 1.0.0)'
+    },
+    vi: {
+      title: 'EditHere team · Hướng dẫn kết nối MCP', navEditor: 'Trình chỉnh sửa', navInbox: 'Hộp thư',
+      whatH: 'Đây là gì?',
+      whatP: 'Máy chủ nhóm cung cấp một endpoint MCP (Model Context Protocol). Kết nối agent lập trình của bạn — Claude Code, Cursor, VS Code, Codex hoặc bất kỳ MCP client nào — để liệt kê, đọc và chờ phản hồi giao diện từ đồng đội, rồi đánh dấu hoàn thành sau khi đã sửa.',
+      whatNote: 'Chỉ người quản lý máy chủ cần phần này. Đồng đội chỉ cần mở trình chỉnh sửa, ghi chú và bấm \u201cGửi cho nhóm\u201d.',
+      step1H: '1. Endpoint và token', step1P: 'Agent kết nối tới URL này và gửi token quản trị trong header.',
+      endpoint: 'Endpoint', transport: 'Giao thức', transportV: 'Streamable HTTP (phản hồi JSON)', auth: 'Header',
+      tokenLabel: 'Token quản trị (không bắt buộc — dùng để điền sẵn các đoạn cấu hình bên dưới)',
+      tokenNote: 'Token chỉ nằm trong trang này; không được lưu hay gửi đi đâu. Người quản lý máy chủ lấy token trong file bí mật triển khai.',
+      step2H: '2. Thêm máy chủ vào agent', step3H: '3. Kiểm tra kết nối',
+      step3P: 'Lệnh này sẽ in ra năm công cụ. Lỗi 401 nghĩa là token sai.',
+      toolsH: 'Các công cụ', tool: 'Công cụ', purpose: 'Chức năng',
+      tList: 'Liệt kê các phản hồi, có thể lọc theo trạng thái (new, accepted, rejected, sent, done).',
+      tGet: 'Đọc một phản hồi: ghi chú đánh số, JSON có tọa độ pixel, ảnh xem trước có ghi chú và ảnh chụp gốc.',
+      tWait: 'Chờ tối đa ~50 giây để nhận phản hồi mới, trả về ngay khi có. Dùng để theo dõi máy chủ.',
+      tStatus: 'Đổi trạng thái phản hồi và thêm ghi chú, ví dụ đánh dấu done kèm tóm tắt.',
+      tDrafts: 'Xem những gì đồng đội đang ghi chú dở (bản nháp tự lưu).',
+      watchH: 'Theo dõi phản hồi mới',
+      watchP: 'Agent không tự phản ứng khi máy chủ đẩy thông báo, nên hãy để agent hỏi định kỳ bằng wait_for_feedback. Trong Claude Code, chạy vòng lặp:',
+      watchNote: 'Agent sẽ hỏi bạn trước khi sửa code. Có thể dừng vòng lặp bất cứ lúc nào.',
+      copy: 'Sao chép', copied: 'Đã chép',
+      notes: {
+        claude: 'Chạy trong terminal. Thêm --scope user để dùng cho mọi dự án.',
+        cursor: 'Thêm vào ~/.cursor/mcp.json (mọi dự án) hoặc .cursor/mcp.json (một dự án), rồi tải lại Cursor.',
+        vscode: 'Thêm vào .vscode/mcp.json trong dự án (VS Code với chế độ agent của Copilot).',
+        codex: 'Thêm vào ~/.codex/config.toml và đặt biến môi trường EDITHERE_TEAM_TOKEN.',
+        other: 'Mọi client hỗ trợ Streamable HTTP với header tùy chỉnh.'
+      },
+      watchPrompt: '/loop Gọi công cụ wait_for_feedback của edithere-team (truyền cursor của lần gọi trước vào since). Với mỗi phản hồi mới, gọi get_feedback, tóm tắt ghi chú và ảnh chụp, rồi hỏi tôi trước khi sửa. Khi tôi đồng ý và bạn làm xong, gọi set_feedback_status với status done và một tóm tắt ngắn.',
+      footer: 'EditHere team hub · bản chỉnh sửa bởi WilliamTrung · dựa trên EditHere của Inginnng (PolyForm Noncommercial 1.0.0)'
+    }
+  };
+  const CLIENTS = ['claude', 'cursor', 'vscode', 'codex', 'other'];
+  const NAMES = {claude: 'Claude Code', cursor: 'Cursor', vscode: 'VS Code', codex: 'Codex', other: 'Other / Khác'};
+  const url = location.origin + '/mcp';
+  let lang = localStorage.getItem('edithere-team-lang');
+  if (lang !== 'en' && lang !== 'vi') lang = /^vi\b/i.test(navigator.language || '') ? 'vi' : 'en';
+  let client = 'claude';
+  const $ = (id) => document.getElementById(id);
+  const token = () => $('token').value.trim() || '<TEAM_ADMIN_TOKEN>';
+  const snippet = {
+    claude: () => 'claude mcp add --transport http edithere-team ' + url + ' \\\n  --header "Authorization: Bearer ' + token() + '"',
+    cursor: () => JSON.stringify({mcpServers: {'edithere-team': {url, headers: {Authorization: 'Bearer ' + token()}}}}, null, 2),
+    vscode: () => JSON.stringify({servers: {'edithere-team': {type: 'http', url, headers: {Authorization: 'Bearer ' + token()}}}}, null, 2),
+    codex: () => '[mcp_servers.edithere-team]\nurl = "' + url + '"\nbearer_token_env_var = "EDITHERE_TEAM_TOKEN"',
+    other: () => 'URL:    ' + url + '\nHeader: Authorization: Bearer ' + token()
+  };
+  function setCode(id, text) { $(id).querySelector('code').textContent = text; }
+  function render() {
+    const t = T[lang];
+    document.documentElement.lang = lang;
+    document.title = t.title;
+    for (const el of document.querySelectorAll('[data-t]')) el.textContent = t[el.dataset.t];
+    for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+    for (const b of document.querySelectorAll('[data-copy]')) b.textContent = t.copy;
+    $('endpoint').textContent = url;
+    $('tabs').replaceChildren(...CLIENTS.map((c) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.role = 'tab'; b.textContent = NAMES[c];
+      b.setAttribute('aria-selected', String(c === client));
+      b.onclick = () => { client = c; render(); };
+      return b;
+    }));
+    $('client-note').textContent = t.notes[client];
+    setCode('client-config', snippet[client]());
+    setCode('curl', 'curl -s -X POST ' + url + ' \\\n  -H "Authorization: Bearer ' + token() + '" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"jsonrpc":"2.0","id":1,"method":"tools/list"}\'');
+    setCode('watch', t.watchPrompt);
+  }
+  for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => { lang = b.dataset.lang; localStorage.setItem('edithere-team-lang', lang); render(); };
+  for (const b of document.querySelectorAll('[data-copy]')) b.onclick = async () => {
+    try { await navigator.clipboard.writeText($(b.dataset.copy).querySelector('code').textContent); b.textContent = T[lang].copied; setTimeout(render, 1200); } catch { /* clipboard blocked */ }
+  };
+  $('token').addEventListener('input', render);
+  render();
+})();
+</script>
+</body>
+</html>

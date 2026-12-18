@@ -14,6 +14,7 @@ const DEFAULT_MAX_BODY = 64 * 1024 * 1024;
 const SERVICE = 'edithere-team';
 const TEAM_HTML = path.join(HERE, '..', 'web', 'EditHere.team.html');
 const INBOX_HTML = path.join(HERE, 'inbox.html');
+const GUIDE_HTML = path.join(HERE, 'guide.html');
 const INBOX_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'";
 
 function json(res, status, body, head = false) {
@@ -223,18 +224,19 @@ export async function startServer({
         json(res, 404, {error: 'Not found.'});
         return;
       }
-      if (pathname === '/inbox') {
+      const pagePath = pathname === '/inbox' ? inboxHtmlPath : pathname === '/guide' ? GUIDE_HTML : null;
+      if (pagePath) {
         if (req.method !== 'GET' && req.method !== 'HEAD') {
           res.writeHead(405, {Allow: 'GET, HEAD'});
           res.end();
           return;
         }
-        if (!fs.existsSync(inboxHtmlPath)) {
+        if (!fs.existsSync(pagePath)) {
           res.writeHead(503, {'Content-Type': 'text/plain; charset=utf-8'});
-          res.end(req.method === 'HEAD' ? undefined : 'inbox not built');
+          res.end(req.method === 'HEAD' ? undefined : 'page not built');
           return;
         }
-        const body = fs.readFileSync(inboxHtmlPath, 'utf8');
+        const body = fs.readFileSync(pagePath, 'utf8');
         res.writeHead(200, {
           'Content-Type': 'text/html; charset=utf-8',
           'Content-Security-Policy': INBOX_CSP,

@@ -178,7 +178,7 @@ test('inbox returns 503 when inbox file is missing', async () => {
   const {origin} = await boot({inboxFile: path.join(tempDir(), 'missing-inbox.html')});
   const response = await fetch(`${origin}/inbox`);
   assert.equal(response.status, 503);
-  assert.equal(await response.text(), 'inbox not built');
+  assert.equal(await response.text(), 'page not built');
 });
 
 test('inbox serves built HTML with inbox CSP', async () => {
@@ -189,4 +189,20 @@ test('inbox serves built HTML with inbox CSP', async () => {
   assert.match(response.headers.get('content-security-policy') || '', /connect-src 'self'/);
   const html = await response.text();
   assert.match(html, /EditHere team inbox/);
+});
+test('serves the MCP guide page with the page CSP', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'edithere-guide-'));
+  const htmlFile = path.join(dir, 'team.html');
+  fs.writeFileSync(htmlFile, "<meta http-equiv=\"Content-Security-Policy\" content=\"connect-src 'none'\">");
+  const {server, port} = await startServer({host: '127.0.0.1', port: 0, dataDir: dir, adminToken: 'guide-token-1234567890', htmlFile});
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/guide`);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-security-policy') || '', /connect-src 'self'/);
+    const body = await response.text();
+    assert.match(body, /wait_for_feedback/);
+    assert.match(body, /WilliamTrung/);
+  } finally {
+    server.close();
+  }
 });
