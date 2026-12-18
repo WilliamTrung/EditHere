@@ -41,3 +41,7 @@ __pycache__/
 /tools/readme-demo/material/
 /tools/readme-demo/scenes/*-zh.html
 /tools/readme-demo/scenes/*-en.html
+
+# Team hub (P-001)
+/team/data/
+.cursor/repos/
