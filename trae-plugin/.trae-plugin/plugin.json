@@ -1,15 +1,13 @@
 {
   "name": "edithere",
   "version": "0.8.22",
-  "description": "EditHere（改这里）：让 AI 看懂你想怎么改。通过截图批注、布局调整，把修改意图结构化地交给 AI。",
+  "description": "EditHere: annotate screenshots and adjust layouts, then hand structured feedback to AI.",
   "i18n": {
     "display_name": {
-      "en": "EditHere",
-      "zh-cn": "EditHere 改这里"
+      "en": "EditHere"
     },
     "description": {
-      "en": "Annotate screenshots and adjust layouts visually, then hand structured feedback to AI. Local image annotation tool for precise UI change requests.",
-      "zh-cn": "在截图上批注、调整布局，把修改意图结构化地交给 AI。本地图像标注工具，精准传达界面修改需求。"
+      "en": "Annotate screenshots and adjust layouts visually, then hand structured feedback to AI. Local image annotation for precise UI change requests."
     }
   },
   "author": {
@@ -31,9 +29,9 @@
   ],
   "skills": "./skills/",
   "interface": {
-    "displayName": "EditHere 改这里",
-    "shortDescription": "截图批注 + 布局调整，把修改意图交给 AI",
-    "longDescription": "EditHere 让你在截图或设计图上直接批注、移动和缩放组件。写下意见、摆出目标布局，然后把原图、批注和位置变化一起交给 AI，让它结合你的项目继续修改。适用于网页、应用界面、游戏 HUD、数据图表等需要具体指出改哪里、怎么改的场景。",
+    "displayName": "EditHere",
+    "shortDescription": "Screenshot annotation and layout feedback for AI",
+    "longDescription": "Annotate screenshots or mockups, move and resize components, and export originals, notes, and layout changes for AI to apply in your project.",
     "developerName": "EditHere",
     "category": "Productivity",
     "capabilities": [
@@ -43,8 +41,8 @@
     ],
     "websiteURL": "https://github.com/Inginnng/EditHere",
     "defaultPrompt": [
-      "用 EditHere 让我标注这张界面，完成后按反馈修改",
-      "帮我打开 EditHere 标注这个设计图"
+      "Use EditHere to annotate this screen, then apply my feedback",
+      "Open this design in EditHere for annotation"
     ],
     "brandColor": "#3155D9",
     "composerIcon": "./assets/edithere-icon.svg",

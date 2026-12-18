@@ -154,14 +154,14 @@ function install(target, directory = __dirname, {update = false, force = false} 
       fs.mkdirSync(path.dirname(output), {recursive:true});
       fs.copyFileSync(path.join(source, relative), output, fs.constants.COPYFILE_EXCL);
     }
-    const reference = '# 本机网页入口\n\n' +
-      '安装时已核对文件的 MCP 服务（Skill v' + bundledVersion + '，需要 Node.js 20+）：\n\n```text\n' + mcpServer + '\n```\n\n' +
-      '本机 Node.js：\n\n```text\n' + process.execPath + '\n```\n\n' +
-      '宿主 MCP 配置参考（按宿主格式合并，安装器未修改宿主配置或验证连接）：\n\n```json\n' + JSON.stringify(mcpConfig, null, 2) + '\n```\n\n' +
-      '普通浏览器兼容 CLI（Node.js 18+）：\n\n```text\n' + cli + '\n```\n\n' +
-      '此技能指向当前解压目录，不复制运行时，也不修改桌面 EditHere 技能。保留该目录中的网页与服务文件。' +
-      'MCP 会话默认位于 ~/.edithere/web-sessions，可用 EDITHERE_WEB_DATA_DIR 指定持久目录。' +
-      '移动或删除运行时后需重新定位入口。\n';
+    const reference = '# Local web entry\n\n' +
+      'MCP service verified at install time (Skill v' + bundledVersion + ', requires Node.js 20+):\n\n```text\n' + mcpServer + '\n```\n\n' +
+      'Local Node.js:\n\n```text\n' + process.execPath + '\n```\n\n' +
+      'Host MCP config reference (merge into your host format; installer does not change host config or verify connectivity):\n\n```json\n' + JSON.stringify(mcpConfig, null, 2) + '\n```\n\n' +
+      'Browser-compatible CLI (Node.js 18+):\n\n```text\n' + cli + '\n```\n\n' +
+      'This skill points at the current extract directory; it does not copy the runtime or modify the desktop EditHere skill. Keep the web and service files in that directory. ' +
+      'MCP sessions default to ~/.edithere/web-sessions; set EDITHERE_WEB_DATA_DIR for a persistent directory. ' +
+      'Relocate the entry if you move or delete the runtime.\n';
     fs.mkdirSync(path.join(staging, 'references'), {recursive:true});
     fs.writeFileSync(path.join(staging, 'references', 'local-installation.md'), reference, {encoding:'utf8'});
     fs.writeFileSync(

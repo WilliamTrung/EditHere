@@ -77,7 +77,7 @@ Copy-Item -LiteralPath (Join-Path $projectRoot "packaging/windows/maintain.ps1")
 Copy-Item -LiteralPath (Join-Path $projectRoot "skills") -Destination $outputPath -Recurse
 Copy-Item -LiteralPath (Join-Path $projectRoot "docs/PROJECT-REVIEW.md") -Destination $outputPath
 Copy-Item -LiteralPath (Join-Path $projectRoot "docs/AGENT-CLI.md") -Destination $outputPath
-foreach ($aiGuide in @("AI-INSTRUCTIONS.md", "AI-INSTRUCTIONS.md", "ai-providers.md")) {
+foreach ($aiGuide in @("AI-INSTRUCTIONS.md", "ai-providers.md")) {
     Copy-Item -LiteralPath (Join-Path $projectRoot "docs/$aiGuide") -Destination $outputPath
 }
 if ($ValidationDirectory) { Copy-Item -LiteralPath $ValidationDirectory -Destination (Join-Path $outputPath "validation") -Recurse }
@@ -140,19 +140,7 @@ $qtVersion = (& (Join-Path $QtRoot "bin/qmake.exe") -query QT_VERSION).Trim()
 if ($LASTEXITCODE -or $qtVersion -notmatch '^6\.\d+\.\d+$') { throw "Could not identify the deployed Qt version." }
 $ffmpegVersion = (Get-ChildItem -LiteralPath (Join-Path $QtRoot "bin") -Filter "avutil-*.dll" -File)[0].VersionInfo.ProductVersion
 [PSCustomObject]@{ qt = $qtVersion; mediaBackend = "ffmpeg"; ffmpeg = $ffmpegVersion; ffmpegLibraries = $ffmpegLibraries } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $outputPath "dependency-versions.json") -Encoding utf8
-# Qt's own strings (file dialogs, standard message box buttons) follow the interface
-# language through qtbase_<locale>.qm. windeployqt runs with --no-translations above to
-# keep the package small, so only the Chinese catalogues the interface needs are copied
-# in; English is Qt's own source language. Skipping this leaves Qt's chrome in English
-# while the rest of the interface is Chinese.
-$qtTranslationSource = Join-Path (Join-Path $QtRoot "translations") "qtbase_zh_CN.qm"
-if (-not (Test-Path -LiteralPath $qtTranslationSource)) { throw "Qt translation for Simplified Chinese is missing: $qtTranslationSource" }
-$qtTraditionalTranslationSource = Join-Path (Join-Path $QtRoot "translations") "qtbase_zh_TW.qm"
-if (-not (Test-Path -LiteralPath $qtTraditionalTranslationSource)) { throw "Qt translation for Traditional Chinese is missing: $qtTraditionalTranslationSource" }
-$translationPath = Join-Path $outputPath "translations"
-[IO.Directory]::CreateDirectory($translationPath) | Out-Null
-Copy-Item -LiteralPath $qtTranslationSource -Destination (Join-Path $translationPath "qtbase_zh_CN.qm")
-Copy-Item -LiteralPath $qtTraditionalTranslationSource -Destination (Join-Path $translationPath "qtbase_zh_TW.qm")
+# Team build is English/Vietnamese only: Qt chrome stays on Qt's built-in English strings.
 Copy-Item -LiteralPath (Join-Path $projectRoot "packaging/licenses") -Destination $outputPath -Recurse
 $webViewLicenses = Join-Path $outputPath "licenses/webview2"
 [IO.Directory]::CreateDirectory($webViewLicenses) | Out-Null
@@ -169,16 +157,14 @@ foreach ($module in @("qtbase", "qtsvg", "qtimageformats", "qtmultimedia")) {
     if (Test-Path -LiteralPath $sdkSbom) { Copy-Item -LiteralPath $sdkSbom -Destination $sdkSbomPath }
 }
 Copy-Item -LiteralPath (Join-Path $projectRoot "schema") -Destination $outputPath -Recurse
-Copy-Item -LiteralPath (Join-Path $projectRoot "packaging/使用说明.txt") -Destination $outputPath
+Copy-Item -LiteralPath (Join-Path $projectRoot "packaging/README.txt") -Destination $outputPath
 Copy-Item -LiteralPath (Join-Path $projectRoot "packaging/THIRD-PARTY-NOTICES.md") -Destination $outputPath
-foreach ($notice in @("LICENSE", "LICENSING.md", "COMMERCIAL-LICENSE.md", "NOTICE")) {
+foreach ($notice in @("LICENSE", "NOTICE")) {
     Copy-Item -LiteralPath (Join-Path $projectRoot $notice) -Destination $outputPath
 }
 $packagedGuide = Join-Path $outputPath "AGENT-CLI.md"
 $guideText = [IO.File]::ReadAllText($packagedGuide).Replace("../skills/", "skills/").Replace("../schema/", "schema/").Replace("../README.md", "https://github.com/Inginnng/EditHere").Replace("AGENT-CLI.md", "https://github.com/Inginnng/EditHere/blob/HEAD/docs/AGENT-CLI.md")
 [IO.File]::WriteAllText($packagedGuide, $guideText, [Text.UTF8Encoding]::new($false))
-$packagedLicensing = Join-Path $outputPath "LICENSING.md"
-[IO.File]::WriteAllText($packagedLicensing, [IO.File]::ReadAllText($packagedLicensing).Replace("packaging/THIRD-PARTY-NOTICES.md", "THIRD-PARTY-NOTICES.md"), [Text.UTF8Encoding]::new($false))
 [IO.File]::WriteAllText((Join-Path $outputPath "qt.conf"), "[Paths]`nPrefix=.`nPlugins=.`n", [Text.UTF8Encoding]::new($false))
 $manifest = Get-ChildItem -LiteralPath $outputPath -Recurse -File | ForEach-Object {
     # Windows PowerShell 5.1 runs on .NET Framework, which does not expose

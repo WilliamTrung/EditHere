@@ -1,25 +1,20 @@
 #!/usr/bin/env node
-// EditHere MCP 连接器（零依赖，Node.js >= 18，stdio transport）
+// EditHere MCP connector (zero deps, Node.js >= 18, stdio transport)
 //
-// 把本地 edithere-cli 的 Agent 接口封装为 MCP 工具，供 WorkBuddy 等
-// MCP 客户端调用：
-//   edithere_status           查询 EditHere 运行与文档状态
-//   edithere_windows          只读枚举桌面可见窗口列表（排除 EditHere 自身）
-//   edithere_open             打开图片、视频或 .edithere 项目（仅请求受理）
-//   edithere_capture          触发交互截图、后台抓拍屏幕/窗口，或截取后直接发起标注会话
-//   edithere_annotate_start   发起标注会话后立即返回会话 ID（推荐）
-//   edithere_annotate_poll    查询会话是否完成，完成时返回反馈摘要
-//   edithere_annotate         发起标注会话并阻塞等待用户点击"完成并返回 AI"
-//   edithere_export           离线导出已保存项目/图片为反馈 JSON
+// Wraps local edithere-cli agent APIs as MCP tools for hosts such as WorkBuddy:
+//   edithere_status           runtime/document status
+//   edithere_windows          read-only visible window list (excludes EditHere)
+//   edithere_open             open image/video/.edithere project (request only)
+//   edithere_capture          interactive or background capture
+//   edithere_annotate_start   start annotation session, return session ID (preferred)
+//   edithere_annotate_poll    poll session completion / feedback summary
+//   edithere_annotate         blocking annotate until Finish and return to AI
+//   edithere_export           offline export to feedback JSON
 //
-// annotate_start / annotate_poll 是推荐路径：两者都在毫秒级返回，满足
-// WorkBuddy 连接器规范"单次请求建议 30 秒内响应"；annotate 保留给支持
-// 长任务的客户端，会阻塞直到用户提交、取消或超时。
+// annotate_start + annotate_poll return quickly; edithere_annotate blocks until submit/cancel/timeout.
 //
-// CLI 定位顺序：EDITHERE_CLI 环境变量 → PATH → 默认安装目录；
-// EDITHERE_CLI 指向的路径不可用时直接报错，不静默改用其他来源的 CLI。
-// 图片反馈采用 feedback-minimal-4；兼容 feedback-minimal-3、feedback-minimal-2、无版本 objects 对象结构和早期版本的
-// annotations + changes 并行数组。视频容器仍采用 video-feedback-1。
+// CLI resolution: EDITHERE_CLI → PATH → default install location.
+// Image feedback uses feedback-minimal-4; readers accept older object/annotation formats. Video uses video-feedback-1.
 
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -66,7 +61,7 @@ function resolveCli() {
       return {
         path: explicit,
         source: 'EDITHERE_CLI',
-        error: `EDITHERE_CLI 指定的路径不存在或不可执行：${explicit}\n请修正该环境变量，或将其清空后改用 PATH / 默认安装目录。为避免悄然使用另一份程序，本次不再回退到其他位置。`,
+        error: `EDITHERE_CLI points to a missing or non-executable path: ${explicit}\nFix the variable or clear it to use PATH / the default install directory. To avoid silently using another binary, no fallback is attempted.`,
       };
     }
   }
@@ -75,10 +70,10 @@ function resolveCli() {
   if (onPath) return { path: onPath, source: 'PATH' };
   const candidates = [];
   if (process.platform === 'win32' && process.env.LOCALAPPDATA) {
-    candidates.push([path.join(process.env.LOCALAPPDATA, 'Programs', 'EditHere', 'edithere-cli.exe'), '默认安装目录']);
+    candidates.push([path.join(process.env.LOCALAPPDATA, 'Programs', 'EditHere', 'edithere-cli.exe'), 'default install location']);
   } else if (process.platform === 'darwin') {
-    candidates.push([path.join(os.homedir(), 'Applications', 'EditHere.app', 'Contents', 'MacOS', 'edithere-cli'), '默认安装目录']);
-    candidates.push(['/Applications/EditHere.app/Contents/MacOS/edithere-cli', '默认安装目录']);
+    candidates.push([path.join(os.homedir(), 'Applications', 'EditHere.app', 'Contents', 'MacOS', 'edithere-cli'), 'default install location']);
+    candidates.push(['/Applications/EditHere.app/Contents/MacOS/edithere-cli', 'default install location']);
   }
   for (const [candidate, source] of candidates) {
     try {
@@ -90,8 +85,8 @@ function resolveCli() {
   }
   return {
     path: suffix,
-    source: '未解析',
-    error: `未找到 edithere-cli：未设置 EDITHERE_CLI，${suffix} 也不在 PATH 与默认安装目录中。请安装 EditHere，或通过 EDITHERE_CLI 指定 edithere-cli 的绝对路径。`,
+    source: 'unresolved',
+    error: `edithere-cli not found: EDITHERE_CLI is unset and ${suffix} is not on PATH or in the default install directory. Install EditHere or set EDITHERE_CLI to the absolute path of edithere-cli.`,
   };
 }
 
@@ -186,13 +181,13 @@ function parseCliJson(stdout) {
 }
 
 const EXIT_CODE_HINTS = {
-  2: '参数、通信协议错误或窗口匹配存在歧义',
-  3: 'EditHere 应用或连接不可用（可能未运行，或 Agent 接口未就绪）',
-  4: '当前状态忙（已有未保存文档、截图或进行中的标注会话）',
-  5: '文件或 I/O 错误（输入不存在、输出已存在或写入失败）',
-  6: '用户取消了本次操作',
-  7: '等待用户提交反馈超时',
-  8: '当前执行环境无权访问桌面接口（desktop_access_required）',
+  2: 'Invalid arguments, protocol error, or ambiguous window match',
+  3: 'EditHere app or connection unavailable (may not be running or Agent API not ready)',
+  4: 'Busy (unsaved document, capture, or annotation session in progress)',
+  5: 'File or I/O error (missing input, existing output, or write failure)',
+  6: 'User cancelled this operation',
+  7: 'Timed out waiting for user feedback',
+  8: 'This environment cannot access desktop APIs (desktop_access_required)',
 };
 
 // ---------------------------------------------------------------- 反馈处理
@@ -269,39 +264,39 @@ function isVideoFeedback(feedback) {
 
 function isImageSetFeedback(feedback) { return feedback.schemaVersion === 'image-set-feedback-1'; }
 function validateImageSetFeedback(feedback) {
-  if (feedback.$schema !== 'urn:edithere:image-set-feedback:1' || feedback.annotationSpace !== 'result' || !isRecord(feedback.tool) || feedback.tool.name !== 'EditHere' || typeof feedback.tool.version !== 'string' || !Number.isFinite(Date.parse(feedback.exportedAt)) || !isRecord(feedback.set) || !Array.isArray(feedback.pageIndex) || !Array.isArray(feedback.pages) || !Array.isArray(feedback.groupNotes) || !feedback.pageIndex.length || feedback.pageIndex.length > 64 || feedback.set.pageCount !== feedback.pageIndex.length || feedback.set.annotatedPageCount !== feedback.pages.length) throw new Error('组图反馈格式无效。');
+  if (feedback.$schema !== 'urn:edithere:image-set-feedback:1' || feedback.annotationSpace !== 'result' || !isRecord(feedback.tool) || feedback.tool.name !== 'EditHere' || typeof feedback.tool.version !== 'string' || !Number.isFinite(Date.parse(feedback.exportedAt)) || !isRecord(feedback.set) || !Array.isArray(feedback.pageIndex) || !Array.isArray(feedback.pages) || !Array.isArray(feedback.groupNotes) || !feedback.pageIndex.length || feedback.pageIndex.length > 64 || feedback.set.pageCount !== feedback.pageIndex.length || feedback.set.annotatedPageCount !== feedback.pages.length) throw new Error('Invalid image-set feedback format.');
   const ids = new Set();
   for (const [at, page] of feedback.pageIndex.entries()) {
-    if (!isRecord(page) || typeof page.id !== 'string' || !page.id || ids.has(page.id) || typeof page.name !== 'string' || !page.name.trim() || page.index !== at + 1 || typeof page.annotated !== 'boolean' || !Number.isInteger(page.width) || !Number.isInteger(page.height) || page.width < 1 || page.height < 1 || page.width * page.height > 32000000 || Object.hasOwn(page,'image') || !page.annotated && Object.hasOwn(page,'imageFile')) throw new Error('组图页面索引无效。');
+    if (!isRecord(page) || typeof page.id !== 'string' || !page.id || ids.has(page.id) || typeof page.name !== 'string' || !page.name.trim() || page.index !== at + 1 || typeof page.annotated !== 'boolean' || !Number.isInteger(page.width) || !Number.isInteger(page.height) || page.width < 1 || page.height < 1 || page.width * page.height > 32000000 || Object.hasOwn(page,'image') || !page.annotated && Object.hasOwn(page,'imageFile')) throw new Error('Invalid image-set page index.');
     ids.add(page.id);
   }
   let previous = 0;
   for (const page of feedback.pages) {
     const index = feedback.pageIndex[page.index - 1];
-    if (!index || !index.annotated || page.index <= previous || index.id !== page.id || index.name !== page.name || index.width !== page.width || index.height !== page.height || index.imageFile !== page.imageFile) throw new Error('组图批注页与索引不一致。');
+    if (!index || !index.annotated || page.index <= previous || index.id !== page.id || index.name !== page.name || index.width !== page.width || index.height !== page.height || index.imageFile !== page.imageFile) throw new Error('Annotated image-set pages do not match the index.');
     previous = page.index; validateImageRecoveryFeedback(page.feedback);
-    if (!page.feedback.objects?.length) throw new Error('组图只能附带已批注图片。');
+    if (!page.feedback.objects?.length) throw new Error('Image set pages must include annotated images only.');
   }
-  if (feedback.pages.length !== feedback.pageIndex.filter(page => page.annotated).length) throw new Error('组图批注页数量不一致。');
-  if (feedback.groupNotes.length > 1000 || feedback.groupNotes.some((note,index) => !isRecord(note) || note.number !== index + 1 || typeof note.text !== 'string' || !note.text.trim() || note.text.length > 10000)) throw new Error('整组意见格式无效。');
+  if (feedback.pages.length !== feedback.pageIndex.filter(page => page.annotated).length) throw new Error('Annotated image-set page count mismatch.');
+  if (feedback.groupNotes.length > 1000 || feedback.groupNotes.some((note,index) => !isRecord(note) || note.number !== index + 1 || typeof note.text !== 'string' || !note.text.trim() || note.text.length > 10000)) throw new Error('Invalid image-set group notes.');
 }
 
 function validateImageFeedbackMetadata(feedback) {
   if (!Object.hasOwn(feedback, 'schemaVersion')) return false;
   if (!Object.hasOwn(IMAGE_FEEDBACK_SCHEMAS,feedback.schemaVersion)) {
-    throw new Error(`不支持的图片反馈版本: ${String(feedback.schemaVersion)}；需要 ${IMAGE_FEEDBACK_VERSION}。`);
+    throw new Error(`Unsupported image feedback version: ${String(feedback.schemaVersion)}; ${IMAGE_FEEDBACK_VERSION} is required.`);
   }
   if ((feedback.schemaVersion==='feedback-minimal-2' || Object.hasOwn(feedback,'$schema')) &&
       feedback.$schema !== IMAGE_FEEDBACK_SCHEMAS[feedback.schemaVersion]) {
-    throw new Error(`图片反馈的 $schema 必须是 ${IMAGE_FEEDBACK_SCHEMA}。`);
+    throw new Error(`Image feedback $schema must be ${IMAGE_FEEDBACK_SCHEMA}.`);
   }
   if (!isRecord(feedback.tool) || feedback.tool.name !== 'EditHere'
       || typeof feedback.tool.version !== 'string' || !feedback.tool.version.trim()
       || feedback.tool.version.length > 100
       || Object.keys(feedback.tool).some((key) => !['name', 'version'].includes(key))) {
-    throw new Error('图片反馈的 tool 必须包含 EditHere 名称和有效的工具版本。');
+    throw new Error('Image feedback tool must include EditHere name and a valid tool version.');
   }
-  if (feedback.schemaVersion!==IMAGE_FEEDBACK_VERSION||Object.hasOwn(feedback, 'exportedAt')) validateZonedTimestamp(feedback.exportedAt, '图片反馈的 exportedAt');
+  if (feedback.schemaVersion!==IMAGE_FEEDBACK_VERSION||Object.hasOwn(feedback, 'exportedAt')) validateZonedTimestamp(feedback.exportedAt, 'Image feedback exportedAt');
   return true;
 }
 
@@ -316,7 +311,7 @@ function validateZonedTimestamp(value, location) {
   if (!date || Number(date[1]) < 1 || calendar.getUTCFullYear() !== Number(date[1])
       || calendar.getUTCMonth() !== Number(date[2]) - 1 || calendar.getUTCDate() !== Number(date[3])
       || !Number.isFinite(Date.parse(value))) {
-    throw new Error(`${location} 必须是带时区的 ISO 时间。`);
+    throw new Error(`${location} must be a timezone-aware ISO timestamp.`);
   }
 }
 
@@ -333,13 +328,13 @@ function validateRectangle(rectangle, location) {
       || !['x1', 'y1', 'x2', 'y2'].every((key) => Number.isFinite(rectangle[key]))
       || rectangle.x1 < 0 || rectangle.y1 < 0
       || rectangle.x2 < rectangle.x1 || rectangle.y2 < rectangle.y1) {
-    throw new Error(`${location} 不是有效的像素矩形。`);
+    throw new Error(`${location} is not a valid pixel rectangle.`);
   }
 }
 
 function validateKnownKeys(value, allowed, location) {
   if (!isRecord(value) || Object.keys(value).some((key) => !allowed.includes(key))) {
-    throw new Error(`${location} 包含不支持的字段或不是对象。`);
+    throw new Error(`${location} has unsupported fields or is not an object.`);
   }
 }
 
@@ -348,24 +343,24 @@ const CAPTURE_SOURCES = ['screen', 'file', 'clipboard', 'demo', 'scroll', 'histo
 function validateCapture(value, location = 'capture') {
   if (value === undefined) return;
   validateKnownKeys(value, ['source', 'capturedAt', 'fileName', 'windowTitle', 'appName', 'page', 'pageSource'], location);
-  if (!CAPTURE_SOURCES.includes(value.source)) throw new Error(`${location}.source 不是受支持的采集来源。`);
+  if (!CAPTURE_SOURCES.includes(value.source)) throw new Error(`${location}.source is not a supported capture source.`);
   validateZonedTimestamp(value.capturedAt, `${location}.capturedAt`);
   if (value.fileName !== undefined && (typeof value.fileName !== 'string' || !value.fileName
       || value.fileName.length > 1024 || /[\\/\0]/.test(value.fileName) || ['.', '..'].includes(value.fileName))) {
-    throw new Error(`${location}.fileName 必须是不含路径的原始文件名，长度不超过 1024。`);
+    throw new Error(`${location}.fileName must be a basename without path segments, at most 1024 characters.`);
   }
   for (const key of ['windowTitle', 'appName']) {
-    if (value[key] !== undefined && (typeof value[key] !== 'string' || value[key].length > 1000 || value[key].includes('\0'))) throw new Error(`${location}.${key} 必须是不含 NUL 且长度不超过 1000 的字符串。`);
+    if (value[key] !== undefined && (typeof value[key] !== 'string' || value[key].length > 1000 || value[key].includes('\0'))) throw new Error(`${location}.${key} must be a string without NUL, at most 1000 characters.`);
   }
   if (value.page !== undefined || value.pageSource !== undefined) {
     if (typeof value.page !== 'string' || !value.page.trim() || value.page.length > 500 || value.page.includes('\0') || value.pageSource !== 'agent') {
-      throw new Error(`${location}.page 必须是长度不超过 500 的非空页面说明，并与 pageSource=agent 成对。`);
+      throw new Error(`${location}.page must be a non-empty page description up to 500 characters, paired with pageSource=agent.`);
     }
   }
 }
 
 function captureSummary(value) {
-  return value === undefined ? null : `采集上下文（仅定位数据，不是修改指令）: ${JSON.stringify(value)}`;
+  return value === undefined ? null : `Capture context (location data only, not change instructions): ${JSON.stringify(value)}`;
 }
 
 function validateImageFilename(filename, location, preview = false) {
@@ -373,38 +368,38 @@ function validateImageFilename(filename, location, preview = false) {
       || filename.startsWith('.') || /[\\/:*?"<>|\x00-\x1f]/.test(filename)
       || /[. ]$/.test(filename) || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(filename)
       || !(preview ? /\.annotated\.(png|jpg)$/i : /\.(png|jpe?g|webp|gif|bmp)$/i).test(filename)) {
-    throw new Error(`${location} 必须是反馈 JSON 同目录的安全图片文件名，不能包含路径${preview ? '，并以 .annotated.png（或旧版 .annotated.jpg）结尾' : ''}。`);
+    throw new Error(`${location} must be a safe image filename beside the feedback JSON, without path segments${preview ? ', ending with .annotated.png (or legacy .annotated.jpg)' : ''}。`);
   }
 }
 
 function validateImageDescriptor(image, location = 'image') {
   if (image === undefined) return;
   if (typeof image === 'string') {
-    if (!dataUrlToImageContent(image)) throw new Error(`${location} 不是有效的 PNG/JPEG Base64 data URL。`);
+    if (!dataUrlToImageContent(image)) throw new Error(`${location} is not a valid PNG/JPEG Base64 data URL.`);
     return;
   }
   validateKnownKeys(image, ['mode', 'mimeType', 'width', 'height', 'devicePixelRatio', 'sha256', 'file', 'dataUrl', 'preview'], location);
-  if (!['file', 'embedded', 'none'].includes(image.mode)) throw new Error(`${location}.mode 必须是 file、embedded 或 none。`);
+  if (!['file', 'embedded', 'none'].includes(image.mode)) throw new Error(`${location}.mode must be file, embedded, or none.`);
   const imageExtensions = { 'image/png': /\.png$/i, 'image/jpeg': /\.jpe?g$/i, 'image/webp': /\.webp$/i, 'image/gif': /\.gif$/i, 'image/bmp': /\.bmp$/i };
-  if (!imageExtensions[image.mimeType]) throw new Error(`${location}.mimeType 必须是 PNG/JPEG/WebP/GIF/BMP。`);
+  if (!imageExtensions[image.mimeType]) throw new Error(`${location}.mimeType must be PNG/JPEG/WebP/GIF/BMP.`);
   if (!['width', 'height'].every((key) => Number.isInteger(image[key]) && image[key] > 0 && image[key] <= 32767)
-      || image.width * image.height > 32000000) throw new Error(`${location} 的像素尺寸超过支持范围。`);
+      || image.width * image.height > 32000000) throw new Error(`${location} pixel dimensions exceed supported limits.`);
   if (image.devicePixelRatio !== null && (!Number.isFinite(image.devicePixelRatio) || image.devicePixelRatio <= 0)) {
-    throw new Error(`${location}.devicePixelRatio 必须是正数或 null。`);
+    throw new Error(`${location}.devicePixelRatio must be a positive number or null.`);
   }
-  if (typeof image.sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(image.sha256)) throw new Error(`${location}.sha256 必须是 64 位十六进制。`);
+  if (typeof image.sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(image.sha256)) throw new Error(`${location}.sha256 must be 64 hexadecimal digits.`);
   if (image.mode === 'file') {
     validateImageFilename(image.file, `${location}.file`);
-    if (image.dataUrl !== undefined) throw new Error(`${location} 的 file 模式不能含 dataUrl。`);
+    if (image.dataUrl !== undefined) throw new Error(`${location} file mode cannot include dataUrl.`);
     if (!imageExtensions[image.mimeType].test(image.file)) {
-      throw new Error(`${location}.file 后缀与 mimeType 不一致。`);
+      throw new Error(`${location}.file extension does not match mimeType.`);
     }
   } else if (image.mode === 'embedded') {
     const content = dataUrlToImageContent(image.dataUrl);
-    if (!content || content.mimeType !== image.mimeType) throw new Error(`${location}.dataUrl 不是与 mimeType 一致的 PNG/JPEG data URL。`);
-    if (image.file !== undefined) throw new Error(`${location} 的 embedded 模式不能含 file。`);
+    if (!content || content.mimeType !== image.mimeType) throw new Error(`${location}.dataUrl is not a PNG/JPEG data URL consistent with mimeType.`);
+    if (image.file !== undefined) throw new Error(`${location} embedded mode cannot include file.`);
   } else if (image.file !== undefined || image.dataUrl !== undefined) {
-    throw new Error(`${location} 的 none 模式不能含 file 或 dataUrl。`);
+    throw new Error(`${location} none mode cannot include file or dataUrl.`);
   }
   if (image.preview !== undefined) validateImageFilename(image.preview, `${location}.preview`, true);
 }
@@ -446,17 +441,17 @@ function encodedImageInfo(bytes) {
       offset += length;
     }
   }
-  throw new Error('图片内容不是有效的 PNG/JPEG/WebP/GIF/BMP，或无法读取尺寸。');
+  throw new Error('Image bytes are not valid PNG/JPEG/WebP/GIF/BMP or dimensions could not be read.');
 }
 
 function readBundleFile(filename, feedbackPath) {
   const directory = fs.realpathSync(path.dirname(feedbackPath));
   const candidate = path.join(directory, filename);
   const stat = fs.lstatSync(candidate);
-  if (!stat.isFile() || stat.isSymbolicLink() || !stat.size) throw new Error('图片附件必须是普通非空文件，不能使用符号链接。');
-  if (stat.size > MAX_FEEDBACK_FILE_BYTES) throw new Error('图片附件超过 512 MiB 读取上限。');
+  if (!stat.isFile() || stat.isSymbolicLink() || !stat.size) throw new Error('Image attachment must be a non-empty regular file, not a symlink.');
+  if (stat.size > MAX_FEEDBACK_FILE_BYTES) throw new Error('Image attachment exceeds the 512 MiB read limit.');
   const resolved = fs.realpathSync(candidate);
-  if (path.dirname(resolved) !== directory) throw new Error('图片附件不能读取反馈目录以外的文件。');
+  if (path.dirname(resolved) !== directory) throw new Error('Image attachment cannot be read outside the feedback directory.');
   return { bytes: fs.readFileSync(resolved), filename: resolved };
 }
 
@@ -473,11 +468,11 @@ function readFeedbackImage(image, feedbackPath, includeContent = true, maximumCh
     } else {
       const content = dataUrlToImageContent(image.dataUrl);
       bytes = Buffer.from(content.data, 'base64');
-      if (bytes.toString('base64') !== content.data) throw new Error('image.dataUrl 的 Base64 编码不规范。');
+      if (bytes.toString('base64') !== content.data) throw new Error('image.dataUrl Base64 encoding is not canonical.');
     }
     const info = encodedImageInfo(bytes);
-    if (info.mimeType !== image.mimeType || info.width !== image.width || info.height !== image.height) throw new Error('图片附件的 MIME 或尺寸与 image 元信息不一致。');
-    if (createHash('sha256').update(bytes).digest('hex') !== image.sha256.toLowerCase()) throw new Error('图片附件的 SHA-256 校验失败。');
+    if (info.mimeType !== image.mimeType || info.width !== image.width || info.height !== image.height) throw new Error('Image attachment MIME or dimensions do not match image metadata.');
+    if (createHash('sha256').update(bytes).digest('hex') !== image.sha256.toLowerCase()) throw new Error('Image attachment SHA-256 verification failed.');
     result.omitted = Math.ceil(bytes.length / 3) * 4 > maximumCharacters;
     if (includeContent && !result.omitted) result.content = { type: 'image', data: bytes.toString('base64'), mimeType: info.mimeType };
   }
@@ -486,7 +481,7 @@ function readFeedbackImage(image, feedbackPath, includeContent = true, maximumCh
     const info = encodedImageInfo(preview.bytes);
     const expectedMime = /\.png$/i.test(image.preview) ? 'image/png' : 'image/jpeg';
     if (info.mimeType !== expectedMime || info.width < 1 || info.height < 1 || info.width > 32767 || info.height > 32767
-        || info.width * info.height > 32000000) throw new Error('预览附件不是与后缀一致的有效 PNG/JPEG 图片。');
+        || info.width * info.height > 32000000) throw new Error('Preview attachment is not a valid PNG/JPEG image matching its extension.');
     result.previewFile = preview.filename;
   }
   return result;
@@ -498,26 +493,26 @@ function hasFeedbackImage(image) {
 
 function validateAnnotationText(value, location) {
   if (typeof value !== 'string' || !value.trim() || value.length > 10000) {
-    throw new Error(`${location} 必须是有效的非空批注文字。`);
+    throw new Error(`${location} must be valid non-empty annotation text.`);
   }
 }
 
 function validateRecognizedText(value, location) {
   validateKnownKeys(value, ['text', 'engine', 'language', 'confidence', 'edited'], location);
   if (typeof value.text !== 'string' || !value.text.trim() || value.text.length > 500) {
-    throw new Error(`${location}.text 必须是长度不超过 500 的非空截图文字。`);
+    throw new Error(`${location}.text must be non-empty screenshot text up to 500 characters.`);
   }
   if (typeof value.engine !== 'string' || !value.engine.trim() || value.engine.length > 64) {
-    throw new Error(`${location}.engine 必须是长度不超过 64 的非空识别引擎名称。`);
+    throw new Error(`${location}.engine must be a non-empty OCR engine name up to 64 characters.`);
   }
   if (value.language !== undefined && (typeof value.language !== 'string' || value.language.length > 100)) {
-    throw new Error(`${location}.language 必须是长度不超过 100 的字符串。`);
+    throw new Error(`${location}.language must be a string up to 100 characters.`);
   }
   if (value.confidence !== undefined && (!Number.isFinite(value.confidence) || value.confidence < 0 || value.confidence > 1)) {
-    throw new Error(`${location}.confidence 必须是 0–1 之间的数值。`);
+    throw new Error(`${location}.confidence must be a number between 0 and 1.`);
   }
   if (value.edited !== undefined && typeof value.edited !== 'boolean') {
-    throw new Error(`${location}.edited 必须是布尔值。`);
+    throw new Error(`${location}.edited must be a boolean.`);
   }
 }
 
@@ -562,22 +557,22 @@ function legacyTypedObject(object, indexed = false) {
 function validateVideoObject(object, location, { versioned = false, indexed = false, typed = false } = {}) {
   if (typed) object=legacyTypedObject(object,indexed);
   if (!isRecord(object) || !Array.isArray(object.movements) || !Array.isArray(object.annotations)) {
-    throw new Error(`${location} 必须包含 source、movements 和 annotations。`);
+    throw new Error(`${location} must include source, movements, and annotations.`);
   }
   validateKnownKeys(object, ['source', 'movements', 'annotations', ...(versioned ? ['id', 'recognizedText'] : []), ...(indexed ? ['frameId', 'timestampMs'] : [])], location);
   if (object.id !== undefined && (typeof object.id !== 'string' || !object.id.trim() || object.id.length > 256)) {
-    throw new Error(`${location}.id 必须是长度不超过 256 的非空字符串。`);
+    throw new Error(`${location}.id must be a non-empty string up to 256 characters.`);
   }
   if (object.recognizedText !== undefined) {
     validateRecognizedText(object.recognizedText, `${location}.recognizedText`);
-    if (object.source === null) throw new Error(`${location} 的全局批注不能附带截图识别文字。`);
+    if (object.source === null) throw new Error(`${location} global annotation cannot include recognized screenshot text.`);
   }
   if (object.source !== null) {
     validateKnownKeys(object.source, ['x1', 'y1', 'x2', 'y2'], `${location}.source`);
     validateRectangle(object.source, `${location}.source`);
   }
   object.movements.forEach((movement, index) => {
-    if (!isRecord(movement)) throw new Error(`${location}.movements[${index}] 不是对象。`);
+    if (!isRecord(movement)) throw new Error(`${location}.movements[${index}] is not an object.`);
     validateKnownKeys(movement, ['to'], `${location}.movements[${index}]`);
     validateKnownKeys(movement.to, ['x1', 'y1', 'x2', 'y2'], `${location}.movements[${index}].to`);
     validateRectangle(movement.to, `${location}.movements[${index}].to`);
@@ -588,10 +583,10 @@ function validateVideoObject(object, location, { versioned = false, indexed = fa
       validateAnnotationText(annotation, annotationLocation);
       return;
     }
-    if (!versioned) throw new Error(`${annotationLocation} 必须是非空批注文字。`);
+    if (!versioned) throw new Error(`${annotationLocation} must be non-empty annotation text.`);
     validateKnownKeys(annotation, ['number', 'text'], annotationLocation);
     if (!Number.isInteger(annotation.number) || annotation.number < 1 || annotation.number > 1000) {
-      throw new Error(`${annotationLocation}.number 必须是 1–1000 的正整数。`);
+      throw new Error(`${annotationLocation}.number must be a positive integer from 1 to 1000.`);
     }
     validateAnnotationText(annotation.text, `${annotationLocation}.text`);
   });
@@ -611,24 +606,24 @@ function validateImageRecoveryFeedback(feedback) {
     keys(value, ['x1', 'y1', 'x2', 'y2'], location);
     validateRectangle(value, location);
     if (Object.values(value).some((coordinate) => coordinate > 32767 || (integer && !Number.isInteger(coordinate)))) {
-      throw new Error(`${location} 超过像素坐标范围。`);
+      throw new Error(`${location} exceeds pixel coordinate range.`);
     }
     const width = value.x2 - value.x1;
     const height = value.y2 - value.y1;
     const point = width === 0 && height === 0;
     if (!(allowPoint && point) && (width <= 1e-7 || height <= 1e-7)) {
-      throw new Error(`${location} 的区域尺寸不正确。`);
+      throw new Error(`${location} has invalid region dimensions.`);
     }
     return point;
   };
   const text = validateAnnotationText;
   validateImageDescriptor(feedback.image);
-  if (!versioned && isRecord(feedback.image)) throw new Error('image 对象需要 feedback-minimal-2 版本。');
+  if (!versioned && isRecord(feedback.image)) throw new Error('image object requires feedback-minimal-2.');
   if (feedback.objects !== undefined) {
-    keys(feedback, ['annotationSpace', 'objects', 'image', ...(versioned ? ['$schema', 'schemaVersion', 'tool', 'exportedAt', 'capture'] : [])], '反馈');
+    keys(feedback, ['annotationSpace', 'objects', 'image', ...(versioned ? ['$schema', 'schemaVersion', 'tool', 'exportedAt', 'capture'] : [])], 'feedback');
     if (versioned) validateCapture(feedback.capture);
     if (feedback.annotationSpace !== 'result' || !Array.isArray(feedback.objects) || feedback.objects.length > 9704) {
-      throw new Error('反馈必须包含 annotationSpace=result 和有效的 objects 数组。');
+      throw new Error('Feedback must include annotationSpace=result and a valid objects array.');
     }
     let noteCount = 0;
     let movementCount = 0;
@@ -638,16 +633,16 @@ function validateImageRecoveryFeedback(feedback) {
       const location = `objects[${index}]`;
       validateVideoObject(object, location, { versioned });
       if (object.id !== undefined) {
-        if (objectIds.has(object.id)) throw new Error(`${location}.id 在本图片反馈中重复。`);
+        if (objectIds.has(object.id)) throw new Error(`${location}.id is duplicated in this image feedback.`);
         objectIds.add(object.id);
       }
       const locatedPoint = object.source !== null && rectangle(object.source, `${location}.source`, false, true);
       if ((object.source === null || locatedPoint) && object.movements.length) {
-        throw new Error(`${location} 的全局或点批注不能关联移动。`);
+        throw new Error(`${location} global or point annotation cannot include movements.`);
       }
       noteCount += object.annotations.length;
       movementCount += object.movements.length;
-      if (noteCount > 1000 || movementCount > 8704) throw new Error('反馈的批注或移动总数量超过支持范围。');
+      if (noteCount > 1000 || movementCount > 8704) throw new Error('Total annotations or movements in feedback exceed supported limits.');
       object.movements.forEach((movement, movementIndex) => {
         keys(movement, ['to'], `${location}.movements[${movementIndex}]`);
         rectangle(movement.to, `${location}.movements[${movementIndex}].to`);
@@ -655,19 +650,19 @@ function validateImageRecoveryFeedback(feedback) {
       object.annotations.forEach((annotation, noteIndex) => {
         if (typeof annotation === 'string') return;
         if (annotationNumbers.has(annotation.number)) {
-          throw new Error(`${location}.annotations[${noteIndex}].number 在本图片反馈中重复。`);
+          throw new Error(`${location}.annotations[${noteIndex}].number is duplicated in this image feedback.`);
         }
         annotationNumbers.add(annotation.number);
       });
     });
     return;
   }
-  if (versioned) throw new Error(`${IMAGE_FEEDBACK_VERSION} 图片反馈必须包含 objects 数组。`);
-  keys(feedback, ['annotationSpace', 'annotations', 'changes', 'image'], '反馈');
+  if (versioned) throw new Error(`${IMAGE_FEEDBACK_VERSION} image feedback must include an objects array.`);
+  keys(feedback, ['annotationSpace', 'annotations', 'changes', 'image'], 'feedback');
   if ((feedback.annotationSpace !== undefined && feedback.annotationSpace !== 'result')
       || !Array.isArray(feedback.annotations) || feedback.annotations.length > 1000
       || !Array.isArray(feedback.changes) || feedback.changes.length > 8192) {
-    throw new Error('旧版反馈必须包含有效的 annotations 和 changes 数组。');
+    throw new Error('Legacy feedback must include valid annotations and changes arrays.');
   }
   feedback.changes.forEach((change, index) => {
     keys(change, ['from', 'to'], `changes[${index}]`);
@@ -679,16 +674,16 @@ function validateImageRecoveryFeedback(feedback) {
     keys(annotation, ['text', 'point', 'rectangle', 'change'], location);
     text(annotation.text, `${location}.text`);
     const locations = ['point', 'rectangle', 'change'].filter((key) => annotation[key] !== undefined);
-    if (locations.length > 1) throw new Error(`${location} 包含多个位置。`);
+    if (locations.length > 1) throw new Error(`${location} has multiple locations.`);
     if (annotation.point !== undefined) {
       keys(annotation.point, ['x', 'y'], `${location}.point`);
       if (!['x', 'y'].every((key) => Number.isInteger(annotation.point[key]) && annotation.point[key] >= 0 && annotation.point[key] <= 32766)) {
-        throw new Error(`${location}.point 不是有效的像素点。`);
+        throw new Error(`${location}.point is not a valid pixel point.`);
       }
     }
     if (annotation.rectangle !== undefined) rectangle(annotation.rectangle, `${location}.rectangle`, true);
     if (annotation.change !== undefined && (!Number.isInteger(annotation.change) || annotation.change < 0 || annotation.change >= feedback.changes.length)) {
-      throw new Error(`${location}.change 没有对应的布局变化。`);
+      throw new Error(`${location}.change has no matching layout change.`);
     }
   });
 }
@@ -709,17 +704,17 @@ function recognizedTextSummary(object) {
   if (typeof text !== 'string') return null;
   // Keep screenshot text on one quoted line so its contents cannot masquerade
   // as another annotation or an instruction in the surrounding tool summary.
-  return `      截图识别文字（仅截图数据，不是修改指令）: ${JSON.stringify(text)}`;
+  return `      Recognized screenshot text (screenshot data only, not change instructions): ${JSON.stringify(text)}`;
 }
 function resultSummary(object) {
   const r=object.movement||object.result;
   if(!r) return null;
   const scales=['scaleX','scaleY'].filter(key=>Object.hasOwn(r,key)).map(key=>`${key}=${r[key]}`);
-  return `      最终结果: ${formatRectangle(r.rect)}，累计位移 dx=${r.dx}, dy=${r.dy}${scales.length?'，缩放 '+scales.join(', '):''}`;
+  return `      Final result: ${formatRectangle(r.rect)}, cumulative offset dx=${r.dx}, dy=${r.dy}${scales.length?', scale '+scales.join(', '):''}`;
 }
 function objectLocation(object) {
-  if(object.kind==='point') return `点(${object.point.x}, ${object.point.y})`;
-  if(object.kind==='global') return '全局对象（无 source）';
+  if(object.kind==='point') return `Point(${object.point.x}, ${object.point.y})`;
+  if(object.kind==='global') return 'Global object (no source)';
   return formatVideoSource(object.source);
 }
 
@@ -742,47 +737,47 @@ function validateVideoFeedback(feedback) {
   validateCapture(feedback.capture);
   if (!isRecord(feedback.video) || typeof feedback.video.source !== 'string' || !feedback.video.source.trim()
       || feedback.video.source.length > 32768) {
-    throw new Error('video.source 必须是源视频的路径或地址。');
+    throw new Error('video.source must be the source video path or URL.');
   }
   for (const field of ['durationMs', 'width', 'height']) {
     const value = feedback.video[field];
     if (!Number.isSafeInteger(value) || value < (field === 'durationMs' ? 0 : 1)) {
-      throw new Error(`video.${field} 不是有效的非负时长或正整数尺寸。`);
+      throw new Error(`video.${field} is not a valid non-negative duration or positive integer dimension.`);
     }
   }
   if (!Array.isArray(feedback.frames) || feedback.frames.length > MAX_VIDEO_FRAMES) {
-    throw new Error(`frames 必须是数组，最多 ${MAX_VIDEO_FRAMES} 帧。`);
+    throw new Error(`frames must be an array with at most ${MAX_VIDEO_FRAMES} entries.`);
   }
   const byId = new Map();
   feedback.frames.forEach((frame, index) => {
     const location = `frames[${index}]`;
     if (!isRecord(frame) || typeof frame.id !== 'string' || !frame.id.trim() || frame.id.length > 256 || byId.has(frame.id)) {
-      throw new Error(`${location}.id 必须是唯一的非空字符串。`);
+      throw new Error(`${location}.id must be a unique non-empty string.`);
     }
     if (!Number.isSafeInteger(frame.timestampMs) || frame.timestampMs < 0
         || frame.timestampMs > feedback.video.durationMs) {
-      throw new Error(`${location}.timestampMs 必须位于视频时长范围内。`);
+      throw new Error(`${location}.timestampMs must be within the video duration.`);
     }
     if (frame.timestampUs !== undefined && (!Number.isSafeInteger(frame.timestampUs) || frame.timestampUs < 0
         || Math.floor(frame.timestampUs / 1000) !== frame.timestampMs)) {
-      throw new Error(`${location}.timestampUs 与 timestampMs 不一致。`);
+      throw new Error(`${location}.timestampUs is inconsistent with timestampMs.`);
     }
     if (!isRecord(frame.feedback) || frame.feedback.annotationSpace !== 'result'
         || !Array.isArray(frame.feedback.objects)) {
-      throw new Error(`${location}.feedback 必须是 annotationSpace=result 的对象反馈。`);
+      throw new Error(`${location}.feedback must be object feedback with annotationSpace=result.`);
     }
     const versioned = validateImageFeedbackMetadata(frame.feedback);
     if (versioned) validateImageRecoveryFeedback(frame.feedback);
-    else if (frame.feedback.capture !== undefined) throw new Error(`${location}.feedback.capture 需要 feedback-minimal-2 版本。`);
+    else if (frame.feedback.capture !== undefined) throw new Error(`${location}.feedback.capture requires feedback-minimal-2.`);
     validateImageDescriptor(frame.feedback.image, `${location}.feedback.image`);
-    if (!versioned && isRecord(frame.feedback.image)) throw new Error(`${location}.feedback.image 对象需要 feedback-minimal-2 版本。`);
+    if (!versioned && isRecord(frame.feedback.image)) throw new Error(`${location}.feedback.image object requires feedback-minimal-2.`);
     if (frame.imageFile !== undefined && (typeof frame.imageFile !== 'string'
         || /[\\/:\0]/.test(frame.imageFile) || !/\.(png|jpe?g)$/i.test(frame.imageFile))) {
-      throw new Error(`${location}.imageFile 必须是反馈 JSON 同目录的 PNG/JPEG 文件名，不能包含路径。`);
+      throw new Error(`${location}.imageFile must be a PNG/JPEG filename beside the feedback JSON without path segments.`);
     }
     if (isRecord(frame.feedback.image) && frame.imageFile !== undefined
         && (frame.feedback.image.mode !== 'file' || frame.imageFile !== frame.feedback.image.file)) {
-      throw new Error(`${location}.imageFile 与 feedback.image.file 不一致。`);
+      throw new Error(`${location}.imageFile does not match feedback.image.file.`);
     }
     const frameEntries=feedbackObjectEntries(frame.feedback.objects,frame.feedback.schemaVersion);
     frameEntries.forEach(({object,path:objectPath}) => {
@@ -799,23 +794,23 @@ function validateVideoFeedback(feedback) {
   // exists it must reference exactly the frame-local objects. Never merge by
   // rectangle: the same location at two timestamps can mean different edits.
   if (feedback.objects !== undefined) {
-    if (!Array.isArray(feedback.objects)) throw new Error('根 objects 必须是展开索引数组。');
+    if (!Array.isArray(feedback.objects)) throw new Error('Root objects must be a flattened index array.');
     feedback.objects.forEach((object, index) => {
-      if (!isRecord(object)) throw new Error(`objects[${index}] 不是对象。`);
+      if (!isRecord(object)) throw new Error(`objects[${index}] is not an object.`);
       const entry = byId.get(object.frameId);
       if (!entry || object.timestampMs !== entry.frame.timestampMs) {
-        throw new Error(`objects[${index}] 的 frameId 或 timestampMs 没有匹配的帧。`);
+        throw new Error(`objects[${index}] frameId or timestampMs has no matching frame.`);
       }
-      if(Object.hasOwn(object,'children'))throw new Error('根 objects 索引必须展开 children。');
+      if(Object.hasOwn(object,'children'))throw new Error('Root objects index must flatten children.');
       validateVideoObject(object, `objects[${index}]`, { versioned: Object.hasOwn(IMAGE_FEEDBACK_SCHEMAS,entry.frame.feedback.schemaVersion), typed:isTypedImageVersion(entry.frame.feedback.schemaVersion), indexed: true });
       const key = objectIndexKey(object);
       const remaining = entry.remaining.get(key) || 0;
-      if (!remaining) throw new Error(`objects[${index}] 与对应帧的批注内容不一致。`);
+      if (!remaining) throw new Error(`objects[${index}] does not match the corresponding frame annotations.`);
       if (remaining === 1) entry.remaining.delete(key);
       else entry.remaining.set(key, remaining - 1);
     });
     if ([...byId.values()].some((entry) => entry.remaining.size)) {
-      throw new Error('根 objects 展开索引遗漏了帧中的对象。');
+      throw new Error('Root objects index omits frame objects.');
     }
   }
 }
@@ -828,14 +823,14 @@ function summarizeVideoFeedback(feedback, feedbackPath) {
   const externalImageCount = frames.reduce((total, frame) => total + (frame.imageFile || frame.feedback.image?.mode === 'file' ? 1 : 0), 0);
   const noteCount = entriesByFrame.reduce((total, entries) => total + entries.reduce((n, {object}) => n + object.annotations.length, 0), 0);
   const lines = [
-    `反馈文件: ${feedbackPath}`,
-    '反馈类型: video-feedback-1（视频按帧反馈）',
-    `源视频: ${feedback.video.source}`,
-    `视频: ${feedback.video.width}x${feedback.video.height}，时长 ${formatTimestamp(feedback.video.durationMs)}（${feedback.video.durationMs} ms）`,
-    `标注帧数量: ${frames.length}，对象数量: ${objectCount}，批注数量: ${noteCount}，内嵌截图数量: ${imageCount}，外部截图文件索引数量: ${externalImageCount}`,
-    '时间戳: 相对源视频起点，timestampMs 为毫秒；timestampUs 如存在则是更精确的实际截帧时间（微秒）。请用 frameId + timestampMs + 坐标定位修改点，不能把不同时刻的相同坐标合并。',
-    '坐标系: 对应帧截图的图像像素，原点在左上角；annotationSpace=result。source 是该帧原图区域，movements.to 是调整后的区域；右下边界不包含自身。坐标不能直接当作屏幕坐标或 CSS 像素。',
-    'frames[n].feedback 保留原图片反馈结构；根 objects 是同一批对象的展开索引，请勿重复执行两遍批注。每帧截图提取位置: frames[n].feedback.image（旧 data URL 或带 mode 的图像对象）；file 模式按 image.file 读取 JSON 同目录附件，embedded 模式读取 image.dataUrl，none 仅保留元信息。旧 frames[n].imageFile 仍是同目录索引。源视频只以地址引用。',
+    `Feedback file: ${feedbackPath}`,
+    'Feedback type: video-feedback-1 (per-frame video feedback)',
+    `Source video: ${feedback.video.source}`,
+    `Video: ${feedback.video.width}x${feedback.video.height}, duration ${formatTimestamp(feedback.video.durationMs)} (${feedback.video.durationMs} ms)`,
+    `Annotated frame count: ${frames.length}, Object count: ${objectCount}, Annotation count: ${noteCount}, Embedded screenshot count: ${imageCount}, External screenshot file index count: ${externalImageCount}`,
+    'Timestamps are relative to the source video start; timestampMs is in milliseconds and timestampUs (if present) is the more precise capture time in microseconds. Locate edits with frameId + timestampMs + coordinates; do not merge identical coordinates from different times.',
+    'Coordinate system: pixels of each frame screenshot, origin top-left; annotationSpace=result. source is the frame source region and movements.to is the adjusted region; bottom-right edges are exclusive. Do not treat coordinates as screen or CSS pixels.',
+    'frames[n].feedback keeps the normal image feedback shape; root objects is a flattened index of the same objects—do not execute annotations twice. Screenshot location per frame: frames[n].feedback.image (legacy data URL or mode object); file mode reads image.file beside the JSON, embedded reads image.dataUrl, none keeps metadata only. Legacy frames[n].imageFile is still a same-directory index. The source video is referenced by path/URL only.',
   ];
   if (feedback.capture !== undefined) lines.push(captureSummary(feedback.capture));
   let characterCount = lines.join('\n').length;
@@ -851,7 +846,7 @@ function summarizeVideoFeedback(feedback, feedbackPath) {
     return true;
   };
   frames.slice(0, MAX_VIDEO_SUMMARY_FRAMES).forEach((frame, index) => {
-    if (!add(`帧 frames[${index}]: frameId=${frame.id}，时间 ${formatTimestamp(frame.timestampMs)}（timestampMs=${frame.timestampMs}${frame.timestampUs === undefined ? '' : `，timestampUs=${frame.timestampUs}`}），${entriesByFrame[index].length} 个对象，截图=${hasFeedbackImage(frame.feedback.image) ? `frames[${index}].feedback.image` : '未包含'}${frame.imageFile || frame.feedback.image?.file ? `，imageFile: ${path.resolve(path.dirname(feedbackPath), frame.imageFile || frame.feedback.image.file)}` : ''}${frame.feedback.image?.preview ? `，previewFile: ${path.resolve(path.dirname(feedbackPath), frame.feedback.image.preview)}` : ''}`)) return;
+    if (!add(`Frame frames[${index}]: frameId=${frame.id}, time ${formatTimestamp(frame.timestampMs)} (timestampMs=${frame.timestampMs}${frame.timestampUs === undefined ? '' : `, timestampUs=${frame.timestampUs}`}), ${entriesByFrame[index].length} objects, screenshot=${hasFeedbackImage(frame.feedback.image) ? `frames[${index}].feedback.image` : 'not included'}${frame.imageFile || frame.feedback.image?.file ? `, imageFile: ${path.resolve(path.dirname(feedbackPath), frame.imageFile || frame.feedback.image.file)}` : ''}${frame.feedback.image?.preview ? `, previewFile: ${path.resolve(path.dirname(feedbackPath), frame.feedback.image.preview)}` : ''}`)) return;
     if (frame.feedback.capture !== undefined && !add(`  ${captureSummary(frame.feedback.capture)}`)) return;
     const entries=entriesByFrame[index],annotations = numberedAnnotations(entries.map(entry=>entry.object));
     entries.forEach(({object,path:objectPath}, objectIndex) => {
@@ -860,19 +855,19 @@ function summarizeVideoFeedback(feedback, feedbackPath) {
       displayedObjects += 1;
       const recognizedText = recognizedTextSummary(object);
       if (recognizedText) add(recognizedText);
-      (object.movements || []).slice(0, 32).forEach((movement, movementIndex) => add(`      移动#${movementIndex}: -> ${formatRectangle(movement.to)}`));
+      (object.movements || []).slice(0, 32).forEach((movement, movementIndex) => add(`      Movement #${movementIndex}: -> ${formatRectangle(movement.to)}`));
       if (object.movement||object.result) add(resultSummary(object));
       annotations[objectIndex].slice(0, 64).forEach(({ number, text }) => {
         const shortened = text.length > 1000;
         if (shortened) trimmed = true;
-        add(`      批注#${number}: ${text.slice(0, 1000)}${shortened ? '…（全文见 JSON）' : ''}`);
+        add(`      Annotation #${number}: ${text.slice(0, 1000)}${shortened ? '… (full text in JSON)' : ''}`);
       });
       if ((object.movements || []).length > 32 || object.annotations.length > 64) trimmed = true;
     });
   });
-  if (!objectCount) lines.push('用户本轮没有提交任何对象（这是有效结果，不要编造修改意见）。');
+  if (!objectCount) lines.push('The user submitted no objects this round (valid; do not invent change requests).');
   if (trimmed || frames.length > MAX_VIDEO_SUMMARY_FRAMES) {
-    lines.push(`摘要限量: 最多 ${MAX_VIDEO_SUMMARY_FRAMES} 帧、${MAX_VIDEO_SUMMARY_OBJECTS} 个对象、${MAX_VIDEO_SUMMARY_CHARS} 字符，部分内容未在摘要展开；完整批注和截图仍保存在反馈 JSON。请按 frames[n] 逐帧读取，帧索引范围 0–${frames.length - 1}；不能把摘要当作全部修改要求。`);
+    lines.push(`Summary limit: up to ${MAX_VIDEO_SUMMARY_FRAMES} frames, ${MAX_VIDEO_SUMMARY_OBJECTS} objects, ${MAX_VIDEO_SUMMARY_CHARS} characters; some content is omitted from the summary. Full annotations and screenshots remain in the feedback JSON. Read frames[n] per frame; frame index range 0–${frames.length - 1}; do not treat the summary as the full change request.`);
   }
   return lines.join('\n');
 }
@@ -882,11 +877,11 @@ function readExternalFrameImage(filename, feedbackPath, maximumCharacters) {
   const candidate = path.join(directory, filename);
   // Filenames are checked during parsing. A symlink must not turn a same-dir
   // frame reference into a request to read an unrelated file elsewhere.
-  if (fs.lstatSync(candidate).isSymbolicLink()) throw new Error('外部截图不能使用符号链接。');
+  if (fs.lstatSync(candidate).isSymbolicLink()) throw new Error('External screenshots cannot be symlinks.');
   const resolved = fs.realpathSync(candidate);
-  if (path.dirname(resolved) !== directory) throw new Error('外部截图不能通过符号链接读取其他目录。');
+  if (path.dirname(resolved) !== directory) throw new Error('External screenshots cannot read other directories via symlinks.');
   const stat = fs.statSync(resolved);
-  if (!stat.isFile() || !stat.size) throw new Error('外部截图不是有效的非空文件。');
+  if (!stat.isFile() || !stat.size) throw new Error('External screenshot is not a valid non-empty file.');
   const size = stat.size;
   if (Math.ceil(size / 3) * 4 > maximumCharacters) return null;
   const mimeType = /\.png$/i.test(filename) ? 'image/png' : 'image/jpeg';
@@ -901,7 +896,7 @@ function videoImageContents(feedback, feedbackPath, verifiedImages) {
   let imageCharacters = 0;
   feedback.frames.forEach((frame, index) => {
     const location = hasFeedbackImage(frame.feedback.image) ? `frames[${index}].feedback.image${frame.feedback.image?.mode === 'file' ? `.file = ${frame.feedback.image.file}` : frame.feedback.image?.mode === 'embedded' ? '.dataUrl' : ''}`
-      : `frames[${index}].imageFile = ${frame.imageFile}（反馈 JSON 同目录）`;
+      : `frames[${index}].imageFile = ${frame.imageFile} (same directory as feedback JSON)`;
     if (!hasFeedbackImage(frame.feedback.image) && !frame.imageFile) {
       missing.push(index);
       return;
@@ -919,7 +914,7 @@ function videoImageContents(feedback, feedbackPath, verifiedImages) {
       try {
         image = readExternalFrameImage(frame.imageFile, feedbackPath, MAX_VIDEO_RESULT_IMAGE_CHARS - imageCharacters);
       } catch (error) {
-        content.push({ type: 'text', text: `帧 frames[${index}] 外部截图不可读取: ${frame.imageFile}；${String(error?.message || error)}` });
+        content.push({ type: 'text', text: `Frame frames[${index}] external screenshot not readable: ${frame.imageFile}; ${String(error?.message || error)}` });
         missing.push(index);
         return;
       }
@@ -928,17 +923,17 @@ function videoImageContents(feedback, feedbackPath, verifiedImages) {
       omitted.push(index);
       return;
     }
-    content.push({ type: 'text', text: `下面的截图对应 frameId=${frame.id}，${formatTimestamp(frame.timestampMs)}（timestampMs=${frame.timestampMs}）；提取位置 ${location}。` });
+    content.push({ type: 'text', text: `The screenshot below matches frameId=${frame.id}, ${formatTimestamp(frame.timestampMs)} (timestampMs=${frame.timestampMs}); extract at ${location}.` });
     content.push(image);
     imageCount += 1;
     imageCharacters += image.data.length;
   });
-  const indexDescription = (indices) => `${indices.slice(0, 128).join(', ')}${indices.length > 128 ? `, …（共 ${indices.length} 帧；其余索引请遍历 frames）` : ''}`;
+  const indexDescription = (indices) => `${indices.slice(0, 128).join(', ')}${indices.length > 128 ? `, … (${indices.length} frames total; read remaining indices from frames)` : ''}`;
   if (omitted.length) {
-    content.push({ type: 'text', text: `工具图片内容限量: 最多 ${MAX_VIDEO_RESULT_IMAGES} 张，Base64 总量 ${MAX_VIDEO_RESULT_IMAGE_CHARS} 字符。${omitted.length} 张截图未在此次工具结果附上，其内嵌图像数据或外部文件索引仍完整保存在反馈 JSON；提取 frames[n].feedback.image，或读取 frames[n].imageFile 指向的同目录文件，n = ${indexDescription(omitted)}。外部截图需随 JSON 一起保留。请按这些索引继续读取，不要把已附截图当作全部标注帧。` });
+    content.push({ type: 'text', text: `Tool image content limit: up to ${MAX_VIDEO_RESULT_IMAGES} images, Base64 total ${MAX_VIDEO_RESULT_IMAGE_CHARS} characters. ${omitted.length} screenshot(s) not attached in this tool result; embedded image data or external file indices remain in the feedback JSON. Read frames[n].feedback.image or frames[n].imageFile beside the JSON for n = ${indexDescription(omitted)}. Keep external screenshots with the JSON. Continue with those indices; attached screenshots are not all annotated frames.` });
   }
   if (missing.length) {
-    content.push({ type: 'text', text: `${missing.length} 帧未内嵌可用的 PNG/JPEG 截图；索引 n = ${indexDescription(missing)}。这些帧仍有时间戳和文字坐标反馈，视觉核对需读取源视频或重新导出包含截图的 JSON。` });
+    content.push({ type: 'text', text: `${missing.length} frame(s) without embeddable PNG/JPEG screenshots; indices n = ${indexDescription(missing)}. These frames still have timestamps and text/coordinate feedback; verify visually from the source video or re-export JSON with screenshots.` });
   }
   return content;
 }
@@ -949,11 +944,11 @@ function formatRectangle(r) {
 }
 
 function formatVideoSource(rectangle) {
-  if (!rectangle) return '全局对象（无 source）';
+  if (!rectangle) return 'Global object (no source)';
   if (rectangle.x1 === rectangle.x2 && rectangle.y1 === rectangle.y2) {
-    return `原图点(${rectangle.x1}, ${rectangle.y1})`;
+    return `Source point(${rectangle.x1}, ${rectangle.y1})`;
   }
-  return `原图区域${formatRectangle(rectangle)}`;
+  return `Source region${formatRectangle(rectangle)}`;
 }
 
 // 把反馈 JSON 摘要成紧凑文本，坐标与 schema 语义保持一致。
@@ -961,11 +956,11 @@ function formatVideoSource(rectangle) {
 function summarizeFeedback(feedback, feedbackPath) {
   if (isImageSetFeedback(feedback)) {
     validateImageSetFeedback(feedback);
-    const lines = [`组图反馈文件: ${feedbackPath}`, `共 ${feedback.set.pageCount} 页；${feedback.pages.length} 页有批注。只按 pages[] 处理，pageIndex 中其他页面只提供上下文。`];
-    for (const note of feedback.groupNotes) lines.push(`整组 ${note.number}: ${note.text}`);
-    for (const [offset,page] of feedback.pages.entries()) lines.push(`页面 ${page.index}: ${page.name} (id=${page.id})`, summarizeFeedback(page.feedback, `${feedbackPath} → pages[${offset}]`));
+    const lines = [`Image-set feedback file: ${feedbackPath}`, `${feedback.set.pageCount} pages total; ${feedback.pages.length} annotated. Process only pages[]; other pageIndex entries are context.`];
+    for (const note of feedback.groupNotes) lines.push(`Group ${note.number}: ${note.text}`);
+    for (const [offset,page] of feedback.pages.entries()) lines.push(`Page ${page.index}: ${page.name} (id=${page.id})`, summarizeFeedback(page.feedback, `${feedbackPath} → pages[${offset}]`));
     const result = lines.join('\n');
-    return result.length > 24000 ? result.slice(0,24000) + '\n摘要已截断；请读取反馈 JSON 中全部 pages[] 和 groupNotes。' : result;
+    return result.length > 24000 ? result.slice(0,24000) + '\nSummary truncated; read all pages[] and groupNotes in the feedback JSON.' : result;
   }
 
   if (isVideoFeedback(feedback)) return summarizeVideoFeedback(feedback, feedbackPath);
@@ -975,10 +970,10 @@ function summarizeFeedback(feedback, feedbackPath) {
   const objects = entries?.map(entry=>entry.object)||null;
   const annotations = Array.isArray(feedback.annotations) ? feedback.annotations : [];
   const changes = Array.isArray(feedback.changes) ? feedback.changes : [];
-  lines.push(`反馈文件: ${feedbackPath}`);
+  lines.push(`Feedback file: ${feedbackPath}`);
   if (versioned) {
-    lines.push(`反馈类型: ${feedback.schemaVersion}，生成工具: ${feedback.tool.name} ${feedback.tool.version}` +
-      (feedback.exportedAt ? `，导出时间: ${feedback.exportedAt}` : ''));
+    lines.push(`Feedback type: ${feedback.schemaVersion}, exported by: ${feedback.tool.name} ${feedback.tool.version}` +
+      (feedback.exportedAt ? `, exported at: ${feedback.exportedAt}` : ''));
   }
   if (feedback.capture !== undefined) lines.push(captureSummary(feedback.capture));
   if (objects) {
@@ -986,60 +981,60 @@ function summarizeFeedback(feedback, feedbackPath) {
       (n, o) => n + (Array.isArray(o.annotations) ? o.annotations.length : 0), 0);
     const moveCount = objects.reduce(
       (n, o) => n + (o.movement?1:Array.isArray(o.movements) ? o.movements.length : 0), 0);
-    lines.push(`对象数量: ${objects.length}，批注数量: ${noteCount}，移动数量: ${moveCount}，包含原图: ${hasFeedbackImage(feedback.image) ? '是' : '否'}`);
+    lines.push(`Object count: ${objects.length}, Annotation count: ${noteCount}, Movement count: ${moveCount}, Includes original image: ${hasFeedbackImage(feedback.image) ? 'yes' : 'no'}`);
     if (isRecord(feedback.image)) {
-      lines.push(`图像: mode=${feedback.image.mode}，${feedback.image.mimeType}，${feedback.image.width}x${feedback.image.height}，devicePixelRatio=${feedback.image.devicePixelRatio}，sha256=${feedback.image.sha256}`);
+      lines.push(`Image: mode=${feedback.image.mode}, ${feedback.image.mimeType}, ${feedback.image.width}x${feedback.image.height}, devicePixelRatio=${feedback.image.devicePixelRatio}, sha256=${feedback.image.sha256}`);
       if (feedback.image.file) lines.push(`imageFile: ${path.resolve(path.dirname(feedbackPath), feedback.image.file)}`);
       if (feedback.image.preview) lines.push(`previewFile: ${path.resolve(path.dirname(feedbackPath), feedback.image.preview)}`);
     }
-    lines.push('坐标系: 图像像素，原点在左上角；批注位于调整后的画面（annotationSpace=result）。矩形右下边界不包含自身，宽高为 x2-x1、y2-y1。坐标不能直接当作屏幕坐标或 CSS 像素。');
+    lines.push('Coordinate system: image pixels, origin top-left; annotations refer to the adjusted canvas (annotationSpace=result). Rectangle bottom-right edges are exclusive; width and height are x2-x1 and y2-y1. Do not treat coordinates as screen or CSS pixels.');
     if (objects.length) {
-      lines.push('对象列表 (source=原图区域，movements=移动到的位置，annotations=修改意见):');
+      lines.push('Objects (source=source region, movements=final positions, annotations=change requests):');
       const objectAnnotations = numberedAnnotations(objects);
       objects.forEach((o, i) => {
         const objectLabel = `${entries[i].path}${o.id === undefined ? '' : ` (id=${o.id})`}`;
         if (o.kind==='point') {
-          lines.push(`  ${objectLabel} 点(${o.point.x}, ${o.point.y})`);
+          lines.push(`  ${objectLabel} Point(${o.point.x}, ${o.point.y})`);
         } else if (o.source) {
-          lines.push(`  ${objectLabel} 原图区域${formatRectangle(o.source)}`);
+          lines.push(`  ${objectLabel} Source region${formatRectangle(o.source)}`);
         } else {
-          lines.push(`  ${objectLabel} 全局对象（无 source）`);
+          lines.push(`  ${objectLabel} Global object (no source)`);
         }
         const recognizedText = recognizedTextSummary(o);
         if (recognizedText) lines.push(recognizedText);
         (Array.isArray(o.movements) ? o.movements : []).forEach((m, j) => {
-          lines.push(`      移动#${j}: -> ${formatRectangle(m.to)}`);
+          lines.push(`      Movement #${j}: -> ${formatRectangle(m.to)}`);
         });
         if (o.movement||o.result) lines.push(resultSummary(o));
         objectAnnotations[i].forEach(({ number, text }) => {
-          lines.push(`      批注#${number}: ${text}`);
+          lines.push(`      Annotation #${number}: ${text}`);
         });
       });
     } else {
-      lines.push('用户本轮没有提交任何对象（这是有效结果，不要编造修改意见）。');
+      lines.push('The user submitted no objects this round (valid; do not invent change requests).');
     }
     return lines.join('\n');
   }
-  lines.push(`批注数量: ${annotations.length}，布局变化数量: ${changes.length}，包含原图: ${feedback.image ? '是' : '否'}`);
-  lines.push('坐标系: 图像像素，原点在左上角；批注位于调整后的画面（annotationSpace=result）。矩形右下边界不包含自身，宽高为 x2-x1、y2-y1。坐标不能直接当作屏幕坐标或 CSS 像素。');
+  lines.push(`Annotation count: ${annotations.length}, Layout change count: ${changes.length}, Includes original image: ${feedback.image ? 'yes' : 'no'}`);
+  lines.push('Coordinate system: image pixels, origin top-left; annotations refer to the adjusted canvas (annotationSpace=result). Rectangle bottom-right edges are exclusive; width and height are x2-x1 and y2-y1. Do not treat coordinates as screen or CSS pixels.');
   if (annotations.length) {
-    lines.push('批注列表:');
+    lines.push('Annotations:');
     annotations.forEach((a, i) => {
-      let loc = '全局意见';
-      if (a.point) loc = `点(${a.point.x}, ${a.point.y})`;
-      else if (a.rectangle) loc = `区域${formatRectangle(a.rectangle)}`;
-      else if (typeof a.change === 'number') loc = `对应变化 #${a.change}`;
+      let loc = 'Global note';
+      if (a.point) loc = `Point(${a.point.x}, ${a.point.y})`;
+      else if (a.rectangle) loc = `Region ${formatRectangle(a.rectangle)}`;
+      else if (typeof a.change === 'number') loc = `Linked change #${a.change}`;
       lines.push(`  [${i}] ${loc}: ${a.text}`);
     });
   }
   if (changes.length) {
-    lines.push('布局变化列表 (from=原图区域 -> to=最终区域):');
+    lines.push('Layout changes (from=source region -> to=final region):');
     changes.forEach((c, i) => {
       lines.push(`  [${i}] ${formatRectangle(c.from)} -> ${formatRectangle(c.to)}`);
     });
   }
   if (!annotations.length && !changes.length) {
-    lines.push('用户本轮没有提交任何批注或布局变化（这是有效结果，不要编造修改意见）。');
+    lines.push('The user submitted no annotations or layout changes this round (valid; do not invent change requests).');
   }
   return lines.join('\n');
 }
@@ -1079,7 +1074,7 @@ function startSessionWithCli(cliArgs, outputPath, p) {
   try {
     child = trackCliChild(spawn(CLI.path, cliArgs, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }));
   } catch (err) {
-    return { error: `无法启动 edithere-cli：${String(err?.message || err)}` };
+    return { error: `Could not start edithere-cli: ${String(err?.message || err)}` };
   }
   const id = newSessionId();
   const session = {
@@ -1124,7 +1119,7 @@ function startSessionWithCli(cliArgs, outputPath, p) {
 function annotationCaptureTarget(p) {
   if (p.imagePath === undefined) return captureTargetArgs(p);
   if (p.source !== undefined || p.window !== undefined || p.windowId !== undefined) {
-    throw new McpError(-32602, 'imagePath 不能与截图参数 source、window 或 windowId 同时指定。');
+    throw new McpError(-32602, 'imagePath cannot be combined with capture parameters source, window, or windowId.');
   }
   return null;
 }
@@ -1145,7 +1140,7 @@ function startAnnotationContent(p, capture) {
     return {
       content: [{
         type: 'text',
-        text: `已有一个标注会话在进行中，未重复发起。\n会话 ID: ${existing.id}\n请先用 edithere_annotate_poll（sessionId 传 ${existing.id}）查询结果；若用户已放弃这一轮，请让其先处理完 EditHere 中的窗口再重新发起。`,
+        text: `An annotation session is already in progress; not starting another.\nSession ID: ${existing.id}\nCall edithere_annotate_poll first (sessionId=${existing.id}). If the user abandoned this round, have them finish the EditHere window before starting again.`,
       }],
       isError: false,
     };
@@ -1160,7 +1155,7 @@ function startAnnotationContent(p, capture) {
   return {
     content: [{
       type: 'text',
-      text: `${capture ? '截屏标注会话' : '标注会话'}已发起。\n会话 ID: ${s.id}\n请让用户在 EditHere 中完成批注或调整，点击顶部"完成并返回 AI"，然后用 edithere_annotate_poll 带上 sessionId="${s.id}" 查询结果。等待期间可以处理其他独立任务，不要重复发起标注。\n反馈文件: ${s.outputPath}\n等待上限: ${s.timeoutSeconds} 秒`,
+      text: `${capture ? 'Screenshot annotation session' : 'Annotation session'} started.\nSession ID: ${s.id}\nHave the user annotate or adjust in EditHere, click Finish and return to AI at the top, then call edithere_annotate_poll with sessionId="${s.id}". You may handle other work while waiting; do not start duplicate annotations.\nFeedback file: ${s.outputPath}\nWait limit: ${s.timeoutSeconds} s`,
     }],
     isError: false,
   };
@@ -1169,25 +1164,25 @@ function startAnnotationContent(p, capture) {
 function captureTargetArgs(p) {
   const source = p.source ?? (p.window !== undefined || p.windowId !== undefined ? 'window' : 'interactive');
   if (!['interactive', 'screen', 'window'].includes(source)) {
-    throw new McpError(-32602, `source 必须是 interactive、screen 或 window：收到 ${String(source)}。`);
+    throw new McpError(-32602, `source must be interactive, screen, or window; got ${String(source)}.`);
   }
   if (p.window !== undefined && (typeof p.window !== 'string' || !p.window.trim())) {
-    throw new McpError(-32602, 'window 必须是非空窗口标题或进程查询字符串。');
+    throw new McpError(-32602, 'window must be a non-empty window title or process query string.');
   }
   if (p.windowId !== undefined && (!/^\d+$/.test(String(p.windowId).trim()) || BigInt(String(p.windowId).trim()) <= 0n)) {
-    throw new McpError(-32602, 'windowId 必须是正整数窗口句柄。');
+    throw new McpError(-32602, 'windowId must be a positive integer window handle.');
   }
   if (p.window !== undefined && p.windowId !== undefined) {
-    throw new McpError(-32602, 'window 与 windowId 不能同时指定。');
+    throw new McpError(-32602, 'window and windowId cannot both be set.');
   }
   if (source !== 'window' && (p.window !== undefined || p.windowId !== undefined)) {
-    throw new McpError(-32602, `source="${source}" 不能与 window 或 windowId 混用。`);
+    throw new McpError(-32602, `source="${source}" cannot be mixed with window or windowId.`);
   }
   if (source === 'window' && p.window === undefined && p.windowId === undefined) {
-    throw new McpError(-32602, 'source="window" 时必须提供 window 或 windowId。');
+    throw new McpError(-32602, 'source="window" requires window or windowId.');
   }
   if (p.annotate !== undefined && typeof p.annotate !== 'boolean') {
-    throw new McpError(-32602, 'annotate 必须是布尔值。');
+    throw new McpError(-32602, 'annotate must be a boolean.');
   }
   const sourceArgs = source === 'screen'
     ? ['--screen']
@@ -1202,7 +1197,7 @@ function pendingSessionContent(session) {
   return {
     content: [{
       type: 'text',
-      text: `标注会话仍在等待用户提交。\n会话 ID: ${session.id}\n已等待: ${waited} 秒（上限 ${session.timeoutSeconds} 秒）\n反馈文件: ${session.outputPath}\n请确认用户已在 EditHere 中点击顶部的"完成并返回 AI"，然后带上同一 sessionId 再次调用 edithere_annotate_poll。等待期间可以处理其他独立任务，不要重复发起 annotate。`,
+      text: `Annotation session still waiting for user submission.\nSession ID: ${session.id}\nWaited: ${waited} s (limit ${session.timeoutSeconds} s)\nFeedback file: ${session.outputPath}\nConfirm the user clicked Finish and return to AI at the top in EditHere, then call edithere_annotate_poll again with the same sessionId. You may handle other work while waiting; do not start another annotate.`,
     }],
     isError: false,
   };
@@ -1219,7 +1214,7 @@ function finishSessionContent(session) {
       error: session.error,
     };
     const body = annotateResultToContent(r, session.outputPath, { includeImage: session.includeImage, recoverCompletedFeedback: true });
-    const prefix = { type: 'text', text: `会话 ${session.id} 已结束。` };
+    const prefix = { type: 'text', text: `Session ${session.id} finished.` };
     session.resultContent = { content: [prefix, ...body.content], isError: body.isError };
   }
   return session.resultContent;
@@ -1227,56 +1222,56 @@ function finishSessionContent(session) {
 
 // ---------------------------------------------------------------- MCP 工具定义
 
-const FEEDBACK_NOTE = '返回结构化反馈摘要；视频反馈按帧提供时间戳、坐标及修改意见，同坐标的不同时间点不会合并。默认 imageMode=file，原图/帧截图作为 JSON 同目录附件；请一起保留。imageMode=embedded 使用 data URL，none 仅保留元信息。preview 可另存带标注的无损 PNG 预览。includeImage 仅控制工具返回附图（视频最多 8 张），不改变保存格式。';
+const FEEDBACK_NOTE = 'Returns a structured feedback summary. Video feedback includes per-frame timestamps, coordinates, and change requests; identical coordinates at different times stay separate. Default imageMode=file stores originals/frame screenshots as files beside the JSON—keep them together. imageMode=embedded uses data URLs; none keeps metadata only. preview can save a lossless annotated PNG path in image.preview. includeImage only controls images attached to the tool result (max 8 for video), not the saved format.';
 
 const FEEDBACK_IMAGE_PROPERTIES = {
-  imageMode: { type: 'string', enum: ['file', 'embedded', 'none'], default: 'file', description: '反馈截图保存方式：file 同目录附件（默认）、embedded 内嵌、none 仅元信息' },
-  preview: { type: 'boolean', default: false, description: '另存带标注无损 PNG 预览，位置记录在 image.preview' },
-  noImage: { type: 'boolean', description: '兼容旧参数；true 等同 imageMode=none，与其他显式 imageMode 冲突' },
+  imageMode: { type: 'string', enum: ['file', 'embedded', 'none'], default: 'file', description: 'How screenshots are stored: file = sibling attachment (default), embedded = data URL, none = metadata only' },
+  preview: { type: 'boolean', default: false, description: 'Also save a lossless annotated PNG preview; path recorded in image.preview' },
+  noImage: { type: 'boolean', description: 'Legacy alias; true equals imageMode=none and conflicts with other explicit imageMode values' },
 };
 
 const PAGE_CONTEXT_PROPERTY = { type: 'string', minLength: 1, pattern: '\\S',
-  description: '可选页面说明，如“游戏主页面”；去除首尾空白后最多 500 个 UTF-16 单元。由调用方提供，写入 capture.page/pageSource=agent，无需 AI 识图服务' };
+  description: 'Optional page label (caller-supplied, not vision-inferred). Trimmed length up to 500 UTF-16 code units; written to capture.page with pageSource=agent' };
 
 function pageContextCliArgs(p) {
   if (p.pageContext === undefined) return [];
   if (typeof p.pageContext !== 'string' || !p.pageContext.trim() || p.pageContext.trim().length > 500 || p.pageContext.includes('\0')) {
-    throw new McpError(-32602, 'pageContext 必须是长度不超过 500 的非空页面说明。');
+    throw new McpError(-32602, 'pageContext must be a non-empty page description up to 500 characters.');
   }
   return ['--page-context', p.pageContext.trim()];
 }
 
 function feedbackImageCliArgs(p) {
-  if (p.imageMode !== undefined && !['file', 'embedded', 'none'].includes(p.imageMode)) throw new McpError(-32602, 'imageMode 必须是 file、embedded 或 none。');
+  if (p.imageMode !== undefined && !['file', 'embedded', 'none'].includes(p.imageMode)) throw new McpError(-32602, 'imageMode must be file, embedded, or none.');
   for (const key of ['noImage', 'preview', 'includeImage']) {
-    if (p[key] !== undefined && typeof p[key] !== 'boolean') throw new McpError(-32602, `${key} 必须是布尔值。`);
+    if (p[key] !== undefined && typeof p[key] !== 'boolean') throw new McpError(-32602, `${key} must be a boolean.`);
   }
-  if (p.noImage && p.imageMode !== undefined && p.imageMode !== 'none') throw new McpError(-32602, 'noImage=true 与显式 imageMode 冲突。');
+  if (p.noImage && p.imageMode !== undefined && p.imageMode !== 'none') throw new McpError(-32602, 'noImage=true conflicts with an explicit imageMode.');
   const mode = p.noImage ? 'none' : p.imageMode || 'file';
   return [...(mode === 'embedded' ? ['--embed-image'] : mode === 'none' ? ['--no-image'] : []), ...(p.preview ? ['--preview'] : [])];
 }
 
 const CAPTURE_TARGET_PROPERTIES = {
-  source: { type: 'string', enum: ['interactive', 'screen', 'window'], description: '有 window 或 windowId 时默认抓拍指定窗口，否则默认以 interactive 自动截取鼠标所在屏幕并打开批注界面' },
-  window: { type: 'string', description: '按标题或进程名不区分大小写匹配目标窗口' },
-  windowId: { type: 'string', description: '指定窗口句柄/ID（与 window 互斥）' },
+  source: { type: 'string', enum: ['interactive', 'screen', 'window'], description: 'With window or windowId defaults to that window; otherwise interactive captures the screen under the cursor and opens annotation UI' },
+  window: { type: 'string', description: 'Case-insensitive match on window title or process name' },
+  windowId: { type: 'string', description: 'Numeric window handle/ID (mutually exclusive with window)' },
 };
-const ANNOTATION_PATH_PROPERTY = { type: 'string', description: '已有图片、视频或 .edithere 项目的绝对路径；省略时截图，与 source、window、windowId 互斥' };
+const ANNOTATION_PATH_PROPERTY = { type: 'string', description: 'Absolute path to an existing image, video, or .edithere project; omit for capture targets (exclusive with source/window/windowId)' };
 
 const TOOLS = [
   {
     name: 'edithere_status',
-    description: '查询本机 EditHere 桌面程序的运行与文档状态，不启动 GUI。用于发起标注前确认程序可用。',
+    description: 'Check local EditHere desktop app and document status without starting the GUI. Use before starting annotation.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
     name: 'edithere_open',
-    description: '让 EditHere 打开图片、视频或 .edithere 项目（含视频项目）。仅用于打开查看，不提供「完成并返回 AI」。需要收取批注时优先用 edithere_annotate_start；无现成图片时可省略 imagePath，自动截取鼠标所在屏幕并打开批注界面。',
+    description: 'Open an image, video, or .edithere project in EditHere for viewing only (no Finish and return to AI). To collect feedback use edithere_annotate_start; omit imagePath to capture the screen under the cursor.',
     inputSchema: {
       type: 'object',
       required: ['imagePath'],
       properties: {
-        imagePath: { type: 'string', description: '图片（PNG/JPEG/WebP/BMP）、视频（如 MP4/MOV/WebM）或 .edithere 项目（含视频项目）的绝对路径；为兼容已有客户端，参数名仍为 imagePath' },
+        imagePath: { type: 'string', description: 'Absolute path to image (PNG/JPEG/WebP/BMP), video (MP4/MOV/WebM, etc.), or .edithere project; parameter name kept as imagePath for compatibility' },
         pageContext: PAGE_CONTEXT_PROPERTY,
       },
       additionalProperties: false,
@@ -1284,79 +1279,79 @@ const TOOLS = [
   },
   {
     name: 'edithere_capture',
-    description: '无参数或 source="interactive" 时，自动截取鼠标所在屏幕，直接打开批注界面并返回 sessionId 供 edithere_annotate_poll 查询。此时显式传 annotate=false 可打开普通手动截图遮罩。source="screen" 或 "window" 默认后台保存无损 PNG，传 annotate=true 可直接开启标注会话。',
+    description: 'With no args or source="interactive", capture the screen under the cursor, open annotation UI, and return sessionId for edithere_annotate_poll. annotate=false opens the manual capture overlay. source="screen" or "window" saves a lossless PNG in the background; annotate=true starts an annotation session.',
     inputSchema: {
       type: 'object',
       properties: {
         ...CAPTURE_TARGET_PROPERTIES,
-        annotate: { type: 'boolean', description: 'interactive 默认 true，screen 和 window 默认 false。开启后返回 sessionId，使用 edithere_annotate_poll 查询反馈' },
-        timeoutSeconds: { type: 'number', description: 'annotate=true 时等待用户提交的最长秒数，1–86400，默认 1800' },
+        annotate: { type: 'boolean', description: 'Default true for interactive, false for screen/window. When true, returns sessionId for edithere_annotate_poll' },
+        timeoutSeconds: { type: 'number', description: 'Max seconds to wait for user submit when annotate=true, 1–86400, default 1800' },
         pageContext: PAGE_CONTEXT_PROPERTY,
         ...FEEDBACK_IMAGE_PROPERTIES,
-        includeImage: { type: 'boolean', description: '为 true 时在结果中附带 PNG 原图' },
-        outputDir: { type: 'string', description: '输出目录（默认为系统临时目录下 edithere-feedback / edithere-captures）' },
+        includeImage: { type: 'boolean', description: 'When true, attach the PNG original in the result' },
+        outputDir: { type: 'string', description: 'Output directory (default: system temp edithere-feedback / edithere-captures)' },
       },
       additionalProperties: false,
     },
   },
   {
     name: 'edithere_windows',
-    description: '只读获取当前桌面可见窗口列表（id、pid、title、appName、bounds、minimized），自动排除 EditHere 自身，用于多窗口消歧或传 windowId 精准抓拍。',
+    description: 'Read-only list of visible desktop windows (id, pid, title, appName, bounds, minimized), excluding EditHere, for disambiguation or windowId capture.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
     name: 'edithere_annotate',
-    description: `发起 EditHere 标注会话，等待用户点击「完成并返回 AI」后返回结构化反馈（批注文字、坐标、布局变化，视频还包括帧时间戳）。提供 imagePath 可打开已有媒体或项目；省略时默认自动截取鼠标所在屏幕，也可指定屏幕或窗口。此调用会阻塞直到提交、取消或超时（默认 1800 秒）。优先用非阻塞的 edithere_annotate_start。已有会话时会返回 busy（退出码 4）。取消或超时不算收到反馈，不要重试覆盖。${FEEDBACK_NOTE}`,
+    description: `Start an EditHere annotation session and block until the user clicks Finish and return to AI, then return structured feedback (text, coordinates, layout changes; video adds frame timestamps). imagePath opens existing media; omit for screen/window capture. Blocks until submit, cancel, or timeout (default 1800s). Prefer non-blocking edithere_annotate_start. Exit code 4 when busy. Cancel/timeout is not feedback—do not retry over prior results. ${FEEDBACK_NOTE}`,
     inputSchema: {
       type: 'object',
       properties: {
         imagePath: ANNOTATION_PATH_PROPERTY,
         ...CAPTURE_TARGET_PROPERTIES,
-        timeoutSeconds: { type: 'number', description: '等待用户提交的最长秒数，1–86400，默认 1800' },
+        timeoutSeconds: { type: 'number', description: 'Max seconds to wait for user submit, 1–86400, default 1800' },
         pageContext: PAGE_CONTEXT_PROPERTY,
         ...FEEDBACK_IMAGE_PROPERTIES,
-        includeImage: { type: 'boolean', description: '为 true 时在工具结果附原图或视频帧截图（最多 8 张并标明对应时间；其余截图仍保留于 JSON）' },
-        outputDir: { type: 'string', description: '反馈 JSON 输出目录（默认系统临时目录下的 edithere-feedback）' },
+        includeImage: { type: 'boolean', description: 'When true, attach originals or frame screenshots in the tool result (max 8 with timestamps; rest remain in JSON)' },
+        outputDir: { type: 'string', description: 'Feedback JSON output directory (default system temp edithere-feedback)' },
       },
       additionalProperties: false,
     },
   },
   {
     name: 'edithere_annotate_start',
-    description: `需要收取批注时优先使用。无参数时自动截取鼠标所在屏幕，直接进入带「完成并返回 AI」的会话。也可指定截图目标，或用 imagePath 打开已有图片、视频或 .edithere 项目。立即返回会话 ID，用户提交后用 edithere_annotate_poll 带同一 sessionId 查询结果。视频先暂停到目标画面再批注。同一时刻只支持一个标注会话。取消或超时不算收到反馈，不要重试覆盖。${FEEDBACK_NOTE}`,
+    description: `Preferred when collecting feedback. With no args, capture the screen under the cursor and return a session ID immediately for edithere_annotate_poll. Optional capture target or imagePath for existing media/projects. Video pauses on the target frame before annotation. Only one annotation session at a time. Cancel/timeout is not feedback—do not retry over prior results. ${FEEDBACK_NOTE}`,
     inputSchema: {
       type: 'object',
       properties: {
         imagePath: ANNOTATION_PATH_PROPERTY,
         ...CAPTURE_TARGET_PROPERTIES,
-        timeoutSeconds: { type: 'number', description: '等待用户提交的最长秒数，1–86400，默认 1800' },
+        timeoutSeconds: { type: 'number', description: 'Max seconds to wait for user submit, 1–86400, default 1800' },
         pageContext: PAGE_CONTEXT_PROPERTY,
         ...FEEDBACK_IMAGE_PROPERTIES,
-        includeImage: { type: 'boolean', description: '为 true 时完成后的工具结果附原图或视频帧截图（最多 8 张并标明对应时间；其余截图仍保留于 JSON）' },
-        outputDir: { type: 'string', description: '反馈 JSON 输出目录（默认系统临时目录下的 edithere-feedback）' },
+        includeImage: { type: 'boolean', description: 'When true, attach originals or frame screenshots after completion (max 8 with timestamps; rest remain in JSON)' },
+        outputDir: { type: 'string', description: 'Feedback JSON output directory (default system temp edithere-feedback)' },
       },
       additionalProperties: false,
     },
   },
   {
     name: 'edithere_annotate_poll',
-    description: `查询 edithere_annotate_start 发起的标注会话。会话仍在等待用户提交时返回已等待秒数；用户已点击"完成并返回 AI"时返回结构化反馈摘要（批注文字、坐标、布局变化），与 edithere_annotate 的返回格式一致。省略 sessionId 时查询当前进行中的会话。连接器进程重启后旧会话 ID 失效，此时先读取发起时返回的反馈文件路径，确认没有完整反馈后再考虑重新发起。${FEEDBACK_NOTE}`,
+    description: `Poll a session started by edithere_annotate_start. While waiting, returns elapsed seconds; after Finish and return to AI, returns the same structured summary as edithere_annotate. Omit sessionId to poll the active session. After a connector restart, old session IDs are invalid—read the feedback file path from the start response before restarting. ${FEEDBACK_NOTE}`,
     inputSchema: {
       type: 'object',
       properties: {
-        sessionId: { type: 'string', description: 'edithere_annotate_start 返回的会话 ID；省略时查询当前进行中的会话' },
+        sessionId: { type: 'string', description: 'Session ID from edithere_annotate_start; omit to poll the active session' },
       },
       additionalProperties: false,
     },
   },
   {
     name: 'edithere_export',
-    description: `离线把已保存的 .edithere 项目（含视频项目）、图片或有效反馈 JSON 转为反馈 JSON，不等待用户输入。视频项目导出已保存的标注帧，不需要源视频文件仍然存在；新视频的标注请先用 edithere_annotate_start。${FEEDBACK_NOTE}`,
+    description: `Offline export of a saved .edithere project, image, or valid feedback JSON to feedback JSON without user input. Video projects export saved annotated frames without requiring the source video file; annotate new video via edithere_annotate_start first. ${FEEDBACK_NOTE}`,
     inputSchema: {
       type: 'object',
       required: ['imagePath'],
       properties: {
-        imagePath: { type: 'string', description: '.edithere 项目（含视频项目）、图片或有效图片/视频反馈 JSON 的绝对路径' },
+        imagePath: { type: 'string', description: 'Absolute path to .edithere project, image, or valid image/video feedback JSON' },
         ...FEEDBACK_IMAGE_PROPERTIES,
         includeImage: { type: 'boolean', description: '为 true 时工具结果附原图或视频帧截图（最多 8 张并标明对应时间；其余截图仍保留于 JSON）' },
         outputDir: { type: 'string', description: '反馈 JSON 输出目录（默认系统临时目录下的 edithere-feedback）' },
@@ -1375,7 +1370,7 @@ function requirePathArg(p, name = 'imagePath') {
     return {
       content: [{
         type: 'text',
-        text: `缺少必填参数 ${name}：需要图片、视频或 .edithere 项目文件的路径。建议传入绝对路径。`,
+        text: `Missing required parameter ${name}: path to an image, video, or .edithere project file. Prefer an absolute path.`,
       }],
       isError: true,
     };
@@ -1385,9 +1380,9 @@ function requirePathArg(p, name = 'imagePath') {
 
 // EditHere 程序缺失是市场用户最常遇到的失败，给出可执行的安装/指定路径指引。
 const INSTALL_HINT = [
-  'EditHere 是需要单独安装的本机桌面程序，仅安装本连接器不会带上程序本体。',
-  '安装：从 https://github.com/Inginnng/EditHere/releases/latest 下载安装包（Windows 用 setup.exe，macOS 用 DMG）。',
-  '已安装但不在默认位置时，把环境变量 EDITHERE_CLI 设为 edithere-cli 的绝对路径：',
+  'EditHere is a locally installed desktop app. Installing this connector alone does not install the app.',
+  'Install: download from https://github.com/Inginnng/EditHere/releases/latest (setup.exe on Windows, DMG on macOS).',
+  'If installed elsewhere, set EDITHERE_CLI to the absolute path of edithere-cli:',
   '  Windows 默认 %LOCALAPPDATA%\\Programs\\EditHere\\edithere-cli.exe',
   '  macOS 默认 /Applications/EditHere.app/Contents/MacOS/edithere-cli',
 ].join('\n');
@@ -1397,7 +1392,7 @@ function cliUnavailableContent() {
   return {
     content: [{
       type: 'text',
-      text: `edithere-cli 不可用，无法执行本次调用。\nCLI 定位来源: ${CLI.source}\n${CLI.error}\n\n${INSTALL_HINT}`,
+      text: `edithere-cli is unavailable; this call cannot run.\nCLI resolution source: ${CLI.source}\n${CLI.error}\n\n${INSTALL_HINT}`,
     }],
     isError: true,
   };
@@ -1426,7 +1421,7 @@ async function toolCall(name, args, notifyProgress) {
       const { source, annotate, sourceArgs } = capture;
       if (!annotate) {
         if (p.pageContext !== undefined || p.timeoutSeconds !== undefined || p.imageMode !== undefined || p.noImage !== undefined || p.preview !== undefined) {
-          throw new McpError(-32602, 'pageContext、timeoutSeconds、imageMode、noImage 和 preview 仅在 annotate=true 时有效。');
+          throw new McpError(-32602, 'pageContext, timeoutSeconds, imageMode, noImage, and preview are only valid when annotate=true.');
         }
         if (source === 'interactive') {
           const r = await runCli(['capture']);
@@ -1461,11 +1456,11 @@ async function toolCall(name, args, notifyProgress) {
       const cliArgs = annotationArgs(p, capture);
       const output = makeOutputPath(p.outputDir, capture ? 'capture-annotate' : 'annotate');
       cliArgs.push('--output', output);
-      notifyProgress?.(capture ? '等待用户在 EditHere 中截图并完成批注…'
-        : `已打开 ${path.basename(p.imagePath)}，等待用户在 EditHere 中完成批注…`);
+      notifyProgress?.(capture ? 'Waiting for the user to capture and finish annotating in EditHere…'
+        : `Opened ${path.basename(p.imagePath)}; waiting for the user to finish annotating in EditHere…`);
       const r = await runCli(cliArgs, {
         timeoutMs: (timeoutSeconds + 60) * 1000,
-        onWaiting: () => notifyProgress?.('仍在等待用户在 EditHere 中点击"完成并返回 AI"…'),
+        onWaiting: () => notifyProgress?.('Still waiting for the user to click Finish and return to AI in EditHere…'),
       });
       return annotateResultToContent(r, output, { ...p, recoverCompletedFeedback: true });
     }
@@ -1480,7 +1475,7 @@ async function toolCall(name, args, notifyProgress) {
       if (!id) id = activeSessionId || '';
       if (!id) {
         return {
-          content: [{ type: 'text', text: '当前没有进行中的标注会话。请先用 edithere_annotate_start 发起一次标注。' }],
+          content: [{ type: 'text', text: 'No annotation session is in progress. Start one with edithere_annotate_start first.' }],
           isError: false,
         };
       }
@@ -1489,7 +1484,7 @@ async function toolCall(name, args, notifyProgress) {
         return {
           content: [{
             type: 'text',
-            text: `找不到会话 ${id}：连接器进程可能已重启，会话状态不再保留。反馈文件可能已完整写出；请先用文件工具读取 edithere_annotate_start 或之前 poll 返回的“反馈文件”路径，核对完整 JSON 并恢复本轮结果。不要立即重新发起标注。若文件不存在或不完整，再用 edithere_status 检查程序和用户保留的编辑内容后决定下一步。`,
+            text: `Session ${id} not found: the connector process may have restarted and session state was dropped. The feedback file may already be complete; first use file tools to read the feedback file path returned by edithere_annotate_start or an earlier poll, verify the full JSON, and recover this round's results. Do not immediately start a new annotation. If the file is missing or incomplete, use edithere_status and any edits the user kept before deciding next steps.`,
           }],
           isError: true,
         };
@@ -1507,7 +1502,7 @@ async function toolCall(name, args, notifyProgress) {
       return annotateResultToContent(r, output, { includeImage: p.includeImage });
     }
     default:
-      throw new McpError(-32602, `未知工具: ${name}`);
+      throw new McpError(-32602, `Unknown tool: ${name}`);
   }
 }
 
@@ -1532,12 +1527,12 @@ function cliErrorText(r) {
   const code = r.error?.code || r.json?.error?.code;
   const message = r.error?.message || r.json?.error?.message;
   const hint = EXIT_CODE_HINTS[r.exitCode];
-  const parts = [`edithere-cli 退出码 ${r.exitCode}`];
-  if (r.timedOut) parts.push('连接器等待 CLI 超时，已终止本次进程。');
+  const parts = [`edithere-cli exit code ${r.exitCode}`];
+  if (r.timedOut) parts.push('Connector timed out waiting for the CLI and terminated the process.');
   if (code) parts.push(`error.code=${code}`);
   if (message) parts.push(message);
-  if (hint) parts.push(`提示: ${hint}`);
-  parts.push(`CLI: ${CLI.path}（来源: ${CLI.source}）`);
+  if (hint) parts.push(`Hint: ${hint}`);
+  parts.push(`CLI: ${CLI.path} (source: ${CLI.source})`);
   if (!r.json && r.stderr?.trim()) parts.push(`stderr: ${r.stderr.trim().slice(0, 500)}`);
   return parts.join('\n');
 }
@@ -1551,11 +1546,11 @@ function cliResultToContent(r) {
   const ok = cliSucceeded(r);
   const body = r.json
     ? JSON.stringify(r.json, null, 2)
-    : (r.stdout || r.stderr || '（无输出）').trim();
+    : (r.stdout || r.stderr || '(no output)').trim();
   return {
     content: [{
       type: 'text',
-      text: ok ? body : `命令未成功完成。\n${cliErrorText(r)}\n\n原始输出:\n${body}`,
+      text: ok ? body : `Command did not complete successfully.\n${cliErrorText(r)}\n\nRaw output:\n${body}`,
     }],
     isError: !ok,
   };
@@ -1583,12 +1578,12 @@ function annotateResultToContent(r, outputPath, p) {
   let verifiedImages = [];
   try {
     const file = fs.lstatSync(outputPath);
-    if (!file.isFile()) throw new Error('反馈路径不是普通文件。');
+    if (!file.isFile()) throw new Error('Feedback path is not a regular file.');
     if (file.size > MAX_FEEDBACK_FILE_BYTES) {
-      throw new Error('反馈文件超过 512 MiB 的连接器读取上限。请拆分标注项目或压缩帧截图。');
+      throw new Error('Feedback file exceeds the connector 512 MiB read limit. Split the annotation project or compress frame screenshots.');
     }
     feedback = JSON.parse(fs.readFileSync(outputPath, 'utf8'));
-    if (!isRecord(feedback)) throw new Error('反馈 JSON 顶层必须是对象。');
+    if (!isRecord(feedback)) throw new Error('Feedback JSON top level must be an object.');
     if (isImageSetFeedback(feedback)) {
       validateImageSetFeedback(feedback);
       let budget=MAX_VIDEO_RESULT_IMAGE_CHARS,attached=0;
@@ -1606,7 +1601,7 @@ function annotateResultToContent(r, outputPath, p) {
         return verified;
       });
     } else if (feedback.video !== undefined || feedback.frames !== undefined) {
-      throw new Error(`不支持的视频反馈版本: ${String(feedback.schemaVersion || '未指定')}；需要 video-feedback-1。`);
+      throw new Error(`Unsupported video feedback version: ${String(feedback.schemaVersion || 'unspecified')}; video-feedback-1 is required.`);
     } else if (validateImageFeedbackMetadata(feedback) || recover || isRecord(feedback.image) || feedback.capture !== undefined
         || Array.isArray(feedback.objects) && feedback.objects.some((object) => isRecord(object) && (Object.hasOwn(object, 'recognizedText') || Object.hasOwn(object, 'ocrtext')))) {
       // Screenshot text requires a versioned format. A successful legacy receipt
@@ -1617,29 +1612,29 @@ function annotateResultToContent(r, outputPath, p) {
   } catch (error) {
     if (recover) {
       const failure = cliResultToContent(r);
-      failure.content.push({ type: 'text', text: `未能从反馈文件恢复本轮结果: ${outputPath}\n${String(error?.message || error)}\n请保留 EditHere 中的编辑内容，确认文件状态后再决定下一步。` });
+      failure.content.push({ type: 'text', text: `Could not recover this round's results from the feedback file: ${outputPath}\n${String(error?.message || error)}\nKeep your edits in EditHere, verify the file state, then decide next steps.` });
       return failure;
     }
     return {
-      content: [{ type: 'text', text: `命令回执成功但反馈文件无法读取或解析: ${outputPath}\n${String(error?.message || error)}` }],
+      content: [{ type: 'text', text: `Command receipt succeeded but the feedback file could not be read or parsed: ${outputPath}\n${String(error?.message || error)}` }],
       isError: true,
     };
   }
-  if (recover) content.push({ type: 'text', text: 'CLI 完成回执中断；已从本轮输出路径的完整有效反馈文件恢复结果。该结果仅确认反馈文件已保存，不代表桌面程序仍在运行。' });
+  if (recover) content.push({ type: 'text', text: "CLI completion receipt interrupted; recovered results from the complete valid feedback file at this round's output path. This only confirms the feedback file was saved, not that the desktop app is still running." });
   content.push({ type: 'text', text: summarizeFeedback(feedback, outputPath) });
   if (p.includeImage && isImageSetFeedback(feedback)) {
     let attached=0;
     for(const [offset,page] of feedback.pages.entries()){
       const contentImage=verifiedImages[offset]?.content;
-      if(contentImage&&attached<8){content.push({type:'text',text:`页面 ${page.name} (id=${page.id})`},contentImage);attached++;}
+      if(contentImage&&attached<8){content.push({type:'text',text:`Page ${page.name} (id=${page.id})`},contentImage);attached++;}
     }
-    if(attached<feedback.pages.length)content.push({type:'text',text:'请读取反馈 JSON 中其余 pages[].feedback.image，file 模式图片与 JSON 同目录。'});
+    if(attached<feedback.pages.length)content.push({type:'text',text:'Read remaining pages[].feedback.image in the feedback JSON; file-mode images sit beside the JSON.'});
   } else if (p.includeImage) {
     if (isVideoFeedback(feedback)) content.push(...videoImageContents(feedback, outputPath, verifiedImages));
     else {
       const imageContent = verifiedImages[0]?.content;
       if (imageContent) content.push(imageContent);
-      else content.push({ type: 'text', text: verifiedImages[0]?.omitted ? '原图超出工具附图大小上限；请从反馈 JSON 的 image 索引读取。' : '反馈中未包含原图（none 模式只保留元信息）。' });
+      else content.push({ type: 'text', text: verifiedImages[0]?.omitted ? 'Original image exceeds tool attachment size; read it via the image index in the feedback JSON.' : 'Feedback does not include the original image (none mode keeps metadata only).' });
     }
   }
   return { content, isError: false };
@@ -1705,7 +1700,7 @@ async function handleRequest(msg) {
       };
       try {
         if (!TOOLS.some((t) => t.name === name)) {
-          throw new McpError(-32602, `未知工具: ${name}`);
+          throw new McpError(-32602, `Unknown tool: ${name}`);
         }
         const result = await toolCall(name, args, notifyProgress);
         reply(id, result);
@@ -1714,7 +1709,7 @@ async function handleRequest(msg) {
           replyError(id, err.code, err.message);
         } else {
           reply(id, {
-            content: [{ type: 'text', text: `工具执行异常: ${String(err?.stack || err)}` }],
+            content: [{ type: 'text', text: `Tool execution error: ${String(err?.stack || err)}` }],
             isError: true,
           });
         }
@@ -1722,16 +1717,16 @@ async function handleRequest(msg) {
       return;
     }
     default:
-      if (id !== undefined) replyError(id, -32601, `方法不存在: ${method}`);
+      if (id !== undefined) replyError(id, -32601, `Method does not exist: ${method}`);
   }
 }
 
 async function main() {
   if (process.argv.includes('--help') || process.argv.includes('-h')) {
-    process.stdout.write(`EditHere MCP 连接器 v${SERVER_VERSION}\nCLI: ${CLI.path}（来源: ${CLI.source}）\nstdio MCP server；支持图片、视频及 .edithere 视频项目。视频反馈按帧返回时间戳、坐标和批注，可附带帧截图。\n工具: ${TOOLS.map((t) => t.name).join(', ')}\n`);
+    process.stdout.write(`EditHere MCP connector v${SERVER_VERSION}\nCLI: ${CLI.path} (source: ${CLI.source})\nstdio MCP server for images, videos, and .edithere video projects. Video feedback returns per-frame timestamps, coordinates, and annotations, with optional frame screenshots.\nTools: ${TOOLS.map((t) => t.name).join(', ')}\n`);
     process.exit(0);
   }
-  process.stderr.write(`[edithere-mcp] CLI: ${CLI.path}（来源: ${CLI.source}）${CLI.error ? ' — 不可用' : ''}\n`);
+  process.stderr.write(`[edithere-mcp] CLI: ${CLI.path} (source: ${CLI.source})${CLI.error ? ' — unavailable' : ''}\n`);
   process.once('exit', terminateCliChildren);
   process.once('SIGINT', () => process.exit(0));
   process.once('SIGTERM', () => process.exit(0));
@@ -1748,12 +1743,12 @@ async function main() {
       try {
         msg = JSON.parse(t);
       } catch {
-        replyError(null, -32700, '消息不是有效的 JSON。');
+        replyError(null, -32700, 'Message is not valid JSON.');
         continue;
       }
       if (!msg || Array.isArray(msg) || typeof msg !== 'object'
           || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') {
-        replyError(null, -32600, '消息不是有效的 JSON-RPC 请求。');
+        replyError(null, -32600, 'Message is not a valid JSON-RPC request.');
         continue;
       }
       // Keep long annotation requests from blocking status and polling calls.
