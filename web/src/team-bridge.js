@@ -32,6 +32,16 @@
     localStorage.setItem(LS_PROJECT, hubProjectId);
   }
 
+  // The upstream app names a new page set "组图"; agents should read English.
+  function englishDefaults(feedback) {
+    if (!feedback || typeof feedback !== 'object') return feedback;
+    const fix = (v) => (typeof v === 'string' && /^\s*组图(\s+组图)*\s*$/.test(v) ? v.replace(/组图/g, 'Page set') : v);
+    const out = Array.isArray(feedback) ? feedback.slice() : {...feedback};
+    for (const key of ['name', 'title', 'setName']) if (key in out) out[key] = fix(out[key]);
+    if (out.set && typeof out.set === 'object') out.set = {...out.set, name: fix(out.set.name)};
+    return out;
+  }
+
   function randomHex(bytes) {
     const array = new Uint8Array(bytes);
     crypto.getRandomValues(array);
@@ -307,7 +317,7 @@
       const body = {
         clientId,
         ...identityFields(),
-        feedback: payload.feedback,
+        feedback: englishDefaults(payload.feedback),
         annotated: payload.annotated
       };
       const result = await apiFetch('/feedback', {method: 'POST', body});

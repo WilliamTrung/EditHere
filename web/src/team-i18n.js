@@ -15,6 +15,7 @@
   " 条意见 · ": {en:" notes · ", vi:" ghi chú · "},
   " 次位移 · ": {en:" moves · ", vi:" lần di chuyển · "},
   " 组图": {en:" Page set", vi:" Bộ trang"},
+  "组图": {en:"Page set", vi:"Bộ trang"},
   " 页 · ": {en:" p. · ", vi:" tr. · "},
   " 页有批注": {en:" pages with notes", vi:" trang có ghi chú"},
   " 页：": {en:" p.: ", vi:" tr.: "},
@@ -57,6 +58,8 @@
   "位置变化，点击可写下想法...": {en:"Position changed — click to add a note…", vi:"Vị trí đổi — nhấp để ghi ý…"},
   "你想怎么改。": {en:"How should this change?", vi:"Bạn muốn đổi thế nào?"},
   "使用帮助": {en:"Help", vi:"Trợ giúp"},
+  "使用教程": {en:"Tutorial", vi:"Hướng dẫn"},
+  "使用当前保存方式": {en:"Use current save action", vi:"Dùng thao tác lưu hiện tại"},
   "使用缩小、缩放百分比、放大和适应画布按钮，控制画布显示": {en:"Use zoom out, percent, zoom in, and fit to control the canvas.", vi:"Dùng thu nhỏ, phầ trăm, phóng to và vừa khung để điều khiển khung vẽ."},
   "保存 JSON 文件": {en:"Save JSON file", vi:"Lưu tệp JSON"},
   "保存 JSON 文件 (Ctrl / ⌘ + S)": {en:"Save JSON file (Ctrl / ⌘ + S)", vi:"Lưu tệp JSON (Ctrl / ⌘ + S)"},
@@ -234,6 +237,7 @@
   "把当前画面的所有组件恢复到原位置和尺寸": {en:"Reset all components on this frame", vi:"Đặt lại mọi thành phần trên khung này"},
   "把选中组件恢复到原位置和尺寸": {en:"Reset selected components", vi:"Đặt lại thành phần đã chọn"},
   "拆成可移动的组件，再次点击收起": {en:"Split into movable parts; click again to collapse", vi:"Tách thành phần di chuyển; nhấp lại để thu gọn"},
+  "暂无批注帧": {en:"No note frames yet", vi:"Chưa có khung ghi chú"},
   "拖入多张页面自动组成组图，也可以拖入视频": {en:"Drop multiple pages to form a set, or drop a video", vi:"Thả nhiều trang để tạo bộ, hoặc thả video"},
   "拖出范围，写下修改意见": {en:"Drag a region and write feedback", vi:"Kéo vùng và viết phản hồi"},
   "拖出要保留的画面": {en:"Drag the frame to keep", vi:"Kéo khung cần giữ"},
@@ -328,6 +332,7 @@
   "示例仪表盘.png": {en:"sample-dashboard.png", vi:"bang-dieu-khien-mau.png"},
   "移动后，补充原因": {en:"After moving, add why", vi:"Sau khi di chuyển, ghi lý do"},
   "移动和缩放使用原图像素坐标。系统截图与 OCR 仍需桌面 EditHere；网页可导入图片、视频和网页项目。": {en:"Moves and zoom use original pixels. System capture and OCR need desktop EditHere; web imports images, video, and web projects.", vi:"Di chuyển và thu phóng dùng pixel gốc. Chụp hệ thống và OCR cần EditHere desktop; web nhập ảnh, video và dự án web."},
+  "空格 + 拖动": {en:"Space + drag", vi:"Space + kéo"},
   "空格 + 拖动 / 中键": {en:"Space + drag / middle button", vi:"Space + kéo / nút giữa"},
   "管理组图页面": {en:"Manage set pages", vi:"Quản lý trang trong bộ"},
   "管理页面": {en:"Manage pages", vi:"Quản lý trang"},
@@ -459,7 +464,66 @@
   "默认不携带原图信息": {en:"Default: no embedded images", vi:"Mặc định: không kèm ảnh gốc"},
   "（图片 ": {en:"(Image ", vi:"(Ảnh "},
   "，或打开反馈 ZIP": {en:", or open feedback ZIP", vi:", hoặc mở ZIP phản hồi"},
-  "，或打开完整反馈 ZIP": {en:", or open full feedback ZIP", vi:", hoặc mở ZIP phản hồi đầy đủ"}
+  "，或打开完整反馈 ZIP": {en:", or open full feedback ZIP", vi:", hoặc mở ZIP phản hồi đầy đủ"},
+  "＋": {en:"+", vi:"+"},
+  "Agent 继续": {en:"Agent continues", vi:"Agent tiếp tục"},
+  "把修改意见说清楚": {en:"Say clearly what should change", vi:"Nói rõ cần thay đổi gì"},
+  "保持当前页面，先保存项目和 JSON 留底，再点击「重试保存」（或「反馈」）。不要把尚未保存的内容当作已反馈。": {en:"Keep this page open, save project and JSON as backup, then click \"Retry save\" (or Feedback). Do not treat unsaved work as submitted.", vi:"Giữ trang này, lưu dự án và JSON dự phòng, rồi bấm \"Thử lưu lại\" (hoặc Phản hồi). Đừng coi nội dung chưa lưu là đã gửi."},
+  "保留原图或批注帧、布局与可编辑状态。顶栏保存菜单选「保存项目」后点击主按钮，或点击左下「更多工具」里的「保存项目」备份。下次通过「打开」继续编辑；视频继续播放需重新选择源视频。": {en:"Keeps originals or note frames, layout, and editable state. Pick \"Save project\" in the save menu then the main button, or use Save project under More tools. Re-open via Open; for video, re-link source video to play.", vi:"Giữ ảnh gốc hoặc khung ghi chú, bố cục và trạng thái chỉnh sửa. Chọn \"Lưu dự án\" trong menu lưu rồi nút chính, hoặc Lưu dự án trong Thêm công cụ. Mở lại bằng Mở; video cần chọn lại nguồn để phát."},
+  "常用快捷键": {en:"Common shortcuts", vi:"Phím tắt thường dùng"},
+  "当前处于 Agent 批注会话。完成后点击右上角「反馈」，再回对话查看处理结果。": {en:"Agent annotation session. When done, click Feedback (top right), then return to the chat for results.", vi:"Phiên ghi chú Agent. Xong bấm Phản hồi (góc phải), rồi về hội thoại xem kết quả."},
+  "当前会话或图片加载失败。先查看「遇到问题」，请 Agent 重开原会话。": {en:"Session or image failed to load. See Troubleshooting; ask Agent to reopen the same session.", vi:"Phiên hoặc ảnh tải lỗi. Xem Xử lý sự cố; nhờ Agent mở lại cùng phiên."},
+  "当前连接不可用。先保存项目和 JSON，再回到原对话恢复会话。": {en:"Connection unavailable. Save project and JSON, then return to the chat to restore the session.", vi:"Kết nối không dùng được. Lưu dự án và JSON, rồi về hội thoại khôi phục phiên."},
+  "当前宿主无法自动保存反馈。完成批注后，保存 JSON 文件或复制 JSON 内容，回到原对话交给 Agent。": {en:"This host cannot auto-save feedback. After annotating, save JSON or copy JSON content and hand it to Agent in the chat.", vi:"Host này không tự lưu phản hồi. Sau khi ghi chú, lưu JSON hoặc sao chép JSON và giao cho Agent trong hội thoại."},
+  "当前是本地编辑。保存 JSON 文件或复制 JSON 内容，再交给 Agent。": {en:"Local editing. Save JSON or copy JSON content, then give it to Agent.", vi:"Đang chỉnh cục bộ. Lưu JSON hoặc sao chép JSON, rồi giao cho Agent."},
+  "点「重试发送」；它只重发消息，不重复提交批注。宿主不支持回传时，复制反馈路径，或保存 JSON 手动交给 Agent。": {en:"Click Retry send — resends the message only, not duplicate notes. If the host cannot echo back, copy the feedback path or save JSON for Agent manually.", vi:"Bấm Thử gửi lại — chỉ gửi lại tin nhắn, không nộp trùng ghi chú. Host không hỗ trợ phản hồi thì sao chép đường dẫn hoặc lưu JSON cho Agent."},
+  "点了反馈，Agent 没有继续": {en:"Feedback sent but Agent did not continue", vi:"Đã gửi phản hồi nhưng Agent chưa tiếp tục"},
+  "反馈 / 导出": {en:"Feedback / export", vi:"Phản hồi / xuất"},
+  "反馈或保存 JSON": {en:"Feedback or save JSON", vi:"Phản hồi hoặc lưu JSON"},
+  "反馈已经保存。回到对话说「继续」，让 Agent 读取这次反馈。": {en:"Feedback saved. In the chat say \"continue\" so Agent reads this feedback.", vi:"Đã lưu phản hồi. Trong hội thoại nói \"tiếp tục\" để Agent đọc phản hồi này."},
+  "反馈已保存，正在发送到对话。请等待结果；发送失败时可只重试发送。": {en:"Feedback saved; sending to the chat. Wait for the result; on failure you can retry send only.", vi:"Đã lưu phản hồi; đang gửi vào hội thoại. Chờ kết quả; lỗi thì chỉ thử gửi lại."},
+  "反馈已保存，但消息没有确认送达。点「重试发送」，或把 JSON 手动交给 Agent。": {en:"Feedback saved but delivery not confirmed. Click Retry send or hand JSON to Agent manually.", vi:"Đã lưu phản hồi nhưng chưa xác nhận gửi. Bấm Thử gửi lại hoặc giao JSON cho Agent thủ công."},
+  "反馈已保存，当前宿主无法发送消息。复制反馈路径或保存 JSON，回到原对话交给 Agent 并说「继续」。": {en:"Feedback saved; this host cannot send messages. Copy the path or save JSON, return to the chat, hand to Agent, and say \"continue\".", vi:"Đã lưu phản hồi; host không gửi tin được. Sao chép đường dẫn hoặc lưu JSON, về hội thoại giao Agent và nói \"tiếp tục\"."},
+  "给 Agent 读取的修改意见、坐标与位移。展开顶栏保存按钮，选择「复制 JSON 与图片」「复制 JSON 内容」「保存项目」或「查看 JSON 文件」；选择只记住方式，不会复制、下载或打开窗口。点击主保存按钮才执行，以后保留你上次的选择。": {en:"Notes, coordinates, and moves for Agent. Open the save menu and pick copy JSON+images, copy JSON, save project, or view JSON — that only remembers the action until you click the main save button.", vi:"Ý kiến, tọa độ và di chuyển cho Agent. Mở menu lưu và chọn sao chép JSON+ảnh, sao chép JSON, lưu dự án hoặc xem JSON — chỉ ghi nhớ thao tác cho đến khi bấm nút lưu chính."},
+  "画面批注": {en:"Image notes", vi:"Ghi chú ảnh"},
+  "回到对话查看修改结果": {en:"Return to the chat for results", vi:"Về hội thoại xem kết quả chỉnh sửa"},
+  "回到原对话说「继续，读取 EditHere 的反馈」。仍无结果，就上传 JSON 文件或粘贴 JSON 内容；没包含图片时，带上原图。": {en:"In the chat say \"continue, read EditHere feedback\". If still stuck, upload JSON or paste JSON; include originals if images were omitted.", vi:"Trong hội thoại nói \"tiếp tục, đọc phản hồi EditHere\". Vẫn không được thì tải JSON hoặc dán JSON; thiếu ảnh thì gửi kèm ảnh gốc."},
+  "交给 Agent": {en:"Hand to Agent", vi:"Giao cho Agent"},
+  "连接断开，或界面需要重开": {en:"Disconnected or UI must reopen", vi:"Mất kết nối hoặc cần mở lại giao diện"},
+  "精确指出一个位置": {en:"Point to an exact spot", vi:"Chỉ đúng một vị trí"},
+  "默认将 JSON 与原图作为配套文件交付；浏览器不能复制文件时下载 ZIP。勾选「原图嵌入 JSON」后可用单文件交付，完整保留原图编码与像素。「复制 JSON 内容」默认不携带原图信息，旁边的「⋮」可切换携带原图并记住选择；复制文字与文件的选项互不影响。": {en:"Deliver JSON and originals as paired files; ZIP downloads when the browser cannot copy files. Embed originals in JSON for a single file. Copy JSON defaults to no images; ⋮ toggles embedded images independently of file copy.", vi:"Giao JSON và ảnh gốc kèm nhau; tải ZIP khi trình duyệt không sao chép tệp được. Nhúng ảnh gốc trong JSON để một tệp. Sao chép JSON mặc định không ảnh; ⋮ bật/tắt ảnh độc lập với sao chép tệp."},
+  "请 Agent 确认原图存在、非空，并重开同一会话。只看到工具调用时，展开工具卡片；宿主支持时，可点击「在标签页中打开」移到右侧。": {en:"Ask Agent to confirm originals exist and reopen the same session. If you only see tool calls, expand the card; open in a side tab when the host allows.", vi:"Nhờ Agent xác nhận ảnh gốc tồn tại và mở lại cùng phiên. Chỉ thấy lời gọi công cụ thì mở thẻ; host hỗ trợ thì mở tab bên cạnh."},
+  "批注与位移": {en:"Notes and moves", vi:"Ghi chú và di chuyển"},
+  "平移画布": {en:"Pan canvas", vi:"Di chuyển khung vẽ"},
+  "项目文件": {en:"Project file", vi:"Tệp dự án"},
+  "缩放选中组件": {en:"Resize selected component", vi:"Đổi kích thước thành phần đã chọn"},
+  "宿主已接收反馈消息。回到对话查看 Agent 的回复；没有继续时，发送「继续」。": {en:"Host received the feedback message. Check Agent's reply; if idle, send \"continue\".", vi:"Host đã nhận tin phản hồi. Xem phản hồi Agent; nếu im lặng gửi \"tiếp tục\"."},
+  "提供失败提示、当前按钮文字和你导出的 JSON。没有确认图片已加载、反馈已保存或消息已送达，就继续按相应步骤恢复。": {en:"Give the error text, button labels, and exported JSON. Until images load, feedback saves, and messages deliver, keep following the matching recovery step.", vi:"Cung cấp thông báo lỗi, nhãn nút và JSON xuất. Chưa chắc ảnh đã tải, phản hồi đã lưu hoặc tin đã gửi thì tiếp tục bước khôi phục tương ứng."},
+  "提示保存失败，或一直没保存成功": {en:"Save failed or never succeeded", vi:"Lưu thất bại hoặc chưa lưu được"},
+  "图片、视频可直接导入；系统截图与 OCR 使用桌面 EditHere，Agent 也可先截图再传入。": {en:"Import images and video directly; system capture and OCR use desktop EditHere — Agent can capture first too.", vi:"Nhập ảnh và video trực tiếp; chụp hệ thống và OCR dùng EditHere desktop — Agent cũng có thể chụp trước."},
+  "图片空白、未加载，或只看到工具调用": {en:"Blank image, not loaded, or only tool calls visible", vi:"Ảnh trống, chưa tải, hoặc chỉ thấy lời gọi công cụ"},
+  "图片怎么交付？": {en:"How to deliver images?", vi:"Giao ảnh thế nào?"},
+  "图片正在载入，等画面完整显示后再批注。": {en:"Image loading — wait for the full frame before annotating.", vi:"Ảnh đang tải — chờ hiển thị đủ trước khi ghi chú."},
+  "先保存项目并导出 JSON，保留尚未送达的修改。让 Agent 重新打开原批注会话，恢复已保存草稿；不要直接新建会话覆盖这次意见。": {en:"Save project and export JSON for undelivered edits. Have Agent reopen the annotation session and restore drafts — do not start a new session that overwrites this work.", vi:"Lưu dự án và xuất JSON cho chỉnh sửa chưa gửi. Nhờ Agent mở lại phiên ghi chú và khôi phục nháp — đừng tạo phiên mới ghi đè."},
+  "先看反馈按钮和提示，再按对应情况处理。": {en:"Read the feedback button and hints first, then follow the matching case.", vi:"Đọc nút phản hồi và gợi ý trước, rồi làm theo trường hợp tương ứng."},
+  "显示「已保存」只代表反馈落盘；显示「已发送」代表宿主接收消息。Agent 是否已继续，以对话中的回复和修改结果为准。": {en:"\"Saved\" means written to disk; \"Sent\" means the host got the message. Whether Agent continued depends on the chat reply and edits.", vi:"\"Đã lưu\" là ghi đĩa; \"Đã gửi\" là host nhận tin. Agent đã tiếp tục hay chưa xem phản hồi và chỉnh sửa trong hội thoại."},
+  "写要求，标出目标位置": {en:"State requirements and mark targets", vi:"Nêu yêu cầu và đánh dấu vị trí"},
+  "需要让 Agent 排查时": {en:"When Agent must investigate", vi:"Khi cần Agent xử lý sự cố"},
+  "已经保存，但消息发送失败": {en:"Saved but message send failed", vi:"Đã lưu nhưng gửi tin thất bại"},
+  "移动后，补充原因": {en:"After a move, explain why", vi:"Sau khi di chuyển, giải thích lý do"},
+  "遇到问题": {en:"Troubleshooting", vi:"Xử lý sự cố"},
+  "直接保存项目": {en:"Save project directly", vi:"Lưu dự án trực tiếp"},
+  "放入画面": {en:"Add to canvas", vi:"Đưa vào khung vẽ"},
+  "导入，或让 Agent 传图": {en:"Import, or have Agent send images", vi:"Nhập, hoặc nhờ Agent gửi ảnh"},
+  "发送到对话，或手动交付": {en:"Send to the chat or deliver manually", vi:"Gửi vào hội thoại hoặc giao thủ công"},
+  "看全图，也看细节": {en:"See the whole image and the details", vi:"Xem cả ảnh và chi tiết"},
+  "开启「大爆炸」，在已有组件内也能拖框切分。选中自动框或手动切片，点「取消选框」或按 Delete 去掉框。已移动或缩放的内容会复位，原图和文字批注保留。拖动组件或用八个控制点自由拉伸。按住 Shift 或勾选「锁定比例」可等比缩放。点击箭头写说明，在组件布局里可复位选中组件或全部复位。": {en:"With Explode, slice inside components. Pick auto or manual regions; Cancel selection or Delete clears a box. Moves rescale back; originals and text notes stay. Drag or resize with eight handles; Shift or Lock ratio keeps proportion. Click arrows for notes; reset selection or all in layout.", vi:"Với Nổ lớn, cắt trong thành phần. Chọn vùng tự động hoặc thủ công; Hủy khung hoặc Delete xóa khung. Di chuyển được đặt lại; ảnh gốc và ghi chú chữ giữ nguyên. Kéo hoặc kéo 8 nút; Shift hoặc Khóa tỷ lệ giữ tỷ lệ. Bấm mũi tên để ghi chú; đặt lại trong bố cục."},
+  "框选图片中的区域，添加一条文字批注": {en:"Select a region on the image and add a text note", vi:"Khoanh vùng trên ảnh và thêm ghi chú chữ"},
+  "在图片中点击一个位置并添加文字，编号标记指向这个位置": {en:"Click a spot, add text; the numbered pin marks it", vi:"Nhấp một điểm, thêm chữ; ghim đánh số chỉ vị trí"},
+  "组件从左侧移动到右侧，位移箭头连接原位置与目标位置，点击箭头可添加文字": {en:"Component moves left to right; arrow links old and new positions — click the arrow to annotate", vi:"Thành phần chuyển trái sang phải; mũi tên nối vị trí cũ và mới — bấm mũi tên để ghi chú"},
+  "用「智能」单击选块写批注，滚轮切换选块大小。用「智能」或「框」拖出区域，默认添加批注，开启「大爆炸」后则切出可移动的组件。用「选择」拖动批注框或八个控制点，按住 Shift 保持比例。": {en:"Smart: click a block to annotate; scroll changes block level. Smart or Rect drags a region — annotates by default, or slices movable parts with Explode. Select drags notes or handles; Shift keeps ratio.", vi:"Thông minh: nhấp khối để ghi chú; cuộn đổi mức khối. Thông minh hoặc Khung kéo vùng — mặc định ghi chú, hoặc tách phần di chuyển với Nổ lớn. Chọn kéo ghi chú hoặc nút; Shift giữ tỷ lệ."},
+  "顶栏「缩小 / 放大」缩放画布，「适应画布」让整张图可见。组件布局按钮可输入准确的位置和尺寸。": {en:"Toolbar zoom out/in scales the canvas; Fit shows the whole image. Layout inputs exact position and size.", vi:"Thanh công cụ thu/phóng đổi khung vẽ; Vừa khung hiện cả ảnh. Bố cục nhập vị trí và kích thước chính xác."},
+  "「更多工具」里的「复制带批注图片」可粘贴到其他应用，图片剪贴板不可用时会下载 PNG。下载的反馈文件和复制的 JSON 内容包含相同的修改意见。重新导入可打开反馈 ZIP，或同时选择 JSON 与配套图片；校验值不一致的图片不会用于恢复批注。把文件交给 Agent，并说明「按照这些批注修改」。": {en:"More tools → Copy annotated image pastes elsewhere or downloads PNG if the clipboard blocks images. Downloads and copied JSON share the same notes. Re-import via feedback ZIP or JSON plus images; mismatched checksums skip restore. Hand files to Agent with \"apply these notes\".", vi:"Thêm công cụ → Sao chép ảnh có ghi chú dán chỗ khác hoặc tải PNG nếu clipboard chặn ảnh. Tệp tải và JSON sao chép cùng ghi chú. Nhập lại bằng ZIP phản hồi hoặc JSON kèm ảnh; sai checksum không khôi phục. Giao tệp cho Agent kèm \"sửa theo ghi chú\"."}
   };
   const PATTERNS = [
     {re:new RegExp("^收到新截图：(.+)$"), en:"New screenshots: $1", vi:"Ảnh mới: $1"},
@@ -491,16 +555,24 @@
     {re:new RegExp("^截屏 (.+)$"), en:"Capture $1", vi:"Chụp màn hình $1"},
     {re:new RegExp("^手动区域 (\\d+)$"), en:"Manual region $1", vi:"Vùng thủ công $1"},
     {re:new RegExp("^检测区域 (\\d+)$"), en:"Detected region $1", vi:"Vùng phát hiện $1"},
-    {re:new RegExp("^（图片 (\\d+)）$"), en:"(Image $1)", vi:"(Ảnh $1)"}
+    {re:new RegExp("^（图片 (\\d+)）$"), en:"(Image $1)", vi:"(Ảnh $1)"},
+    {re:new RegExp("^（图片 (.+)）$"), en:"(Image $1)", vi:"(Ảnh $1)"},
+    {re:new RegExp("^(\\d+) / (\\d+) 个页面 · $"), en:"$1 / $2 pages · ", vi:"$1 / $2 trang · "},
+    {re:new RegExp("^复制 JSON 与图片 \\(Ctrl / ⌘ \\+ S\\)$"), en:"Copy JSON and images (Ctrl / ⌘ + S)", vi:"Sao chép JSON và ảnh (Ctrl / ⌘ + S)"},
+    {re:new RegExp("^复制 JSON 内容 \\(Ctrl / ⌘ \\+ S\\)$"), en:"Copy JSON content (Ctrl / ⌘ + S)", vi:"Sao chép nội dung JSON (Ctrl / ⌘ + S)"},
+    {re:new RegExp("^保存项目 \\(Ctrl / ⌘ \\+ S\\)$"), en:"Save project (Ctrl / ⌘ + S)", vi:"Lưu dự án (Ctrl / ⌘ + S)"},
+    {re:new RegExp("^查看 JSON 文件 \\(Ctrl / ⌘ \\+ S\\)$"), en:"View JSON file (Ctrl / ⌘ + S)", vi:"Xem tệp JSON (Ctrl / ⌘ + S)"},
+    {re:new RegExp("^复制 JSON 文本（携带原图信息） \\(Ctrl / ⌘ \\+ S\\)$"), en:"Copy JSON text (with embedded images) (Ctrl / ⌘ + S)", vi:"Sao chép JSON (kèm ảnh gốc) (Ctrl / ⌘ + S)"},
+    {re:new RegExp("^复制 JSON 文本（默认不携带原图信息） \\(Ctrl / ⌘ \\+ S\\)$"), en:"Copy JSON (no images by default) (Ctrl / ⌘ + S)", vi:"Sao chép JSON (mặc định không ảnh gốc) (Ctrl / ⌘ + S)"}
   ];
+  const ATTR_NAMES = ['title', 'aria-label', 'placeholder', 'alt', 'value', 'content'];
   const LS_LANG = 'edithere-team-lang';
-  const BRAND_SAME = new Set(['EditHere', 'EditHere Web', 'Agent', 'JSON', 'PNG', 'JPG', 'WebP', 'MP4', 'WebM', 'ZIP', 'DSH', 'Ctrl', 'MiB', 'OCR', 'H.264', 'WebM', 'Video', 'V', 'H', 'B', 'P', 'R', 'C', 'Delete', 'Esc', 'Shift']);
+  const BRAND_SAME = new Set(['EditHere', 'EditHere Web', 'Agent', 'JSON', 'PNG', 'JPG', 'WebP', 'MP4', 'WebM', 'ZIP', 'DSH', 'Ctrl', 'MiB', 'OCR', 'H.264', 'WebM', 'Video', 'V', 'H', 'B', 'P', 'R', 'C', 'Delete', 'Esc', 'Shift', '+']);
   const SKIP_SELECTORS = [
     '.notes', '.note-card', '.note-card p', '.group-note', '.group-note p',
-    '.pins', '.pins button', '#toast', '#json-preview', '#note-text', '#group-note-text',
+    '#json-preview', '#note-text', '#group-note-text',
     '#recognized-text', '.recognized-text span', '#pages-editor input',
-    '#validation-message', '#page-description', '#media-name', '#media-meta', '#set-meta', '#json-summary',
-    '#note-location', '#coords', '#time', '#hover-level', '.page-title', '#set-name'
+    '#page-description', '#media-name', '.page-title', '#set-name'
   ];
 
   let lang = (() => {
@@ -531,13 +603,48 @@
     return null;
   }
 
+  let dictKeysSorted;
+  function dictKeysByLength() {
+    if (!dictKeysSorted) dictKeysSorted = Object.keys(DICT).filter((k) => k.length >= 2).sort((a, b) => b.length - a.length);
+    return dictKeysSorted;
+  }
+
+  function replaceFragments(text) {
+    let result = text;
+    for (const key of dictKeysByLength()) {
+      if (!result.includes(key)) continue;
+      const rep = lang === 'vi' ? DICT[key].vi : DICT[key].en;
+      result = result.split(key).join(rep);
+    }
+    return result;
+  }
+
   function translate(zh) {
-    if (!zh || !/[\u4e00-\u9fff]/.test(zh)) return zh;
+    if (!zh) return zh;
     const trimmed = zh.trim();
-  const exact = DICT[trimmed] || DICT[zh];
-    const pair = exact || patternHit(trimmed) || patternHit(zh);
-    if (!pair) return zh;
-    return lang === 'vi' ? pair.vi : pair.en;
+    const exact = DICT[trimmed] || DICT[zh];
+    if (exact) return lang === 'vi' ? exact.vi : exact.en;
+    if (!/[\u4e00-\u9fff]/.test(zh)) return zh;
+    let pair = patternHit(trimmed) || patternHit(zh);
+    if (pair) return lang === 'vi' ? pair.vi : pair.en;
+    const mShortcut = zh.match(/^(.+) \(Ctrl \/ ⌘ \+ S\)$/);
+    if (mShortcut) {
+      const inner = translate(mShortcut[1]);
+      if (inner !== mShortcut[1]) return inner + ' (Ctrl / ⌘ + S)';
+    }
+    const mValidation = zh.match(/^(.*)批注 (\d+)：([\s\S]+)$/);
+    if (mValidation) {
+      const loc = mValidation[1] ? translate(mValidation[1]) : '';
+      const msg = translate(mValidation[3]);
+      const noteWord = lang === 'vi' ? 'Ghi chú' : 'Note';
+      if (msg !== mValidation[3] || loc !== mValidation[1]) return loc + noteWord + ' ' + mValidation[2] + ': ' + msg;
+    }
+    let result = replaceFragments(zh);
+    if (!/[\u4e00-\u9fff]/.test(result)) return result;
+    pair = patternHit(result.trim()) || patternHit(result);
+    if (pair) return lang === 'vi' ? pair.vi : pair.en;
+    result = replaceFragments(result);
+    return /[\u4e00-\u9fff]/.test(result) ? zh : result;
   }
 
   const TRANSLATIONS_BRIDGE = {
@@ -588,11 +695,25 @@
     return translate(key);
   }
 
-  function shouldSkip(node) {
+  function shouldSkipText(node) {
     if (!node || node.nodeType !== 1) return false;
-    if (node.matches('textarea, input, [contenteditable="true"]')) return true;
+    if (node.matches('script, style, noscript')) return true;
+    if (node.closest('script, style, noscript')) return true;
+    if (node.matches('textarea, input:not([type=button]):not([type=submit]):not([type=range]), [contenteditable="true"]')) return true;
+    // App-generated default names ("组图", "组图 组图") are not user content: translate them.
+    if (/^\s*组图(\s+组图)*\s*$/.test(node.textContent || '')) return false;
     for (const sel of SKIP_SELECTORS) if (node.closest(sel)) return true;
     return false;
+  }
+
+  function shouldSkipAttr(node, name) {
+    if (!node || node.nodeType !== 1) return false;
+    if (name === 'placeholder') return false;
+    if (name === 'aria-label' || name === 'title' || name === 'alt') return false;
+    if (name === 'content' && node.matches('meta[name="description"], meta[property="og:description"]')) return false;
+    if (name === 'value' && node.matches('button, input[type=button], input[type=submit]')) return false;
+    if (name === 'value' || name === 'content') return true;
+    return shouldSkipText(node);
   }
 
   function rememberText(node, value) {
@@ -609,9 +730,9 @@
   }
 
   function applyText(node) {
-    if (shouldSkip(node) || !node.textContent) return;
+    if (shouldSkipText(node) || !node.textContent) return;
     const raw = node.textContent;
-    if (!/[\u4e00-\u9fff]/.test(raw)) return;
+    if (!(DICT[raw.trim()] || /[\u4e00-\u9fff]/.test(raw))) return;
     const lead = raw.match(/^\s*/)[0];
     const trail = raw.match(/\s*$/)[0];
     const core = raw.trim();
@@ -622,7 +743,7 @@
   }
 
   function applyAttr(node, name) {
-    if (shouldSkip(node) || !node.hasAttribute(name)) return;
+    if (shouldSkipAttr(node, name) || !node.hasAttribute(name)) return;
     const raw = node.getAttribute(name);
     if (!raw || !/[\u4e00-\u9fff]/.test(raw)) return;
     rememberAttr(node, name, raw);
@@ -633,8 +754,10 @@
   function walk(root) {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       acceptNode(n) {
-        if (!n.textContent || !/[\u4e00-\u9fff]/.test(n.textContent)) return NodeFilter.FILTER_REJECT;
-        if (shouldSkip(n.parentElement)) return NodeFilter.FILTER_REJECT;
+        const t = n.textContent;
+        if (!t) return NodeFilter.FILTER_REJECT;
+        if (!(DICT[t.trim()] || /[\u4e00-\u9fff]/.test(t))) return NodeFilter.FILTER_REJECT;
+        if (shouldSkipText(n.parentElement)) return NodeFilter.FILTER_REJECT;
         return NodeFilter.FILTER_ACCEPT;
       },
     });
@@ -652,11 +775,25 @@
       if (out !== core) n.textContent = lead + out + trail;
     }
     if (root.nodeType === 1) {
-      for (const name of ['title', 'aria-label', 'placeholder', 'alt']) applyAttr(root, name);
-      for (const el of root.querySelectorAll('[title],[aria-label],[placeholder],[alt]')) {
-        for (const name of ['title', 'aria-label', 'placeholder', 'alt']) applyAttr(el, name);
-      }
+      const attrSel = ATTR_NAMES.map((a) => `[${a}]`).join(',');
+      const nodes = new Set([root]);
+      if (attrSel) for (const el of root.querySelectorAll(attrSel)) nodes.add(el);
+      for (const el of root.querySelectorAll('button, input[type=button], input[type=submit], option')) nodes.add(el);
+      for (const el of nodes) for (const name of ATTR_NAMES) applyAttr(el, name);
     }
+  }
+
+  let pseudoStyleEl;
+
+  function applyPseudoContentFixes() {
+    const text = translate('暂无批注帧');
+    const css = `#frame-list:empty:after{content:'${text.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}' !important;}`;
+    if (!pseudoStyleEl) {
+      pseudoStyleEl = document.createElement('style');
+      pseudoStyleEl.setAttribute('data-team-i18n-pseudo', '');
+      document.head.append(pseudoStyleEl);
+    }
+    pseudoStyleEl.textContent = css;
   }
 
   function applyAll() {
@@ -664,7 +801,9 @@
     applying = true;
     try {
       document.documentElement.lang = lang;
+      walk(document.head);
       walk(document.body);
+      applyPseudoContentFixes();
       if (document.title && /[\u4e00-\u9fff]/.test(document.title)) {
         const base = originalText.get(document.head) || document.title;
         document.title = translate(base);
@@ -702,9 +841,9 @@
   const observer = new MutationObserver((records) => {
     if (applying) return;
     for (const record of records) {
-      if (record.type === 'characterData' && record.target.parentElement && !shouldSkip(record.target.parentElement)) {
+      if (record.type === 'characterData' && record.target.parentElement && !shouldSkipText(record.target.parentElement)) {
         applyText(record.target.parentElement);
-      } else if (record.type === 'attributes' && record.target.nodeType === 1) {
+      } else if (record.type === 'attributes' && record.target.nodeType === 1 && ATTR_NAMES.includes(record.attributeName)) {
         applyAttr(record.target, record.attributeName);
       } else if (record.type === 'childList') {
         for (const node of record.addedNodes) {
@@ -715,7 +854,23 @@
     }
   });
 
+  function hookDialogs() {
+    if (typeof globalThis.alert === 'function') {
+      const orig = globalThis.alert.bind(globalThis);
+      globalThis.alert = (msg) => orig(translate(String(msg ?? '')));
+    }
+    if (typeof globalThis.confirm === 'function') {
+      const orig = globalThis.confirm.bind(globalThis);
+      globalThis.confirm = (msg) => orig(translate(String(msg ?? '')));
+    }
+    if (typeof globalThis.prompt === 'function') {
+      const orig = globalThis.prompt.bind(globalThis);
+      globalThis.prompt = (msg, def) => orig(translate(String(msg ?? '')), def);
+    }
+  }
+
   function boot() {
+    hookDialogs();
     mountSwitcher();
     applyAll();
     observer.observe(document.documentElement, {
@@ -723,7 +878,7 @@
       subtree: true,
       characterData: true,
       attributes: true,
-      attributeFilter: ['title', 'aria-label', 'placeholder', 'alt'],
+      attributeFilter: ATTR_NAMES,
     });
   }
 
