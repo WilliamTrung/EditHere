@@ -839,8 +839,8 @@ try {
     if ($Portable -eq '0') {
         try { $script:integrationLock=[IO.File]::Open((Join-Path $DataRoot 'integration.lock'),[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None) }
         catch [IO.IOException] {
-            Handoff-Status 'failed' 'Another EditHere install or uninstall is modifying this user's system settings.'
-            [Console]::Error.WriteLine('Another EditHere install or uninstall is modifying this user's system settings.')
+            Handoff-Status 'failed' 'Another EditHere install or uninstall is modifying system settings for this user.'
+            [Console]::Error.WriteLine('Another EditHere install or uninstall is modifying system settings for this user.')
             Cleanup-Handoff
             exit 2
         }
