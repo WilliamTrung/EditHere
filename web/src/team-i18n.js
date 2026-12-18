@@ -491,24 +491,16 @@
     {re:new RegExp("^截屏 (.+)$"), en:"Capture $1", vi:"Chụp màn hình $1"},
     {re:new RegExp("^手动区域 (\\d+)$"), en:"Manual region $1", vi:"Vùng thủ công $1"},
     {re:new RegExp("^检测区域 (\\d+)$"), en:"Detected region $1", vi:"Vùng phát hiện $1"},
-    {re:new RegExp("^（图片 (\\d+)）$"), en:"(Image $1)", vi:"(Ảnh $1)"},
-    {re:new RegExp("^（图片 (.+)）$"), en:"(Image $1)", vi:"(Ảnh $1)"},
-    {re:new RegExp("^(\\d+) / (\\d+) 个页面 · $"), en:"$1 / $2 pages · ", vi:"$1 / $2 trang · "},
-    {re:new RegExp("^复制 JSON 与图片 \\(Ctrl / ⌘ \\+ S\\)$"), en:"Copy JSON and images (Ctrl / ⌘ + S)", vi:"Sao chép JSON và ảnh (Ctrl / ⌘ + S)"},
-    {re:new RegExp("^复制 JSON 内容 \\(Ctrl / ⌘ \\+ S\\)$"), en:"Copy JSON content (Ctrl / ⌘ + S)", vi:"Sao chép nội dung JSON (Ctrl / ⌘ + S)"},
-    {re:new RegExp("^保存项目 \\(Ctrl / ⌘ \\+ S\\)$"), en:"Save project (Ctrl / ⌘ + S)", vi:"Lưu dự án (Ctrl / ⌘ + S)"},
-    {re:new RegExp("^查看 JSON 文件 \\(Ctrl / ⌘ \\+ S\\)$"), en:"View JSON file (Ctrl / ⌘ + S)", vi:"Xem tệp JSON (Ctrl / ⌘ + S)"},
-    {re:new RegExp("^复制 JSON 文本（携带原图信息） \\(Ctrl / ⌘ \\+ S\\)$"), en:"Copy JSON text (with embedded images) (Ctrl / ⌘ + S)", vi:"Sao chép JSON (kèm ảnh gốc) (Ctrl / ⌘ + S)"},
-    {re:new RegExp("^复制 JSON 文本（默认不携带原图信息） \\(Ctrl / ⌘ \\+ S\\)$"), en:"Copy JSON (no images by default) (Ctrl / ⌘ + S)", vi:"Sao chép JSON (mặc định không ảnh gốc) (Ctrl / ⌘ + S)"}
+    {re:new RegExp("^（图片 (\\d+)）$"), en:"(Image $1)", vi:"(Ảnh $1)"}
   ];
-  const ATTR_NAMES = ['title', 'aria-label', 'placeholder', 'alt', 'value'];
   const LS_LANG = 'edithere-team-lang';
   const BRAND_SAME = new Set(['EditHere', 'EditHere Web', 'Agent', 'JSON', 'PNG', 'JPG', 'WebP', 'MP4', 'WebM', 'ZIP', 'DSH', 'Ctrl', 'MiB', 'OCR', 'H.264', 'WebM', 'Video', 'V', 'H', 'B', 'P', 'R', 'C', 'Delete', 'Esc', 'Shift']);
   const SKIP_SELECTORS = [
     '.notes', '.note-card', '.note-card p', '.group-note', '.group-note p',
-    '#json-preview', '#note-text', '#group-note-text',
+    '.pins', '.pins button', '#toast', '#json-preview', '#note-text', '#group-note-text',
     '#recognized-text', '.recognized-text span', '#pages-editor input',
-    '#page-description', '#media-name', '.page-title', '#set-name'
+    '#validation-message', '#page-description', '#media-name', '#media-meta', '#set-meta', '#json-summary',
+    '#note-location', '#coords', '#time', '#hover-level', '.page-title', '#set-name'
   ];
 
   let lang = (() => {
@@ -539,46 +531,13 @@
     return null;
   }
 
-  let dictKeysSorted;
-  function dictKeysByLength() {
-    if (!dictKeysSorted) dictKeysSorted = Object.keys(DICT).filter((k) => k.length >= 2).sort((a, b) => b.length - a.length);
-    return dictKeysSorted;
-  }
-
-  function replaceFragments(text) {
-    let result = text;
-    for (const key of dictKeysByLength()) {
-      if (!result.includes(key)) continue;
-      const rep = lang === 'vi' ? DICT[key].vi : DICT[key].en;
-      result = result.split(key).join(rep);
-    }
-    return result;
-  }
-
   function translate(zh) {
     if (!zh || !/[\u4e00-\u9fff]/.test(zh)) return zh;
     const trimmed = zh.trim();
-    const exact = DICT[trimmed] || DICT[zh];
-    let pair = exact || patternHit(trimmed) || patternHit(zh);
-    if (pair) return lang === 'vi' ? pair.vi : pair.en;
-    const mShortcut = zh.match(/^(.+) \(Ctrl \/ ⌘ \+ S\)$/);
-    if (mShortcut) {
-      const inner = translate(mShortcut[1]);
-      if (inner !== mShortcut[1]) return inner + ' (Ctrl / ⌘ + S)';
-    }
-    const mValidation = zh.match(/^(.*)批注 (\d+)：([\s\S]+)$/);
-    if (mValidation) {
-      const loc = mValidation[1] ? translate(mValidation[1]) : '';
-      const msg = translate(mValidation[3]);
-      const noteWord = lang === 'vi' ? 'Ghi chú' : 'Note';
-      if (msg !== mValidation[3] || loc !== mValidation[1]) return loc + noteWord + ' ' + mValidation[2] + ': ' + msg;
-    }
-    let result = replaceFragments(zh);
-    if (!/[\u4e00-\u9fff]/.test(result)) return result;
-    pair = patternHit(result.trim()) || patternHit(result);
-    if (pair) return lang === 'vi' ? pair.vi : pair.en;
-    result = replaceFragments(result);
-    return /[\u4e00-\u9fff]/.test(result) ? zh : result;
+  const exact = DICT[trimmed] || DICT[zh];
+    const pair = exact || patternHit(trimmed) || patternHit(zh);
+    if (!pair) return zh;
+    return lang === 'vi' ? pair.vi : pair.en;
   }
 
   const TRANSLATIONS_BRIDGE = {
@@ -629,19 +588,11 @@
     return translate(key);
   }
 
-  function shouldSkipText(node) {
+  function shouldSkip(node) {
     if (!node || node.nodeType !== 1) return false;
-    if (node.matches('textarea, input:not([type=button]):not([type=submit]):not([type=range]), [contenteditable="true"]')) return true;
+    if (node.matches('textarea, input, [contenteditable="true"]')) return true;
     for (const sel of SKIP_SELECTORS) if (node.closest(sel)) return true;
     return false;
-  }
-
-  function shouldSkipAttr(node, name) {
-    if (!node || node.nodeType !== 1) return false;
-    if (name === 'placeholder') return false;
-    if (name === 'value' && node.matches('button, input[type=button], input[type=submit]')) return false;
-    if (name === 'value') return true;
-    return shouldSkipText(node);
   }
 
   function rememberText(node, value) {
@@ -658,7 +609,7 @@
   }
 
   function applyText(node) {
-    if (shouldSkipText(node) || !node.textContent) return;
+    if (shouldSkip(node) || !node.textContent) return;
     const raw = node.textContent;
     if (!/[\u4e00-\u9fff]/.test(raw)) return;
     const lead = raw.match(/^\s*/)[0];
@@ -671,7 +622,7 @@
   }
 
   function applyAttr(node, name) {
-    if (shouldSkipAttr(node, name) || !node.hasAttribute(name)) return;
+    if (shouldSkip(node) || !node.hasAttribute(name)) return;
     const raw = node.getAttribute(name);
     if (!raw || !/[\u4e00-\u9fff]/.test(raw)) return;
     rememberAttr(node, name, raw);
@@ -683,7 +634,7 @@
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       acceptNode(n) {
         if (!n.textContent || !/[\u4e00-\u9fff]/.test(n.textContent)) return NodeFilter.FILTER_REJECT;
-        if (shouldSkipText(n.parentElement)) return NodeFilter.FILTER_REJECT;
+        if (shouldSkip(n.parentElement)) return NodeFilter.FILTER_REJECT;
         return NodeFilter.FILTER_ACCEPT;
       },
     });
@@ -701,11 +652,10 @@
       if (out !== core) n.textContent = lead + out + trail;
     }
     if (root.nodeType === 1) {
-      const attrSel = ATTR_NAMES.map((a) => `[${a}]`).join(',');
-      const nodes = new Set([root]);
-      if (attrSel) for (const el of root.querySelectorAll(attrSel)) nodes.add(el);
-      for (const el of root.querySelectorAll('button, input[type=button], input[type=submit], option')) nodes.add(el);
-      for (const el of nodes) for (const name of ATTR_NAMES) applyAttr(el, name);
+      for (const name of ['title', 'aria-label', 'placeholder', 'alt']) applyAttr(root, name);
+      for (const el of root.querySelectorAll('[title],[aria-label],[placeholder],[alt]')) {
+        for (const name of ['title', 'aria-label', 'placeholder', 'alt']) applyAttr(el, name);
+      }
     }
   }
 
@@ -752,9 +702,9 @@
   const observer = new MutationObserver((records) => {
     if (applying) return;
     for (const record of records) {
-      if (record.type === 'characterData' && record.target.parentElement && !shouldSkipText(record.target.parentElement)) {
+      if (record.type === 'characterData' && record.target.parentElement && !shouldSkip(record.target.parentElement)) {
         applyText(record.target.parentElement);
-      } else if (record.type === 'attributes' && record.target.nodeType === 1 && ATTR_NAMES.includes(record.attributeName)) {
+      } else if (record.type === 'attributes' && record.target.nodeType === 1) {
         applyAttr(record.target, record.attributeName);
       } else if (record.type === 'childList') {
         for (const node of record.addedNodes) {
@@ -765,23 +715,7 @@
     }
   });
 
-  function hookDialogs() {
-    if (typeof globalThis.alert === 'function') {
-      const orig = globalThis.alert.bind(globalThis);
-      globalThis.alert = (msg) => orig(translate(String(msg ?? '')));
-    }
-    if (typeof globalThis.confirm === 'function') {
-      const orig = globalThis.confirm.bind(globalThis);
-      globalThis.confirm = (msg) => orig(translate(String(msg ?? '')));
-    }
-    if (typeof globalThis.prompt === 'function') {
-      const orig = globalThis.prompt.bind(globalThis);
-      globalThis.prompt = (msg, def) => orig(translate(String(msg ?? '')), def);
-    }
-  }
-
   function boot() {
-    hookDialogs();
     mountSwitcher();
     applyAll();
     observer.observe(document.documentElement, {
@@ -789,7 +723,7 @@
       subtree: true,
       characterData: true,
       attributes: true,
-      attributeFilter: ATTR_NAMES,
+      attributeFilter: ['title', 'aria-label', 'placeholder', 'alt'],
     });
   }
 
