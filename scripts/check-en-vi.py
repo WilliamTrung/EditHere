@@ -33,6 +33,13 @@ BRAND_TOKENS = frozenset(
 )
 
 
+INVISIBLE_RE = re.compile("[\u00ad\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]")
+EN_FUNCTION_WORDS = frozenset(
+    "the a an and or of to in on at for with from by is are was were be been this that these those "
+    "your you it its not could cannot can will would should please there here than then into".split()
+)
+
+
 def placeholder_set(text: str) -> frozenset[str]:
     return frozenset(PLACEHOLDER_RE.findall(text or ""))
 
@@ -88,7 +95,16 @@ def check_ts(path: Path, lang: str) -> int:
                 f"{sorted(placeholder_set(source))} vs {sorted(placeholder_set(translation))}"
             )
         if lang == "vi":
-            letters = re.findall(r"[A-Za-z]{3,}", translation)
+            # Invisible characters (zero-width, bidi, soft hyphen) can hide untranslated English.
+            if INVISIBLE_RE.search(translation):
+                errors.append(f"{loc}: contains invisible/zero-width characters")
+                continue
+            plain = re.sub(r"<[^>]+>", "", translation)
+            english = [w for w in re.findall(r"[A-Za-z]+", plain) if w.lower() in EN_FUNCTION_WORDS]
+            if len(english) >= 2:
+                errors.append(f"{loc}: English words in Vietnamese text: {english[:5]}")
+                continue
+            letters = re.findall(r"[A-Za-z]{3,}", plain)
             if letters:
                 with_diacritic = sum(1 for w in letters if VI_DIACRITIC_RE.search(w))
                 if with_diacritic / len(letters) < 0.70:
