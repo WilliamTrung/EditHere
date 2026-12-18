@@ -1,0 +1,6 @@
+# Allow-list: the image needs only the team hub and the built team page.
+*
+!team/
+!web/EditHere.team.html
+team/data
+team/tests

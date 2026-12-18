@@ -295,8 +295,9 @@ export function createMcpHttpHandler({adminToken, bearerEqual, readBody, json, s
     }
     const origin = req.headers.origin;
     if (origin !== undefined && origin !== null && origin !== '') {
-      const expected = req.headers.host ? `http://${req.headers.host}` : `http://127.0.0.1:${actualPort}`;
-      if (origin !== expected) {
+      // Behind a TLS-terminating proxy (Cloudflare) browsers send https://<host>.
+      const host = req.headers.host || `127.0.0.1:${actualPort}`;
+      if (origin !== `http://${host}` && origin !== `https://${host}`) {
         res.writeHead(403, {'Content-Type': 'application/json; charset=utf-8'});
         res.end(JSON.stringify({error: 'forbidden origin'}));
         return;

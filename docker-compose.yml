@@ -1,0 +1,24 @@
+# EditHere team hub — deployed by cicd-polling-job (compose-build) on msi.
+# Secrets come from --env-file ~/dev/shared/edithere-team/secrets/deploy.env.
+name: edithere-team
+services:
+  edithere-team:
+    build:
+      context: .
+      dockerfile: Dockerfile.team
+    image: edithere-team:local
+    container_name: edithere-team
+    restart: unless-stopped
+    environment:
+      TEAM_ADMIN_TOKEN: ${TEAM_ADMIN_TOKEN:?TEAM_ADMIN_TOKEN is required}
+      TEAM_SUBMIT_KEY: ${TEAM_SUBMIT_KEY:-}
+      TEAM_DRAFTS: ${TEAM_DRAFTS:-1}
+    volumes:
+      - edithere-team-data:/data
+    networks:
+      - proxy-net
+volumes:
+  edithere-team-data: {}
+networks:
+  proxy-net:
+    external: true
