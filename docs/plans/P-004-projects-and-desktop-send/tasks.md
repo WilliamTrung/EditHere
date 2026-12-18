@@ -28,24 +28,28 @@ Implement design.md sections Data, HTTP contracts, MCP, CLI / handoff, Inbox. Fi
 ---
 
 ## T-02 — Web bridge: project/screen send dialog
-- **Status:** todo
+- **Status:** merged
 - **Assignee:** any
 - **Lane:** parallel
 - **Depends on:** T-01
-- **Attempts:** 0
-- **Updated:** —
+- **Attempts:** 1
+- **Updated:** 2026-12-18T07:12:00Z
 
 ### Description
 Implement design.md "Web bridge". Files: web/src/team-bridge.js, web/src/team-i18n.js, rebuilt web/EditHere.team.html, team/tests (bridge/i18n tests extended: new strings have en+vi without CJK). Do not edit upstream web sources.
 
 ### Acceptance criteria
-- [ ] `node web/build.cjs` OK, `web/EditHere.html` unchanged; `node --test team/tests/*.test.mjs` passes.
+- [x] `node web/build.cjs` OK, `web/EditHere.html` unchanged; `node --test team/tests/*.test.mjs` passes.
 
 ### Solution
 
 ### Feedback
 
 ### Recap
+- **Commit:** 18ebabb48bd9084c79e27fc1d959e744a8e67eff
+- **Files:** web/src/team-bridge.js, web/src/team-i18n.js, web/EditHere.team.html, team/tests/bridge.test.mjs, team/tests/i18n.test.mjs
+- **Commands:** `node web/build.cjs` → OK (EditHere.team.html rebuilt); `git diff --quiet web/EditHere.html` → unchanged; `node --test team/tests/*.test.mjs` → 38 pass; `node --check` on bridge/i18n + new test edits → OK
+- **Criteria:** build + main HTML unchanged PASS; team tests PASS
 
 ---
 
