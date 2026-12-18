@@ -308,7 +308,7 @@ jobs:
           import os, re, pathlib
 
           version = os.environ["VERSION"]
-          translated = pathlib.Path("docs/releases/%s.md" % version)
+          translated = pathlib.Path("docs/releases/%s.en.md" % version)
 
           sw = "**简体中文** · [English](#english)"
           en_heading = "## English"
