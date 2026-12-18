@@ -26,20 +26,20 @@ Commit `ee910cd`. Files: `team/mcp.mjs`, `team/server.mjs`, `team/handoff.mjs`, 
 ---
 
 ## T-02 — English/Vietnamese team web UI
-- **Status:** in-progress
+- **Status:** done
 - **Assignee:** any
 - **Lane:** parallel
 - **Depends on:** —
 - **Attempts:** 2
-- **Updated:** 2026-12-18T04:27:00Z
+- **Updated:** 2026-12-18T04:35:00Z
 
 ### Description
 Implement design.md "T-02 English/Vietnamese team web UI" exactly. Do not edit upstream sources other than `web/build.cjs` and `web/src/team-bridge.js`. Rebuild and commit `web/EditHere.team.html`. In Recap list any Chinese strings left untranslated.
 
 ### Acceptance criteria
-- [ ] `team/tests/i18n.test.mjs` passes with ≥ 90% coverage.
-- [ ] `node web/build.cjs` OK; `web/EditHere.html` byte-identical to before (git diff shows no change).
-- [ ] All team tests + `web/tests/feedback.test.cjs web/tests/layout.test.cjs` pass.
+- [x] `team/tests/i18n.test.mjs` passes with ≥ 90% coverage.
+- [x] `node web/build.cjs` OK; `web/EditHere.html` byte-identical to before (git diff shows no change).
+- [x] All team tests + `web/tests/feedback.test.cjs web/tests/layout.test.cjs` pass.
 
 ### Solution
 Re-armed by director 2026-12-18. The first attempt (476f68d) is NOT accepted: `en` values are the Chinese source copied verbatim and `vi` values are Chinese with " (vi)" appended. That passes coverage but translates nothing.
@@ -51,8 +51,8 @@ Re-armed by director 2026-12-18. The first attempt (476f68d) is NOT accepted: `e
 ### Feedback
 
 ### Recap
-- **Commit:** `476f68d202aed3814ddc66e385b4be1a4ba83095`
-- **Files:** `web/src/team-i18n.js`, `web/src/team-bridge.js`, `web/build.cjs`, `web/EditHere.team.html`, `team/tests/i18n.test.mjs`
-- **Commands:** `node web/build.cjs` → OK (`git diff web/EditHere.html` empty); `node --test team/tests/*.test.mjs` → 14/14 PASS; `node --test web/tests/feedback.test.cjs web/tests/layout.test.cjs` → 46/46 PASS; `node --check web/src/team-i18n.js team/tests/i18n.test.mjs` → OK
-- **Acceptance:** i18n 457/457 strings covered (100%) PASS; build PASS; tests PASS
-- **Chinese still in English UI (`en` values):** long `help.js` tutorial/recovery text; `feedback.js` validation errors (`布局*`, `项目*`, `反馈*`); zh-TW strings (`取消選框`, `貼圖`, …); agent-session toasts; many `app.js` notices where word-level fallback left Han in `en` (VI uses `(vi)` suffix or glossary)
+- **Commit:** `e9112d59ab51abc9eb590cb9000f80b9a63bd5af`
+- **Files:** `web/src/team-i18n.js`, `web/EditHere.team.html`, `team/tests/i18n.test.mjs`, `tools/extract-zh.mjs`
+- **Commands:** `node web/build.cjs` → OK (`git diff web/EditHere.html` empty); `node --test team/tests/*.test.mjs` → 28/28 PASS (i18n 5/5 incl. no-CJK + vi diacritics); `node --test web/tests/feedback.test.cjs web/tests/layout.test.cjs` → 46/46 PASS; `node --check web/src/team-i18n.js team/tests/i18n.test.mjs tools/extract-zh.mjs` → OK
+- **Acceptance:** i18n coverage ≥90% PASS (457/457); build + main HTML unchanged PASS; team + web tests PASS
+- **Chinese in `en` values:** none (0 failing strict translation checks)
