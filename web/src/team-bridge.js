@@ -11,7 +11,7 @@
   const API = '/api';
   let hub = false;
   let sending = false;
-  let clientId = randomHex(32);
+  let clientId = randomHex(16);
   let draftTimer = null;
   let lastDraftRevision = -1;
   let submitKey = localStorage.getItem(LS_KEY) || '';
@@ -188,7 +188,7 @@
       const result = await apiFetch('/feedback', {method: 'POST', body});
       const count = result.summary?.annotations ?? 0;
       app.notify('Sent to team as #' + result.id + ' — ' + count + ' notes');
-      clientId = randomHex(32);
+      clientId = randomHex(16);
       lastDraftRevision = -1;
       document.body.dataset.teamDraft = 'sent';
     } catch (error) {

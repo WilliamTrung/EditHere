@@ -58,6 +58,23 @@ function walkAnnotations(value, out) {
   }
 }
 
+// Image-set exports name companion files in pageIndex/pages[].imageFile. After
+// embedded images become page-<k> files, point those names at the real files.
+function relinkImageFiles(value) {
+  if (!value || typeof value !== 'object' || !Array.isArray(value.pages)) return;
+  const fileById = new Map();
+  for (const page of value.pages) {
+    const file = page?.feedback?.image?.file;
+    if (page && typeof page.id === 'string' && typeof file === 'string') fileById.set(page.id, file);
+  }
+  for (const list of [value.pageIndex, value.pages]) {
+    if (!Array.isArray(list)) continue;
+    for (const entry of list) {
+      if (entry && typeof entry.imageFile === 'string' && fileById.has(entry.id)) entry.imageFile = fileById.get(entry.id);
+    }
+  }
+}
+
 function convertEmbedded(value, writeImage) {
   if (value === null || value === undefined) return value;
   if (Array.isArray(value)) return value.map((item) => convertEmbedded(item, writeImage));
@@ -89,6 +106,7 @@ export function writeHandoff({meta, feedback, annotatedPngs}, outDir) {
     return name;
   };
   const converted = convertEmbedded(structuredClone(feedback), writeImage);
+  relinkImageFiles(converted);
   fs.writeFileSync(path.join(outDir, 'feedback.json'), JSON.stringify(converted, null, 2));
   if (Array.isArray(annotatedPngs)) {
     for (const item of annotatedPngs) {
