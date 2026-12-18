@@ -118,3 +118,32 @@ Live check found CJK left in the team page (web/EditHere.team.html) in both EN a
 ### Feedback
 
 ### Recap
+
+---
+
+## T-06 — Repo docs in English
+- **Status:** todo
+- **Assignee:** any
+- **Lane:** parallel
+- **Depends on:** —
+- **Attempts:** 0
+- **Updated:** —
+
+### Description
+User: "also translate the repo docs to english". Every Markdown / text document in the repo becomes English: README.md, CHANGELOG.md, CONTRIBUTING.md, LICENSING.md, COMMERCIAL-LICENSE.md, TRADEMARK-POLICY.md, CLA.md, cla/**, docs/** (incl. docs/releases/**; skip docs/plans/**), web/*.md, dsh/README.md, ui-preview/**/*.md, .github/** templates, tools/**/README*, features/**/README*, any *.txt docs. Excluded (other tasks own them): connector/**, skills-src/**, trae-plugin/**, packaging/**, app/**, frontend/**.
+Rules:
+- Where `X.en.md` exists next to `X.md`: make `X.md` the English version (start from X.en.md, add anything only the Chinese one has), delete `X.en.md`, and update every link to `X.en.md` repo-wide (grep). Remove "中文 / English" language switch lines.
+- Legal docs (LICENSING, COMMERCIAL-LICENSE, TRADEMARK-POLICY, CLA, cla/**): translate faithfully, and add at the top: "English translation of the upstream document. The upstream original (https://github.com/Inginnng/EditHere) is the authoritative version." Do not change meaning.
+- Keep code blocks, commands, paths, anchors working (fix in-doc anchor links whose heading text changed).
+- File names with CJK (e.g. tools/icon-review/EditHere图标方案.html is HTML, not a doc: leave it) — doc files only.
+- Do not use a machine-translation service; write the English yourself.
+
+### Acceptance criteria
+- [ ] `python -X utf8 -c` scan (or scripts/check-en-vi.py scan if present) over the in-scope paths → 0 CJK lines (list any exception with reason in Recap).
+- [ ] No broken relative links to renamed/deleted .en.md files (grep shows none).
+
+### Solution
+
+### Feedback
+
+### Recap
