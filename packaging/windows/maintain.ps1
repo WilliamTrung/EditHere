@@ -864,11 +864,13 @@ try {
     }
     if ($script:isFixture) {
         $shellRoot=Join-Path $ScopeRoot 'Shell'
-        $script:shortcutPaths=@((Join-Path $shellRoot 'Programs\EditHere\EditHere.lnk'),(Join-Path $shellRoot 'Programs\EditHere\卸载 EditHere.lnk'),(Join-Path $shellRoot 'Desktop\EditHere.lnk'))
+        # Team build: ASCII shortcut names. WScript.Shell cannot save a .lnk whose name is outside the
+        # system ANSI code page, so the upstream Chinese uninstall name failed on non-Chinese Windows.
+        $script:shortcutPaths=@((Join-Path $shellRoot 'Programs\EditHere\EditHere.lnk'),(Join-Path $shellRoot 'Programs\EditHere\Uninstall EditHere.lnk'),(Join-Path $shellRoot 'Desktop\EditHere.lnk'))
     } else {
         $programs=[Environment]::GetFolderPath('Programs')
         $desktopPath=[Environment]::GetFolderPath('DesktopDirectory')
-        $script:shortcutPaths=@((Join-Path $programs 'EditHere\EditHere.lnk'),(Join-Path $programs 'EditHere\卸载 EditHere.lnk'),(Join-Path $desktopPath 'EditHere.lnk'))
+        $script:shortcutPaths=@((Join-Path $programs 'EditHere\EditHere.lnk'),(Join-Path $programs 'EditHere\Uninstall EditHere.lnk'),(Join-Path $desktopPath 'EditHere.lnk'))
     }
     if ([IO.File]::Exists($script:journalPath)) {
         $script:journal=Read-Json $script:journalPath
