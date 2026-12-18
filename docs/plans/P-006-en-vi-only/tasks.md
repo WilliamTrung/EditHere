@@ -49,25 +49,30 @@ design.md "Desktop Qt Vietnamese (T-02)". Fill app/translations/edithere_vi.ts.
 ---
 
 ## T-03 — B2 workbench: EN/VI catalogues only
-- **Status:** in-progress
+- **Status:** merged
 - **Assignee:** any
 - **Lane:** parallel
 - **Depends on:** —
 - **Attempts:** 1
-- **Updated:** 2026-12-18T08:54:00Z
+- **Updated:** 2026-12-18T09:12:00Z
 
 ### Description
 design.md "B2 frontend (T-03)". Files: frontend/src/** only (+ frontend/tests if they reference zh). If scripts/check-en-vi.py does not exist yet in your workspace, create a minimal copy with the `json-catalog` and `scan` commands per design.md (T-01 will own the merged version).
 
 ### Acceptance criteria
-- [ ] `npm run build` OK and frontend tests pass.
-- [ ] vi catalogue passes the vi rules; built frontend/dist has 0 CJK.
+- [x] `npm run build` OK and frontend tests pass.
+- [x] vi catalogue passes the vi rules; built frontend/dist has 0 CJK.
 
 ### Solution
 
 ### Feedback
 
 ### Recap
+- Commit `318c3c0`: `frontend/src/i18n/{en,vi,index}.tsx`, deleted `zh_CN.ts`/`zh_TW.ts`; `App.tsx`, `bridge/types.ts`, `SettingsView.tsx`, `frontend/index.html`, `frontend/tests/workspace.test.cjs`, `scripts/check-en-vi.py`.
+- `cd frontend && npm run build` → PASS (tsc + vite).
+- `EDITHERE_BROWSER_PATH="C:\Program Files\Google\Chrome\Application\chrome.exe" node --test tests/*.cjs` → 62/62 PASS.
+- `python scripts/check-en-vi.py json-catalog frontend/src/i18n/vi.ts --lang vi --en frontend/src/i18n/en.ts` → exit 0 PASS.
+- `python scripts/check-en-vi.py scan frontend/dist` → exit 0 PASS.
 
 ---
 
@@ -122,12 +127,12 @@ Live check found CJK left in the team page (web/EditHere.team.html) in both EN a
 ---
 
 ## T-06 — Repo docs in English
-- **Status:** todo
+- **Status:** in-progress
 - **Assignee:** any
 - **Lane:** parallel
 - **Depends on:** —
-- **Attempts:** 0
-- **Updated:** —
+- **Attempts:** 1
+- **Updated:** 2026-12-18T09:02:00Z
 
 ### Description
 User: "also translate the repo docs to english". Every Markdown / text document in the repo becomes English: README.md, CHANGELOG.md, CONTRIBUTING.md, LICENSING.md, COMMERCIAL-LICENSE.md, TRADEMARK-POLICY.md, CLA.md, cla/**, docs/** (incl. docs/releases/**; skip docs/plans/**), web/*.md, dsh/README.md, ui-preview/**/*.md, .github/** templates, tools/**/README*, features/**/README*, any *.txt docs. Excluded (other tasks own them): connector/**, skills-src/**, trae-plugin/**, packaging/**, app/**, frontend/**.
