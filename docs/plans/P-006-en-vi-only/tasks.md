@@ -77,7 +77,7 @@ design.md "B2 frontend (T-03)". Files: frontend/src/** only (+ frontend/tests if
 ---
 
 ## T-04 — Agent-facing text and package contents in English
-- **Status:** done
+- **Status:** merged
 - **Assignee:** any
 - **Lane:** parallel
 - **Depends on:** —
@@ -103,7 +103,7 @@ design.md "Agent-facing + package (T-04)". Do not edit app/ (T-01 owns it). Same
 ---
 
 ## T-05 — Web team page: translate attributes and dynamic text
-- **Status:** merged
+- **Status:** todo
 - **Assignee:** any
 - **Lane:** parallel
 - **Depends on:** —
@@ -134,7 +134,7 @@ Live check found CJK left in the team page (web/EditHere.team.html) in both EN a
 ---
 
 ## T-06 — Repo docs in English
-- **Status:** done
+- **Status:** merged
 - **Assignee:** any
 - **Lane:** parallel
 - **Depends on:** —
