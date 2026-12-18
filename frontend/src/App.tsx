@@ -11,6 +11,7 @@ import {
   ShieldOkIcon,
   SunIcon,
 } from './components/AppIcons';
+import TeamSendDialog from './components/TeamSendDialog';
 import {
   desktopRpc,
   isDesktopWebView,
@@ -101,6 +102,8 @@ export default function App() {
   const [agentSessionActive, setAgentSessionActive] = useState(() => !isDesktop);
   const activeAgentSession = useRef(agentSessionActive);
   const [submittingAgent, setSubmittingAgent] = useState(false);
+  const [teamSendOpen, setTeamSendOpen] = useState(false);
+  const [teamSending, setTeamSending] = useState(false);
   const agentSubmission = useRef<symbol | null>(null);
   const [toast, setToast] = useState('');
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -314,6 +317,19 @@ export default function App() {
       shortcutDefinitions: Array.isArray(p.shortcutDefinitions)
         ? (p.shortcutDefinitions as GeneralPreferences['shortcutDefinitions'])
         : prev.shortcutDefinitions,
+      team: (() => {
+        const base = prev.team ?? previewDefaults.team!;
+        if (!p.team || typeof p.team !== 'object') return base;
+        const team = p.team as Record<string, unknown>;
+        const keyObj = team.key && typeof team.key === 'object' ? (team.key as { hasKey?: boolean }) : {};
+        return {
+          serverUrl: typeof team.serverUrl === 'string' ? team.serverUrl : base.serverUrl,
+          author: typeof team.author === 'string' ? team.author : base.author,
+          key: { hasKey: typeof keyObj.hasKey === 'boolean' ? keyObj.hasKey : base.key.hasKey },
+          autoSend: typeof team.autoSend === 'boolean' ? team.autoSend : base.autoSend,
+          project: typeof team.project === 'string' ? team.project : base.project,
+        };
+      })(),
     }));
   };
 
@@ -484,6 +500,8 @@ export default function App() {
         if (typeof data.message === 'string') notify(data.message);
       } else if (eventName === 'view.navigate') {
         navigateFromDesktop(data.view);
+      } else if (eventName === 'team.notify') {
+        if (typeof data.message === 'string') notify(data.message);
       }
     });
 
@@ -1162,6 +1180,37 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [preferences.shortcuts, canAnalyze, workspaceIsEmpty, workspaceIsOpen]);
 
+  const totalNotesCount = pages.reduce((acc, p) => acc + p.annotations.length, 0) + groupNotes.length;
+  const activePage = pages.find((p) => p.id === activePageId) ?? pages[0];
+  const captureWindowTitle = activePage?.routeHint || activePage?.name || '';
+
+  const handleTeamSendSubmit = async (values: { author: string; project: string; screen: string; title: string }) => {
+    if (!isDesktopWebView() || teamSending) return;
+    if (checkPreviewValidation()) return;
+    const handleValidation = captureValidationContext();
+    setTeamSending(true);
+    try {
+      const redactedPayload = await attachRedactedPagesToPayload(pages, groupNotes, t);
+      const res = await desktopRpc<{ id?: string; annotations?: number }>(
+        'team.send',
+        { payload: redactedPayload, ...values },
+        120000,
+      );
+      notify(t('team.sent', { id: res.id ?? '', count: res.annotations ?? totalNotesCount }));
+      setPreferences((prev) => (
+        prev.team
+          ? { ...prev, team: { ...prev.team, author: values.author, project: values.project } }
+          : prev
+      ));
+      setTeamSendOpen(false);
+    } catch (err) {
+      if (handleValidation(err)) return;
+      notify(err instanceof Error ? err.message : t('team.sendFailed'));
+    } finally {
+      setTeamSending(false);
+    }
+  };
+
   const handleCompleteAgent = async () => {
     if (!agentSessionActive || submittingAgent || agentSubmission.current) return;
     if (checkPreviewValidation()) return;
@@ -1294,7 +1343,6 @@ export default function App() {
   }) : providers;
   const analysisProviders = visibleProviders.filter((provider) => provider.saved);
   const analysisProvider = analysisProviders.find((provider) => provider.id === defaultProviderId) ?? analysisProviders[0];
-  const totalNotesCount = pages.reduce((acc, p) => acc + p.annotations.length, 0) + groupNotes.length;
 
   const viewTitle = t(VIEW_TITLES[view]);
   return (
@@ -1368,6 +1416,17 @@ export default function App() {
             >
               <SendIcon size={14} />{t("app.finishAndReturnToAi")}
             </button>
+
+            {isDesktop && (
+              <button
+                className="button secondary sm"
+                onClick={() => setTeamSendOpen(true)}
+                disabled={totalNotesCount === 0 || teamSending}
+                title={t("app.sendToTeamTooltip")}
+              >
+                <SendIcon size={14} />{t("app.sendToTeam")}
+              </button>
+            )}
 
             <span className="topbar-divider" />
 
@@ -1572,6 +1631,15 @@ export default function App() {
             </div>
           )}
         </main>
+
+        <TeamSendDialog
+          open={teamSendOpen}
+          onOpenChange={setTeamSendOpen}
+          team={preferences.team}
+          windowTitle={captureWindowTitle}
+          onSend={handleTeamSendSubmit}
+          sending={teamSending}
+        />
 
         {toast && (
           <div className="toast" role="status">

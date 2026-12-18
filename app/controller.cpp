@@ -35,6 +35,7 @@
 #include <QJsonArray>
 #include <QMenu>
 #include <QMessageBox>
+#include <QEventLoop>
 #include <QInputDialog>
 #include <QPushButton>
 #include <QScreen>
@@ -2519,39 +2520,21 @@ void Controller::finishAgentSession() {
     maybeAutoSendToTeam();
 }
 namespace {
-QString captureTitleFromBundle(const FeedbackBundle &bundle) {
-    const auto root = QJsonDocument::fromJson(bundle.json).object();
-    if (root.contains(QStringLiteral("capture")))
-        return root.value(QStringLiteral("capture")).toObject().value(QStringLiteral("windowTitle")).toString();
-    if (root.contains(QStringLiteral("pages"))) {
-        for (const auto &page : root.value(QStringLiteral("pages")).toArray()) {
-            const auto title = page.toObject().value(QStringLiteral("feedback")).toObject()
-                                   .value(QStringLiteral("capture"))
-                                   .toObject()
-                                   .value(QStringLiteral("windowTitle"))
-                                   .toString();
-            if (!title.isEmpty())
-                return title;
-        }
-    }
-    if (root.contains(QStringLiteral("frames"))) {
-        for (const auto &frame : root.value(QStringLiteral("frames")).toArray()) {
-            const auto title = frame.toObject().value(QStringLiteral("feedback")).toObject()
-                                   .value(QStringLiteral("capture"))
-                                   .toObject()
-                                   .value(QStringLiteral("windowTitle"))
-                                   .toString();
-            if (!title.isEmpty())
-                return title;
-        }
-    }
-    return {};
-}
-QString teamSourcePageUrl(const QString &captureTitle) {
-    QString source = QStringLiteral("EditHere desktop %1 (team build)").arg(QStringLiteral(EDITHERE_VERSION));
-    if (!captureTitle.isEmpty())
-        source += QStringLiteral(" · ") + captureTitle;
-    return source;
+QJsonArray fetchTeamProjectsSync(TeamClient &client, const AppSettings &settings) {
+    client.setServerUrl(settings.teamServerUrl);
+    client.setTeamKey(settings.teamKey);
+    QJsonArray items;
+    QEventLoop loop;
+    QObject::connect(&client, &TeamClient::projectsFetched, &loop, [&](const QJsonArray &fetched) {
+        items = fetched;
+        loop.quit();
+    });
+    QObject::connect(&client, &TeamClient::failed, &loop, [&] { loop.quit(); });
+    if (!validTeamServerUrl(settings.teamServerUrl))
+        return items;
+    client.fetchProjects();
+    loop.exec();
+    return items;
 }
 } // namespace
 void Controller::sendToTeam() {
@@ -2586,15 +2569,78 @@ void Controller::sendToTeam() {
     }
     const auto captureTitle = captureTitleFromBundle(bundle);
     const auto source = teamSourcePageUrl(captureTitle);
-  const auto title = captureTitle;
+    const auto title = captureTitle;
+    QString project = settings_.teamProject.trimmed();
+    QString screen;
+    const auto projects = fetchTeamProjectsSync(*teamClient_, settings_);
+    if (!projects.isEmpty()) {
+        QStringList ids;
+        QStringList labels;
+        for (const auto &value : projects) {
+            const auto item = value.toObject();
+            const QString id = item.value(QStringLiteral("id")).toString();
+            if (id.isEmpty())
+                continue;
+            ids.append(id);
+            const QString name = item.value(QStringLiteral("name")).toString();
+            labels.append(name.isEmpty() ? id : QStringLiteral("%1 (%2)").arg(name, id));
+        }
+        if (!ids.isEmpty()) {
+            int index = ids.indexOf(project);
+            if (index < 0)
+                index = 0;
+            bool ok = false;
+            const QString picked = QInputDialog::getItem(&editor_, tr("发送给团队"), tr("项目"), labels, index, false,
+                                                         &ok);
+            if (!ok || picked.isEmpty())
+                return;
+            project = ids.at(labels.indexOf(picked));
+            screen = QInputDialog::getText(&editor_, tr("发送给团队"), tr("界面（可选）"), QLineEdit::Normal,
+                                           captureTitle)
+                         .trimmed();
+            auto next = settings_;
+            next.teamProject = project;
+            if (QString error; !saveSettings(next, &error)) {
+                tray_.showMessage(tr("EditHere"), error.isEmpty() ? tr("无法保存项目选择。") : error);
+                return;
+            }
+            settings_ = next;
+            editor_.setPreferences(settings_);
+        }
+    }
     teamClient_->setServerUrl(settings_.teamServerUrl);
     teamClient_->setTeamKey(settings_.teamKey);
     teamSendInFlight_ = true;
-    teamClient_->send(buildTeamPayload(bundle, author, title, source));
+    teamClient_->send(buildTeamPayload(bundle, author, title, source, project, screen));
 }
 void Controller::maybeAutoSendToTeam() {
     if (!settings_.teamAutoSend)
         return;
-    sendToTeam();
+    if (settings_.teamProject.trimmed().isEmpty()) {
+        tray_.showMessage(tr("EditHere"), tr("自动发送需要先在团队设置中选择默认项目。"));
+        return;
+    }
+    QString author = settings_.teamAuthor.trimmed();
+    if (author.isEmpty())
+        return;
+    FeedbackBundle bundle;
+    try {
+        FeedbackExportOptions options;
+        options.mode = ImageExportMode::Embedded;
+        options.preview = true;
+        options.includeRecognizedText = settings_.includeRecognizedText;
+        options.includeWindowTitle = settings_.includeWindowTitle;
+        bundle = editor_.agentFeedbackBundle(options);
+    } catch (const std::exception &error) {
+        tray_.showMessage(tr("EditHere"), QString::fromUtf8(error.what()));
+        return;
+    }
+    const auto captureTitle = captureTitleFromBundle(bundle);
+    const auto source = teamSourcePageUrl(captureTitle);
+    teamClient_->setServerUrl(settings_.teamServerUrl);
+    teamClient_->setTeamKey(settings_.teamKey);
+    teamSendInFlight_ = true;
+    teamClient_->send(buildTeamPayload(bundle, author, captureTitle, source, settings_.teamProject.trimmed(),
+                                       captureTitle));
 }
 } // namespace h2d

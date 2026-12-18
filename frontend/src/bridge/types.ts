@@ -155,6 +155,21 @@ export interface TrayActionDefinitionItem {
 
 export type WorkspaceExportAction = 'annotated' | 'original' | 'text' | 'project';
 
+export interface TeamPreferences {
+  serverUrl: string;
+  author: string;
+  key: { hasKey: boolean };
+  autoSend: boolean;
+  project: string;
+}
+
+export interface TeamProjectItem {
+  id: string;
+  name: string;
+  description: string;
+  screens: string[];
+}
+
 export interface GeneralPreferences {
   language: LanguageCode;
   effectiveLanguage?: Exclude<LanguageCode, 'system'>;
@@ -188,6 +203,7 @@ export interface GeneralPreferences {
   updateSource: UpdateSourceId;
   shortcuts: Record<string, string>;
   shortcutDefinitions: ShortcutDefinitionItem[];
+  team?: TeamPreferences;
 }
 
 export interface DiagnosticsInfo {

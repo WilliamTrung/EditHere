@@ -15,6 +15,7 @@ class FakeTeamApi : public QObject {
   public:
     QTcpServer server;
     QByteArray response = R"({"id":"20251218-120000-abc123","summary":{"annotations":2}})";
+    QByteArray projectsResponse = R"({"items":[{"id":"hub","name":"Hub","description":"","screens":["Login"]}]})";
     int status = 201;
     QList<QByteArray> paths;
     QList<QMap<QByteArray, QByteArray>> headers;
@@ -47,8 +48,13 @@ class FakeTeamApi : public QObject {
                     *handled = true;
                     paths.append(lines.first().split(' ').value(1));
                     headers.append(values);
-                    bodies.append(QJsonDocument::fromJson(buffer->mid(boundary + 4, length)).object());
-                    const auto body = response;
+                    const QByteArray requestBody = length > 0 ? buffer->mid(boundary + 4, length) : QByteArray();
+                    if (!requestBody.isEmpty())
+                        bodies.append(QJsonDocument::fromJson(requestBody).object());
+                    else
+                        bodies.append(QJsonObject());
+                    const auto path = paths.last();
+                    const auto body = path.contains("/api/projects") ? projectsResponse : response;
                     const auto head = QByteArray("HTTP/1.1 ") + QByteArray::number(status) + " Test\r\n"
                                       + "Content-Type: application/json\r\nContent-Length: "
                                       + QByteArray::number(body.size()) + "\r\nConnection: close\r\n\r\n";
@@ -61,6 +67,9 @@ class FakeTeamApi : public QObject {
     }
     QUrl feedbackUrl() const {
         return QUrl(QStringLiteral("http://127.0.0.1:%1/api/feedback").arg(server.serverPort()));
+    }
+    QUrl projectsUrl() const {
+        return QUrl(QStringLiteral("http://127.0.0.1:%1/api/projects").arg(server.serverPort()));
     }
 };
 
@@ -102,6 +111,15 @@ class TeamTests : public QObject {
         QVERIFY(annotated.first().toObject().value(QStringLiteral("dataUrl")).toString().startsWith(
             QStringLiteral("data:image/png;base64,")));
     }
+    void payloadIncludesProjectAndScreen() {
+        auto doc = fromImage(exampleImage(), "file", "Project payload");
+        const auto bundle = buildFeedbackBundle(doc, {});
+        const auto payload = buildTeamPayload(bundle, QStringLiteral("Alice"), QStringLiteral("Title"),
+                                              QStringLiteral("source"), QStringLiteral("my-app"),
+                                              QStringLiteral("Settings"));
+        QCOMPARE(payload.value(QStringLiteral("project")).toString(), QStringLiteral("my-app"));
+        QCOMPARE(payload.value(QStringLiteral("screen")).toString(), QStringLiteral("Settings"));
+    }
     void settingsRoundTrip() {
         QTemporaryDir dir;
         const auto path = dir.filePath(QStringLiteral("settings.ini"));
@@ -110,6 +128,7 @@ class TeamTests : public QObject {
         settings.teamKey = QStringLiteral("secret-key");
         settings.teamAutoSend = true;
         settings.teamServerUrl = QStringLiteral("https://team.example.test");
+        settings.teamProject = QStringLiteral("demo");
         QString error;
         QVERIFY2(saveSettings(settings, &error, path), qPrintable(error));
         const auto restored = loadSettings(path);
@@ -117,7 +136,24 @@ class TeamTests : public QObject {
         QCOMPARE(restored.teamKey, settings.teamKey);
         QCOMPARE(restored.teamAutoSend, settings.teamAutoSend);
         QCOMPARE(restored.teamServerUrl, settings.teamServerUrl);
+        QCOMPARE(restored.teamProject, settings.teamProject);
         QVERIFY(!restored.checkUpdatesOnStartup);
+    }
+    void fetchProjectsSuccess() {
+        FakeTeamApi api;
+        TeamClient client;
+        QSignalSpy fetched(&client, &TeamClient::projectsFetched);
+        QSignalSpy failed(&client, &TeamClient::failed);
+        client.setTeamKey(QStringLiteral("k"));
+        client.fetchProjects(api.projectsUrl());
+        QTRY_COMPARE(fetched.size(), 1);
+        const auto items = fetched.first().first().toJsonArray();
+        QCOMPARE(items.size(), 1);
+        QCOMPARE(items.first().toObject().value(QStringLiteral("id")).toString(), QStringLiteral("hub"));
+        QCOMPARE(failed.size(), 0);
+        QCOMPARE(api.paths.size(), 1);
+        QCOMPARE(api.paths.first(), QByteArray("/api/projects"));
+        QCOMPARE(api.headers.first().value("x-team-key"), QByteArray("k"));
     }
     void clientSuccess() {
         FakeTeamApi api;

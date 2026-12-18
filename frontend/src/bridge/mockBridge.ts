@@ -263,6 +263,13 @@ export const initialPreferences = (t: Translate): GeneralPreferences => ({
   updateSource: 'auto',
   shortcuts: Object.fromEntries(defaultShortcutDefinitions(t).map((d) => [d.id, d.defaultKey])),
   shortcutDefinitions: defaultShortcutDefinitions(t),
+  team: {
+    serverUrl: 'https://edithere.williamthanhtrung.id.vn',
+    author: '',
+    key: { hasKey: false },
+    autoSend: false,
+    project: '',
+  },
 });
 
 export const INITIAL_DIAGNOSTICS_INFO: DiagnosticsInfo = {

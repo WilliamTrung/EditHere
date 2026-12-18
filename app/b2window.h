@@ -7,6 +7,7 @@
 #include "imageset.h"
 #include "ocr.h"
 #include "settings.h"
+#include "teamclient.h"
 #include "updatechecker.h"
 
 #include <QJsonArray>
@@ -155,6 +156,10 @@ class B2Window final : public QMainWindow {
     void handleSkillsSync(const QJsonValue &rpcId, const QJsonObject &params);
     void handleOcrRect(const QJsonValue &rpcId, const QJsonObject &params);
     void handleAgentComplete(const QJsonValue &rpcId, const QJsonObject &params);
+    void handleTeamProjects(const QJsonValue &rpcId);
+    void handleTeamSend(const QJsonValue &rpcId, const QJsonObject &params);
+    void maybeAutoSendToTeam(const QJsonObject &payload);
+    QString localizeTeamError(const QString &message) const;
     void handleAiSaveProviders(const QJsonValue &rpcId, const QJsonObject &params);
     void handleAiTestConnection(const QJsonValue &rpcId, const QJsonObject &params);
     void handleAiAnalyze(const QJsonValue &rpcId, const QJsonObject &params);
@@ -165,6 +170,10 @@ class B2Window final : public QMainWindow {
     AiCredentials *aiCredentialReader_ = nullptr;
     AiFeedbackClient *aiClient_ = nullptr;
     UpdateChecker *updater_ = nullptr;
+    TeamClient *teamClient_ = nullptr;
+    QJsonValue pendingTeamProjectsId_;
+    QJsonValue pendingTeamSendId_;
+    bool teamSendInFlight_ = false;
     SettingsApplyHandler settingsApplyHandler_;
     AppSettings settings_;
     QString settingsFile_;

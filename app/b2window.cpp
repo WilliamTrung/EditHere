@@ -6,6 +6,8 @@
 #include "diagnostics.h"
 #include "i18n.h"
 #include "skillsync.h"
+#include "teamclient.h"
+#include "teambuild.h"
 #include "ui.h"
 #include "webview2host.h"
 
@@ -265,6 +267,49 @@ B2Window::B2Window(const AppSettings &settings, const QString &settingsFile, QWi
         pushEvent("updates.progress", {{"phase", "idle"}, {"message", message}});
     });
     connect(updater_, &UpdateChecker::installStarted, this, &B2Window::updateInstallStarted);
+
+    teamClient_ = new TeamClient(this);
+    connect(teamClient_, &TeamClient::projectsFetched, this, [this](const QJsonArray &items) {
+        if (pendingTeamProjectsId_.isNull() || pendingTeamProjectsId_.isUndefined())
+            return;
+        const QJsonValue id = pendingTeamProjectsId_;
+        pendingTeamProjectsId_ = QJsonValue();
+        sendRpcResult(id, true, QJsonObject{{"items", items}});
+    });
+    connect(teamClient_, &TeamClient::failed, this, [this](const QString &message) {
+        const QString error = localizeTeamError(message);
+        if (!pendingTeamProjectsId_.isNull() && !pendingTeamProjectsId_.isUndefined()) {
+            const QJsonValue id = pendingTeamProjectsId_;
+            pendingTeamProjectsId_ = QJsonValue();
+            sendRpcResult(id, false, {}, error);
+            return;
+        }
+        if (!pendingTeamSendId_.isNull() && !pendingTeamSendId_.isUndefined()) {
+            const QJsonValue id = pendingTeamSendId_;
+            pendingTeamSendId_ = QJsonValue();
+            teamSendInFlight_ = false;
+            sendRpcResult(id, false, {}, error);
+            return;
+        }
+        if (teamSendInFlight_) {
+            teamSendInFlight_ = false;
+            pushEvent("team.notify", {{"message", error}});
+        }
+    });
+    connect(teamClient_, &TeamClient::sent, this, [this](const QString &sentId, int notes) {
+        if (!pendingTeamSendId_.isNull() && !pendingTeamSendId_.isUndefined()) {
+            const QJsonValue id = pendingTeamSendId_;
+            pendingTeamSendId_ = QJsonValue();
+            teamSendInFlight_ = false;
+            sendRpcResult(id, true, QJsonObject{{"id", sentId}, {"annotations", notes}});
+            return;
+        }
+        if (teamSendInFlight_) {
+            teamSendInFlight_ = false;
+            pushEvent("team.notify",
+                      {{"message", tr("已发送给团队 #%1 · %2 条意见").arg(sentId).arg(notes)}});
+        }
+    });
 
     QString serverError;
     if (!server_.start(&serverError)) {
@@ -987,6 +1032,12 @@ QJsonObject B2Window::buildPreferencesJson() const {
         {"updateSource", settings_.updateSource},
         {"shortcuts", shortcutsObj},
         {"shortcutDefinitions", shortcutDefsArr},
+        {"team",
+         QJsonObject{{"serverUrl", settings_.teamServerUrl},
+                     {"author", settings_.teamAuthor},
+                     {"key", QJsonObject{{"hasKey", !settings_.teamKey.isEmpty()}}},
+                     {"autoSend", settings_.teamAutoSend},
+                     {"project", settings_.teamProject}}},
     };
 }
 
@@ -1617,6 +1668,16 @@ void B2Window::handleWebMessage(const QJsonObject &message) {
         return;
     }
 
+    if (method == "team.projects") {
+        handleTeamProjects(id);
+        return;
+    }
+
+    if (method == "team.send") {
+        handleTeamSend(id, params);
+        return;
+    }
+
     if (method == "agent.complete") {
         handleAgentComplete(id, params);
         return;
@@ -2238,8 +2299,125 @@ void B2Window::handleCopyFeedbackBundle(const QJsonValue &rpcId, const QJsonObje
         mime->setUrls(urls);
         QGuiApplication::clipboard()->setMimeData(mime);
         sendRpcResult(rpcId, true, QJsonObject{{"copied", true}, {"files", int(urls.size())}, {"annotations", result.annotations}});
+        maybeAutoSendToTeam(payload);
     } catch (const std::exception &e) {
         sendRpcFailure(rpcId, e);
+    }
+}
+
+QString B2Window::localizeTeamError(const QString &message) const {
+    if (message == QStringLiteral("Team key rejected"))
+        return tr("团队密钥被拒绝。");
+    if (message == QStringLiteral("Too large"))
+        return tr("发送内容过大。");
+    if (message == QStringLiteral("Cannot reach team server"))
+        return tr("无法连接团队服务器。");
+    return message;
+}
+
+void B2Window::handleTeamProjects(const QJsonValue &rpcId) {
+    if (!validTeamServerUrl(settings_.teamServerUrl)) {
+        sendRpcResult(rpcId, false, {}, tr("团队服务器地址无效。"));
+        return;
+    }
+    if (!pendingTeamProjectsId_.isNull() && !pendingTeamProjectsId_.isUndefined()) {
+        sendRpcResult(rpcId, false, {}, tr("正在获取项目列表，请稍候。"));
+        return;
+    }
+    pendingTeamProjectsId_ = rpcId;
+    teamClient_->setServerUrl(settings_.teamServerUrl);
+    teamClient_->setTeamKey(settings_.teamKey);
+    teamClient_->fetchProjects();
+}
+
+void B2Window::handleTeamSend(const QJsonValue &rpcId, const QJsonObject &params) {
+    if (teamSendInFlight_) {
+        sendRpcResult(rpcId, false, {}, tr("正在发送，请稍候。"));
+        return;
+    }
+    const QString author = params.value("author").toString().trimmed();
+    if (author.isEmpty()) {
+        sendRpcResult(rpcId, false, {}, tr("请填写你的名字。"));
+        return;
+    }
+    const QString project = params.value("project").toString().trimmed();
+    const QString screen = params.value("screen").toString().trimmed();
+    const QString title = params.value("title").toString().trimmed();
+    const QJsonObject payload = params.value("payload").toObject();
+    try {
+        FeedbackExportOptions options;
+        options.mode = ImageExportMode::Embedded;
+        options.preview = true;
+        options.includeRecognizedText = settings_.includeRecognizedText;
+        options.includeWindowTitle = settings_.includeWindowTitle;
+        const auto built = buildBundleFromPayload(payload, options);
+        const auto captureTitle = captureTitleFromBundle(built.bundle);
+        const QString pageUrl = teamSourcePageUrl(captureTitle);
+        const QString sendTitle = title.isEmpty() ? captureTitle : title;
+        if (!validTeamServerUrl(settings_.teamServerUrl)) {
+            sendRpcResult(rpcId, false, {}, tr("团队服务器地址无效。"));
+            return;
+        }
+        AppSettings next = settings_;
+        next.teamAuthor = author;
+        if (!project.isEmpty())
+            next.teamProject = project;
+        QString error;
+        if (settingsApplyHandler_)
+            error = settingsApplyHandler_(next);
+        else {
+            error = validateSettings(next);
+            if (error.isEmpty())
+                saveSettings(next, &error, settingsFile_);
+        }
+        if (!error.isEmpty()) {
+            sendRpcResult(rpcId, false, {}, error);
+            return;
+        }
+        applyPreferences(next);
+        if (!settingsApplyHandler_)
+            emit preferencesUpdated(settings_);
+        teamClient_->setServerUrl(settings_.teamServerUrl);
+        teamClient_->setTeamKey(settings_.teamKey);
+        pendingTeamSendId_ = rpcId;
+        teamSendInFlight_ = true;
+        teamClient_->send(
+            buildTeamPayload(built.bundle, author, sendTitle, pageUrl, project, screen));
+    } catch (const std::exception &e) {
+        sendRpcFailure(rpcId, e);
+    }
+}
+
+void B2Window::maybeAutoSendToTeam(const QJsonObject &payload) {
+    if (!settings_.teamAutoSend || teamSendInFlight_)
+        return;
+    const QString project = settings_.teamProject.trimmed();
+    if (project.isEmpty()) {
+        pushEvent("team.notify",
+                  {{"message", tr("自动发送需要先在团队设置中选择默认项目。")}});
+        return;
+    }
+    const QString author = settings_.teamAuthor.trimmed();
+    if (author.isEmpty())
+        return;
+    try {
+        FeedbackExportOptions options;
+        options.mode = ImageExportMode::Embedded;
+        options.preview = true;
+        options.includeRecognizedText = settings_.includeRecognizedText;
+        options.includeWindowTitle = settings_.includeWindowTitle;
+        const auto built = buildBundleFromPayload(payload, options);
+        const auto captureTitle = captureTitleFromBundle(built.bundle);
+        const QString pageUrl = teamSourcePageUrl(captureTitle);
+        const QString sendTitle = captureTitle;
+        if (!validTeamServerUrl(settings_.teamServerUrl))
+            return;
+        teamClient_->setServerUrl(settings_.teamServerUrl);
+        teamClient_->setTeamKey(settings_.teamKey);
+        teamSendInFlight_ = true;
+        teamClient_->send(buildTeamPayload(built.bundle, author, sendTitle, pageUrl, project, captureTitle));
+    } catch (const std::exception &) {
+        teamSendInFlight_ = false;
     }
 }
 
@@ -2271,6 +2449,7 @@ void B2Window::handleAgentComplete(const QJsonValue &rpcId, const QJsonObject &p
             {"annotations", totalAnnotations},
             {"schemaVersion", schemaVersion},
         });
+        maybeAutoSendToTeam(payload);
     } catch (const std::exception &e) {
         sendRpcFailure(rpcId, e, true);
     }
@@ -2472,6 +2651,25 @@ void B2Window::handleSaveSettings(const QJsonValue &rpcId, const QJsonObject &pa
         next.showInstalledSkillsOnly = params.value("showInstalledSkillsOnly").toBool();
     if (params.contains("updateSource"))
         next.updateSource = params.value("updateSource").toString();
+
+    if (params.contains("team") && params.value("team").isObject()) {
+        const QJsonObject team = params.value("team").toObject();
+        if (team.contains("serverUrl")) {
+            const QString url = team.value("serverUrl").toString().trimmed();
+            next.teamServerUrl = url.isEmpty() ? QString::fromUtf8(team::kDefaultServer) : url;
+        }
+        if (team.contains("author"))
+            next.teamAuthor = team.value("author").toString().trimmed();
+        if (team.contains("project"))
+            next.teamProject = team.value("project").toString().trimmed();
+        if (team.contains("autoSend"))
+            next.teamAutoSend = team.value("autoSend").toBool();
+        if (team.contains("key")) {
+            const QString key = team.value("key").toString();
+            if (!key.isEmpty() && !key.contains(QStringLiteral("••••")))
+                next.teamKey = key;
+        }
+    }
 
     if (params.contains("shortcuts") && params.value("shortcuts").isObject()) {
         const QJsonObject map = params.value("shortcuts").toObject();

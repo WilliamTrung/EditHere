@@ -63,6 +63,7 @@ struct AppSettings {
     QString teamServerUrl;
     QString teamAuthor;
     QString teamKey;
+    QString teamProject;
     bool teamAutoSend = false;
     bool operator==(const AppSettings &) const = default;
 };

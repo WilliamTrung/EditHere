@@ -1,7 +1,7 @@
 import { LANGUAGE_LABEL_KEYS, useI18n } from '../i18n';
 import { keyEventToPortable } from '../utils/shortcuts';
 import { version as productVersion } from '../../package.json';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import * as Switch from '@radix-ui/react-switch';
 import {
@@ -47,6 +47,7 @@ import type {
   SettingsTabId,
   SkillSyncState,
   SkillSyncStatus,
+  TeamProjectItem,
   ThemeMode,
   UpdateCheckResult,
   UpdateProgress,
@@ -131,6 +132,32 @@ export default function SettingsView({
     ? Math.min(100, Math.round(100 * (updateProgress.received ?? 0) / updateProgress.total))
     : undefined;
   const [exportingDiag, setExportingDiag] = useState(false);
+  const [teamProjects, setTeamProjects] = useState<TeamProjectItem[]>([]);
+  const [teamKeyDraft, setTeamKeyDraft] = useState('');
+  const [teamServerDraft, setTeamServerDraft] = useState('');
+  const [teamAuthorDraft, setTeamAuthorDraft] = useState('');
+  const teamPrefs = preferences.team;
+
+  useEffect(() => {
+    setTeamServerDraft(teamPrefs?.serverUrl ?? '');
+    setTeamAuthorDraft(teamPrefs?.author ?? '');
+  }, [teamPrefs?.serverUrl, teamPrefs?.author]);
+
+  useEffect(() => {
+    if (!desktopConnected || activeTab !== 'general') return;
+    void desktopRpc<{ items?: TeamProjectItem[] }>('team.projects', {}, 60000)
+      .then((res) => setTeamProjects(Array.isArray(res.items) ? res.items : []))
+      .catch(() => setTeamProjects([]));
+  }, [desktopConnected, activeTab, teamPrefs?.serverUrl]);
+
+  const commitTeamPatch = async (patch: Record<string, unknown>, okToast?: string) => {
+    const res = await onSavePatch({ team: { ...teamPrefs, ...patch } });
+    if (res.ok) {
+      if (okToast) onToast(okToast);
+      if ('key' in patch) setTeamKeyDraft('');
+    }
+    return res;
+  };
 
   const openExternalUrl = (url: string) => {
     if (isDesktopWebView()) {
@@ -690,6 +717,94 @@ export default function SettingsView({
               </div>
             </div>
           </section>
+
+          {desktopConnected && teamPrefs && (
+            <section className="settings-group">
+              <h2>{t("settings.team")}</h2>
+              <div className="settings-card-stack">
+                <div className="settings-row">
+                  <div className="settings-row-label" style={{ flex: 1 }}>
+                    <strong>{t("settings.teamServerUrl")}</strong>
+                    <input
+                      className="note-textarea"
+                      style={{ minHeight: 0, height: 36, marginTop: 8, width: '100%' }}
+                      value={teamServerDraft}
+                      onChange={(event) => setTeamServerDraft(event.target.value)}
+                      onBlur={() => {
+                        if (teamServerDraft !== teamPrefs.serverUrl)
+                          void commitTeamPatch({ serverUrl: teamServerDraft }, t("settings.teamSaved"));
+                      }}
+                    />
+                  </div>
+                </div>
+                <div className="settings-row">
+                  <div className="settings-row-label" style={{ flex: 1 }}>
+                    <strong>{t("settings.teamAuthor")}</strong>
+                    <input
+                      className="note-textarea"
+                      style={{ minHeight: 0, height: 36, marginTop: 8, width: '100%' }}
+                      value={teamAuthorDraft}
+                      onChange={(event) => setTeamAuthorDraft(event.target.value)}
+                      onBlur={() => {
+                        if (teamAuthorDraft !== teamPrefs.author)
+                          void commitTeamPatch({ author: teamAuthorDraft }, t("settings.teamSaved"));
+                      }}
+                    />
+                  </div>
+                </div>
+                <div className="settings-row">
+                  <div className="settings-row-label" style={{ flex: 1 }}>
+                    <strong>{t("settings.teamKey")}</strong>
+                    <input
+                      className="note-textarea"
+                      style={{ minHeight: 0, height: 36, marginTop: 8, width: '100%' }}
+                      type="password"
+                      value={teamKeyDraft}
+                      placeholder={teamPrefs.key.hasKey ? t("settings.teamKeySaved") : ''}
+                      onChange={(event) => setTeamKeyDraft(event.target.value)}
+                      onBlur={() => {
+                        if (teamKeyDraft.trim())
+                          void commitTeamPatch({ key: teamKeyDraft.trim() }, t("settings.teamSaved"));
+                      }}
+                    />
+                  </div>
+                </div>
+                {teamProjects.length > 0 && (
+                  <div className="settings-row">
+                    <div className="settings-row-label" style={{ flex: 1 }}>
+                      <strong>{t("settings.teamDefaultProject")}</strong>
+                      <select
+                        className="note-textarea"
+                        style={{ minHeight: 0, height: 36, marginTop: 8, width: '100%' }}
+                        value={teamPrefs.project}
+                        onChange={(event) => void commitTeamPatch({ project: event.target.value }, t("settings.teamSaved"))}
+                      >
+                        <option value="">{t("team.selectProject")}</option>
+                        {teamProjects.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.name ? `${item.name} (${item.id})` : item.id}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                )}
+                <div className="settings-row">
+                  <span className="settings-row-icon"><ExportFileIcon size={18} /></span>
+                  <div className="settings-row-label">
+                    <strong>{t("settings.teamAutoSend")}</strong>
+                  </div>
+                  <Switch.Root
+                    className="ui-switch"
+                    checked={teamPrefs.autoSend}
+                    onCheckedChange={(v) => void commitTeamPatch({ autoSend: v }, t("settings.teamSaved"))}
+                  >
+                    <Switch.Thumb className="ui-switch-thumb" />
+                  </Switch.Root>
+                </div>
+              </div>
+            </section>
+          )}
 
           <section className="settings-group">
             <h2>{t("settings.captureAppearanceAndScrollingCapture")}</h2>

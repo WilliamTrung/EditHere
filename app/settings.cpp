@@ -363,6 +363,7 @@ AppSettings loadSettings(const QString &filePath) {
         result.teamServerUrl = QString::fromUtf8(team::kDefaultServer);
     result.teamAuthor = source.value("team/author").toString().trimmed();
     result.teamKey = source.value("team/key").toString();
+    result.teamProject = source.value("team/project").toString().trimmed();
     result.teamAutoSend = boolean("team/autoSend", false);
     if (team::kUpstreamUpdatesDisabled)
         result.checkUpdatesOnStartup = false;
@@ -509,6 +510,7 @@ bool saveSettings(const AppSettings &settings, QString *error, const QString &fi
     target.setValue("team/serverUrl", settings.teamServerUrl);
     target.setValue("team/author", settings.teamAuthor);
     target.setValue("team/key", settings.teamKey);
+    target.setValue("team/project", settings.teamProject);
     target.setValue("team/autoSend", settings.teamAutoSend);
     target.setValue("skills/autoSync", settings.autoSyncSkills);
     target.setValue("skills/showInstalledOnly", settings.showInstalledSkillsOnly);
