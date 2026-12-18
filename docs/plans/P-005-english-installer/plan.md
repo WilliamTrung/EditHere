@@ -1,6 +1,6 @@
 # P-005 — English-only Windows installer
 
-- **Status:** approved
+- **Status:** complete
 - **Owner:** director (Claude)
 - **Created:** 2026-12-18T06:10:00Z
 - **Source:** user — "replace the installer with english installer text only"
