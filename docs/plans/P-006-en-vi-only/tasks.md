@@ -47,6 +47,7 @@ design.md "Desktop Qt Vietnamese (T-02)". Fill app/translations/edithere_vi.ts.
 - [ ] Desktop build OK; i18n ctest passes.
 
 ### Solution
+Current app/translations/edithere_vi.ts (after T-01 + T-07) has ~1095 messages whose "translations" are English copies (checker: 1091 problems). Replace EVERY translation with real Vietnamese written by you from the English column of edithere_en.ts (same context + source). Work context by context; run `python scripts/check-en-vi.py ts app/translations/edithere_vi.ts --lang vi` repeatedly until it reports OK. Do not use any translation service or script that calls one; do not copy English. Keep placeholders/HTML/accelerators/newlines. Then lrelease and build.
 
 ### Feedback
 
