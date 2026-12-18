@@ -542,6 +542,7 @@
 
   const TRANSLATIONS_BRIDGE = {
     'Send to team': {en: 'Send to team', vi: 'Gửi cho nhóm'},
+    'Download desktop app': {en: 'Download desktop app', vi: 'Tải ứng dụng máy tính'},
     'Team build · modified by WilliamTrung': {en: 'Team build · modified by WilliamTrung', vi: 'Bản nhóm · chỉnh sửa bởi WilliamTrung'},
     'Modified version of EditHere by Inginnng — not an official release': {en: 'Modified version of EditHere by Inginnng — not an official release', vi: 'Bản chỉnh sửa từ EditHere của Inginnng — không phải bản chính thức'},
     'Team hub request failed': {en: 'Team hub request failed', vi: 'Yêu cầu hub nhóm thất bại'},

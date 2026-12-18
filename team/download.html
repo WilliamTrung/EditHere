@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EditHere team · Download</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f6f7fb; --card:#fff; --text:#1d2433; --muted:#5b6577; --line:#dde2ec; --accent:#2f75f0; --code:#f0f3f8; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#12151c; --card:#1b2029; --text:#e6e9ef; --muted:#9aa4b5; --line:#2c3340; --code:#232a35; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; align-items:center; gap:12px; padding:14px 24px; border-bottom:1px solid var(--line); background:var(--card); }
+  header h1 { font-size:17px; margin:0; flex:1; }
+  header a { color:var(--accent); text-decoration:none; font-size:14px; }
+  .lang { border:1px solid var(--line); background:transparent; color:var(--text); padding:4px 10px; border-radius:6px; cursor:pointer; font:inherit; font-size:13px; }
+  main { max-width:760px; margin:0 auto; padding:24px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin:0 0 16px; }
+  h2 { font-size:16px; margin:0 0 8px; }
+  .muted { color:var(--muted); font-size:14px; }
+  .file { display:flex; align-items:center; gap:14px; padding:12px 0; border-top:1px solid var(--line); }
+  .file:first-of-type { border-top:0; }
+  .file .info { flex:1; min-width:0; }
+  .file .name { font-weight:600; overflow-wrap:anywhere; }
+  .file code { font:12px ui-monospace, Consolas, monospace; color:var(--muted); overflow-wrap:anywhere; }
+  .btn { display:inline-block; background:var(--accent); color:#fff; border:0; border-radius:8px; padding:9px 16px; font:inherit; font-weight:600; text-decoration:none; cursor:pointer; white-space:nowrap; }
+  .btn.secondary { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+  input { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--text); font:inherit; margin:6px 0 10px; }
+  ol li { margin:4px 0; }
+  footer { text-align:center; color:var(--muted); font-size:12px; padding:8px 0 24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 data-t="title"></h1>
+  <a href="/" data-t="navEditor"></a>
+  <button type="button" class="lang" id="lang" aria-label="Language / Ngôn ngữ"></button>
+</header>
+<main>
+  <section id="key-card" hidden>
+    <h2 data-t="keyH"></h2>
+    <p class="muted" data-t="keyP"></p>
+    <input id="key" type="password" autocomplete="off" spellcheck="false">
+    <button type="button" class="btn" id="key-save" data-t="continue"></button>
+    <p class="muted" id="key-error"></p>
+  </section>
+
+  <section id="files-card" hidden>
+    <h2 id="files-title"></h2>
+    <div id="files"></div>
+  </section>
+
+  <section>
+    <h2 data-t="installH"></h2>
+    <ol>
+      <li data-t="step1"></li>
+      <li data-t="step2"></li>
+      <li data-t="step3"></li>
+      <li data-t="step4"></li>
+    </ol>
+    <p class="muted" data-t="smartscreen"></p>
+  </section>
+</main>
+<footer data-t="footer"></footer>
+<script>
+(() => {
+  'use strict';
+  const T = {
+    en: {
+      title: 'EditHere team · Download the desktop app', navEditor: 'Web editor',
+      keyH: 'Team key required', keyP: 'Enter the team key your admin gave you (the same key as in the editor link).', continue: 'Continue',
+      badKey: 'That key was not accepted.', noFiles: 'No desktop build has been published yet.', loadFail: 'Could not load the file list.',
+      files: (v) => 'Desktop app' + (v ? ' · version ' + v : ''), installer: 'Installer (recommended)', portable: 'Portable ZIP (no install)', file: 'File',
+      download: 'Download', sha: 'SHA-256',
+      installH: 'How to install',
+      step1: 'Download the installer above and run it. It installs for your Windows user only; no admin rights needed.',
+      step2: 'Open EditHere, go to Settings → Team and enter your name and the team key. The server address is filled in already.',
+      step3: 'Capture with Alt + Shift + 2 (or open an image), annotate, then click “Send to team”.',
+      step4: 'Turn on “Send to team automatically” if you want every export to go to the team.',
+      smartscreen: 'This build is not code-signed, so Windows SmartScreen may warn about an unknown publisher: choose “More info” → “Run anyway”. Compare the SHA-256 above if you want to verify the file.',
+      footer: 'EditHere team build · modified version by WilliamTrung · based on EditHere by Inginnng (PolyForm Noncommercial 1.0.0) · for internal team use only',
+      size: (b) => (b / 1048576).toFixed(1) + ' MB'
+    },
+    vi: {
+      title: 'EditHere team · Tải ứng dụng máy tính', navEditor: 'Trình chỉnh sửa web',
+      keyH: 'Cần khóa nhóm', keyP: 'Nhập khóa nhóm do quản trị viên cung cấp (giống khóa trong đường dẫn trình chỉnh sửa).', continue: 'Tiếp tục',
+      badKey: 'Khóa không hợp lệ.', noFiles: 'Chưa có bản máy tính nào được phát hành.', loadFail: 'Không tải được danh sách tệp.',
+      files: (v) => 'Ứng dụng máy tính' + (v ? ' · phiên bản ' + v : ''), installer: 'Bộ cài đặt (khuyên dùng)', portable: 'Bản ZIP di động (không cần cài)', file: 'Tệp',
+      download: 'Tải xuống', sha: 'SHA-256',
+      installH: 'Cách cài đặt',
+      step1: 'Tải bộ cài ở trên rồi chạy. Ứng dụng chỉ cài cho tài khoản Windows của bạn, không cần quyền quản trị.',
+      step2: 'Mở EditHere, vào Cài đặt → Nhóm, nhập tên và khóa nhóm. Địa chỉ máy chủ đã được điền sẵn.',
+      step3: 'Chụp màn hình bằng Alt + Shift + 2 (hoặc mở ảnh), ghi chú, rồi bấm “Gửi cho nhóm”.',
+      step4: 'Bật “Tự động gửi cho nhóm” nếu muốn mọi lần xuất đều gửi cho nhóm.',
+      smartscreen: 'Bản này chưa được ký số nên Windows SmartScreen có thể cảnh báo nhà phát hành không xác định: chọn “Thông tin thêm” → “Vẫn chạy”. Có thể so khớp SHA-256 ở trên để kiểm tra tệp.',
+      footer: 'EditHere bản nhóm · bản chỉnh sửa bởi WilliamTrung · dựa trên EditHere của Inginnng (PolyForm Noncommercial 1.0.0) · chỉ dùng nội bộ trong nhóm',
+      size: (b) => (b / 1048576).toFixed(1).replace('.', ',') + ' MB'
+    }
+  };
+  const $ = (id) => document.getElementById(id);
+  let lang = localStorage.getItem('edithere-team-lang');
+  if (lang !== 'en' && lang !== 'vi') lang = /^vi\b/i.test(navigator.language || '') ? 'vi' : 'en';
+  const fromUrl = new URL(location.href).searchParams.get('key');
+  if (fromUrl) localStorage.setItem('edithere-team-key', fromUrl);
+  let key = localStorage.getItem('edithere-team-key') || '';
+  let data = null;
+  const tr = (k, ...a) => { const v = T[lang][k]; return typeof v === 'function' ? v(...a) : v; };
+
+  function renderStatic() {
+    document.documentElement.lang = lang;
+    document.title = tr('title');
+    document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = tr(el.dataset.t); });
+    $('lang').textContent = lang === 'vi' ? 'VI | EN' : 'EN | VI';
+    $('key').placeholder = lang === 'vi' ? 'Khóa nhóm' : 'Team key';
+  }
+  function renderFiles() {
+    if (!data) return;
+    $('files-card').hidden = false;
+    $('files-title').textContent = tr('files', data.version);
+    const box = $('files');
+    box.replaceChildren();
+    if (!data.items.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = tr('noFiles'); box.append(p); return; }
+    for (const item of data.items) {
+      const row = document.createElement('div'); row.className = 'file';
+      const info = document.createElement('div'); info.className = 'info';
+      const kind = document.createElement('div'); kind.className = 'muted'; kind.textContent = tr(item.kind) + ' · ' + tr('size', item.size);
+      const name = document.createElement('div'); name.className = 'name'; name.textContent = item.name;
+      info.append(name, kind);
+      if (item.sha256) { const sha = document.createElement('code'); sha.textContent = tr('sha') + ': ' + item.sha256; info.append(sha); }
+      const link = document.createElement('a');
+      link.className = item.kind === 'installer' ? 'btn' : 'btn secondary';
+      link.textContent = tr('download');
+      link.href = '/api/releases/' + encodeURIComponent(item.name) + (key ? '?key=' + encodeURIComponent(key) : '');
+      row.append(info, link);
+      box.append(row);
+    }
+  }
+  async function load() {
+    try {
+      const response = await fetch('/api/releases', {headers: key ? {'X-Team-Key': key} : {}, cache: 'no-store', credentials: 'omit'});
+      if (response.status === 401) { $('key-card').hidden = false; $('files-card').hidden = true; $('key-error').textContent = key ? tr('badKey') : ''; return; }
+      if (!response.ok) throw new Error();
+      data = await response.json();
+      $('key-card').hidden = true;
+      renderFiles();
+    } catch {
+      $('files-card').hidden = false;
+      $('files').textContent = tr('loadFail');
+    }
+  }
+  $('key-save').onclick = () => { key = $('key').value.trim(); localStorage.setItem('edithere-team-key', key); load(); };
+  $('lang').onclick = () => { lang = lang === 'vi' ? 'en' : 'vi'; localStorage.setItem('edithere-team-lang', lang); renderStatic(); renderFiles(); };
+  renderStatic();
+  load();
+})();
+</script>
+</body>
+</html>

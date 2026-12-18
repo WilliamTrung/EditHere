@@ -15,6 +15,8 @@ const SERVICE = 'edithere-team';
 const TEAM_HTML = path.join(HERE, '..', 'web', 'EditHere.team.html');
 const INBOX_HTML = path.join(HERE, 'inbox.html');
 const GUIDE_HTML = path.join(HERE, 'guide.html');
+const DOWNLOAD_HTML = path.join(HERE, 'download.html');
+const RELEASE_FILE_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,200}\.(?:exe|zip|txt)$/;
 const INBOX_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'";
 
 function json(res, status, body, head = false) {
@@ -108,9 +110,37 @@ export async function startServer({
     maxBody
   });
 
-  function checkSubmitKey(req) {
+  const releasesDir = path.join(resolveDataDir(dataDir), 'releases');
+
+  // Desktop installers live in the data volume (uploaded by team/publish-release.sh),
+  // never in git. Listing and download need the team key, like submissions.
+  function listReleases() {
+    if (!fs.existsSync(releasesDir)) return {version: null, items: []};
+    const sums = new Map();
+    const sumsFile = path.join(releasesDir, 'SHA256SUMS.txt');
+    if (fs.existsSync(sumsFile)) {
+      for (const line of fs.readFileSync(sumsFile, 'utf8').split(/\r?\n/)) {
+        const match = /^([a-f0-9]{64})\s+\*?(.+)$/i.exec(line.trim());
+        if (match) sums.set(match[2], match[1].toLowerCase());
+      }
+    }
+    const versionFile = path.join(releasesDir, 'version.txt');
+    const version = fs.existsSync(versionFile) ? fs.readFileSync(versionFile, 'utf8').trim().slice(0, 64) : null;
+    const items = fs.readdirSync(releasesDir)
+      .filter((name) => RELEASE_FILE_RE.test(name) && !/\.txt$/i.test(name))
+      .map((name) => {
+        const stat = fs.statSync(path.join(releasesDir, name));
+        return {name, size: stat.size, modified: stat.mtime.toISOString(), sha256: sums.get(name) || null,
+          kind: /setup\.exe$/i.test(name) ? 'installer' : /\.zip$/i.test(name) ? 'portable' : 'file'};
+      })
+      .filter((item) => fs.statSync(path.join(releasesDir, item.name)).isFile())
+      .sort((a, b) => (a.kind === 'installer' ? -1 : 0) - (b.kind === 'installer' ? -1 : 0) || a.name.localeCompare(b.name));
+    return {version, items};
+  }
+
+  function checkSubmitKey(req, url) {
     if (!submitKeyRequired) return;
-    const key = req.headers['x-team-key'];
+    const key = req.headers['x-team-key'] ?? url?.searchParams.get('key');
     if (typeof key !== 'string' || key !== submitKey) {
       const error = new Error('Invalid submit key.');
       error.status = 401;
@@ -139,6 +169,31 @@ export async function startServer({
       }
       if (pathname === '/api/health' && req.method === 'GET') {
         json(res, 200, {service: SERVICE, version: 1});
+        return;
+      }
+      if (pathname === '/api/releases' && req.method === 'GET') {
+        checkSubmitKey(req, url);
+        json(res, 200, listReleases());
+        return;
+      }
+      if (pathname.startsWith('/api/releases/') && (req.method === 'GET' || req.method === 'HEAD')) {
+        checkSubmitKey(req, url);
+        const name = decodeURIComponent(pathname.slice('/api/releases/'.length));
+        const file = path.join(releasesDir, name);
+        if (!RELEASE_FILE_RE.test(name) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+          json(res, 404, {error: 'Release file not found.'});
+          return;
+        }
+        const size = fs.statSync(file).size;
+        res.writeHead(200, {
+          'Content-Type': /\.txt$/i.test(name) ? 'text/plain; charset=utf-8' : 'application/octet-stream',
+          'Content-Length': size,
+          'Content-Disposition': 'attachment; filename="' + name + '"',
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff'
+        });
+        if (req.method === 'HEAD') { res.end(); return; }
+        fs.createReadStream(file).pipe(res);
         return;
       }
       if (pathname === '/api/config' && req.method === 'GET') {
@@ -224,7 +279,7 @@ export async function startServer({
         json(res, 404, {error: 'Not found.'});
         return;
       }
-      const pagePath = pathname === '/inbox' ? inboxHtmlPath : pathname === '/guide' ? GUIDE_HTML : null;
+      const pagePath = pathname === '/inbox' ? inboxHtmlPath : pathname === '/guide' ? GUIDE_HTML : pathname === '/download' ? DOWNLOAD_HTML : null;
       if (pagePath) {
         if (req.method !== 'GET' && req.method !== 'HEAD') {
           res.writeHead(405, {Allow: 'GET, HEAD'});

@@ -206,3 +206,42 @@ test('serves the MCP guide page with the page CSP', async () => {
     server.close();
   }
 });
+
+test('desktop releases: key-protected list, download and path safety', async () => {
+  const dataDir = tempDir();
+  const releases = path.join(dataDir, 'releases');
+  fs.mkdirSync(releases, {recursive: true});
+  const bytes = Buffer.from('MZ fake installer bytes');
+  fs.writeFileSync(path.join(releases, 'EditHere-0.14.23-win-x64-setup.exe'), bytes);
+  fs.writeFileSync(path.join(releases, 'EditHere-0.14.23-win-x64.zip'), Buffer.from('PK'));
+  fs.writeFileSync(path.join(releases, 'version.txt'), '0.14.23-team.1\n');
+  fs.writeFileSync(path.join(releases, 'SHA256SUMS.txt'), 'a'.repeat(64) + '  EditHere-0.14.23-win-x64-setup.exe\n');
+  fs.writeFileSync(path.join(dataDir, 'secret.exe'), 'nope');
+  const {origin} = await boot({dataDir, submitKey: 'team-download-key'});
+
+  assert.equal((await fetch(`${origin}/api/releases`)).status, 401);
+  const list = await fetch(`${origin}/api/releases`, {headers: {'X-Team-Key': 'team-download-key'}});
+  assert.equal(list.status, 200);
+  const body = await list.json();
+  assert.equal(body.version, '0.14.23-team.1');
+  assert.deepEqual(body.items.map((i) => [i.name, i.kind]), [
+    ['EditHere-0.14.23-win-x64-setup.exe', 'installer'],
+    ['EditHere-0.14.23-win-x64.zip', 'portable']
+  ]);
+  assert.equal(body.items[0].sha256, 'a'.repeat(64));
+
+  const denied = await fetch(`${origin}/api/releases/EditHere-0.14.23-win-x64-setup.exe`);
+  assert.equal(denied.status, 401);
+  const download = await fetch(`${origin}/api/releases/EditHere-0.14.23-win-x64-setup.exe?key=team-download-key`);
+  assert.equal(download.status, 200);
+  assert.match(download.headers.get('content-disposition'), /attachment; filename="EditHere-0\.14\.23-win-x64-setup\.exe"/);
+  assert.deepEqual(Buffer.from(await download.arrayBuffer()), bytes);
+
+  for (const evil of ['..%2Fsecret.exe', '%2E%2E%2Fsecret.exe', 'nope.exe', 'x.sh']) {
+    const response = await fetch(`${origin}/api/releases/${evil}?key=team-download-key`);
+    assert.equal(response.status, 404, evil);
+  }
+  const page = await fetch(`${origin}/download`);
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /WilliamTrung/);
+});

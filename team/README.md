@@ -87,3 +87,19 @@ Copy `team/data/` (or your `TEAM_DATA_DIR`) regularly. Everything is plain JSON 
 ## License
 
 EditHere is under **PolyForm Noncommercial 1.0.0**. Team hub use must comply with that license (noncommercial only).
+
+## Desktop app downloads
+
+Teammates download the Windows desktop build from `https://<host>/download` (team key required,
+same as the editor link: `/download?key=<TEAM_SUBMIT_KEY>`). Builds are not stored in git: they
+live in the hub's data volume under `/data/releases`.
+
+Publish a new build (replaces the previous files):
+
+```bash
+SSH_OPTS="-o HostName=100.79.204.29" team/publish-release.sh 0.14.23-team.1 dist/EditHere-*-setup.exe dist/EditHere-*-win-x64.zip
+```
+
+The script writes `SHA256SUMS.txt` and `version.txt` next to the files. Downloads are for internal
+team use only: the build keeps the EditHere name, which the upstream trademark policy does not allow
+for public redistribution.

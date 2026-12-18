@@ -244,6 +244,12 @@
     note.title = t('Modified version of EditHere by Inginnng — not an official release');
     note.style.cssText = 'position:fixed;left:16px;top:58px;z-index:30;font:11px/1.4 system-ui,sans-serif;color:var(--muted, #6b7280);text-decoration:none;opacity:.85';
     document.body.append(note);
+    const download = document.createElement('a');
+    download.id = 'team-download';
+    download.href = '/download';
+    download.textContent = t('Download desktop app');
+    download.style.cssText = 'position:fixed;left:16px;top:76px;z-index:30;font:11px/1.4 system-ui,sans-serif;color:var(--accent, #2f75f0);text-decoration:none';
+    document.body.append(download);
   }
 
   boot().catch(() => {});
