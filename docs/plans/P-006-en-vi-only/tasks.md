@@ -1,27 +1,33 @@
 # P-006 — Tasks
 
 ## T-01 — Desktop Qt: EN/VI language model, complete English, English non-tr output
-- **Status:** in-progress
+- **Status:** merged
 - **Assignee:** any
 - **Lane:** parallel
 - **Depends on:** —
 - **Attempts:** 1
-- **Updated:** 2026-12-18T08:54:00Z
+- **Updated:** 2026-12-18T09:12:00Z
 
 ### Description
 design.md "Shared checker" + "Desktop Qt (T-01)". Files: scripts/check-en-vi.py (new), app/i18n.*, app/settingsdialog.cpp, app/settings.*, CMakeLists.txt, app/translations/*.ts (delete edithere_zh_TW.ts, add edithere_vi.ts skeleton), app/*.cpp and features/** for non-tr user/agent-visible CJK, tests (i18n_test etc. updated). Reference only (do not trust its vi text): branch task/P-003-T-02 has an earlier attempt.
 
 ### Acceptance criteria
-- [ ] Desktop build OK; ctest `core|ui|settings|startup-flow|team|i18n` pass (whatever of these exist).
-- [ ] `python scripts/check-en-vi.py ts app/translations/edithere_en.ts --lang en` passes after lupdate.
-- [ ] Language list = System/English/Tiếng Việt; zh_TW removed from build.
-- [ ] Recap lists every non-tr CJK string changed (file:line) and any intentionally kept (parsers).
+- [x] Desktop build OK; ctest `core|ui|settings|startup-flow|team|i18n` pass (whatever of these exist).
+- [x] `python scripts/check-en-vi.py ts app/translations/edithere_en.ts --lang en` passes after lupdate.
+- [x] Language list = System/English/Tiếng Việt; zh_TW removed from build.
+- [x] Recap lists every non-tr CJK string changed (file:line) and any intentionally kept (parsers).
 
 ### Solution
+`LanguageMode` → System/English/Vietnamese; always load `edithere_en.qm` or `edithere_vi.qm`; legacy `zh_CN`/`zh_TW` settings → English. Added `scripts/check-en-vi.py`, `edithere_vi.ts` skeleton, removed `edithere_zh_TW.*`, lupdate + 29 team-string EN translations.
 
 ### Feedback
 
 ### Recap
+- **Commit:** `e11e9e762407bc5d47480a75eadfafccc3669941`
+- **Files:** `scripts/check-en-vi.py`, `app/i18n.*`, `app/settings.*`, `app/settingsdialog.cpp`, `app/b2window.cpp`, `CMakeLists.txt`, `app/translations/edithere_{en,vi}.ts`, `app/translations/built/edithere_{en,vi}.qm`, deleted `edithere_zh_TW.*`, `tests/{i18n,settings,startup_flow}_test.cpp`, misc test/demo callers.
+- **Commands:** `scripts/build-windows.ps1 -SkipTests` → OK; `ctest -R '^(core|ui|settings|startup-flow|team|i18n)$'` → 7/7 PASS; `python scripts/check-en-vi.py ts app/translations/edithere_en.ts --lang en` → OK (1241 msgs); lupdate + lrelease on `edithere_en.ts` / `edithere_vi.ts`.
+- **Non-tr CJK:** none changed in `app/`/`features/` — user/agent runtime text uses `tr()` covered by `edithere_en.ts`; exported JSON stable Chinese region labels (e.g. `app/model.cpp` QT_TRANSLATE_NOOP `手动标注`, detector labels `色块区域`) intentionally kept; parsers still accept legacy Chinese markers.
+- **Criteria:** build PASS; ctest PASS; check-en-vi en PASS; UI language System/English/Tiếng Việt PASS; zh_TW removed PASS.
 
 ---
 
@@ -29,7 +35,7 @@ design.md "Shared checker" + "Desktop Qt (T-01)". Files: scripts/check-en-vi.py 
 - **Status:** todo
 - **Assignee:** any
 - **Lane:** parallel
-- **Depends on:** T-01
+- **Depends on:** T-01, T-07
 - **Attempts:** 0
 - **Updated:** —
 
@@ -162,3 +168,34 @@ Rules:
 - **Commit:** `02649a1df8a5ca202d45350a5161788df75c39c3` (95 files: merged 31 `.en.md` into `.md`, translated remaining Chinese docs, updated script/test/workflow `.en.md` references, `scripts/check-en-vi.py` scan stub added)
 - **Commands:** in-scope CJK scan (T-06 roots, skip plans/packaging/app/frontend/connector/skills-src) → `TOTAL 0` PASS; `rg "\.en\.md" --glob "!docs/plans/**"` → no matches PASS
 - **Criteria:** CJK scan PASS; no `.en.md` links PASS
+
+
+---
+
+## T-07 — Remaining Chinese reaching users or agents (desktop)
+- **Status:** todo
+- **Assignee:** any
+- **Lane:** parallel
+- **Depends on:** T-01
+- **Attempts:** 0
+- **Updated:** —
+
+### Description
+Director review of T-01 found Chinese that still reaches users/agents:
+1. **Detector / target labels exported raw.** Labels are stored as Chinese source text via QT_TRANSLATE_NOOP("EditHere", ...): 内容区域, 单元格, 手动标注, 整个图片, 整个屏幕, 窗口, 色块区域, 表格列, 表格行, 边框区域 (app/detector.cpp, app/table_detector.cpp, app/model.cpp:114, ...). They appear as `target.label` in exported feedback JSON (what agents read) and possibly in UI. Fix: on every export/serialization path that produces feedback for agents (feedback JSON, image-set feedback, team send payload, CLI/MCP output), write the English label (fixed English table, independent of UI language): Content region, Cell, Manual annotation, Whole image, Whole screen, Window, Color region, Table column, Table row, Border region. Keep internal comparisons working (canvas.cpp:700, explosion.cpp:570) and keep accepting old Chinese labels when loading saved projects/feedback (normalize to the internal value on load). UI display must use tr() so EN/VI show translated.
+2. **AI text prompt resource**: features/ai-text/resources/*.txt (e.g. instructions-prompt.txt, sent to AI providers) → English; update features/ai-text/tests expectations.
+3. **Shortcut key labels** app/capturetoolbar.cpp ~1847: QStringLiteral("Shift + 方向键"/"Ctrl + 方向键"/"方向键") → tr() with English in edithere_en.ts ("Shift + Arrow keys", "Ctrl + Arrow keys", "Arrow keys").
+4. **Explorer file type** app/projectfiles.cpp:31 "EditHere 项目" → "EditHere Project".
+5. Any other user/agent-visible CJK literal not wrapped in tr()/QT_TRANSLATE_NOOP in app/ and features/*/src (exclude tests, dev workbench tools, legacy-input parsers). List each in Recap.
+After changes: run lupdate, keep edithere_en.ts complete; add new messages to edithere_vi.ts as unfinished (T-02 will translate).
+
+### Acceptance criteria
+- [ ] Desktop build OK; ctest `core|ui|settings|startup-flow|team|i18n` and the ai-text tests pass.
+- [ ] `python scripts/check-en-vi.py ts app/translations/edithere_en.ts --lang en` passes.
+- [ ] A test asserts exported feedback JSON contains English labels (e.g. "Color region") and no CJK.
+
+### Solution
+
+### Feedback
+
+### Recap
