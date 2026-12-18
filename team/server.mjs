@@ -3,8 +3,10 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import {EventEmitter} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {TeamStore} from './store.mjs';
+import {createMcpHttpHandler} from './mcp.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PORT = 7340;
@@ -93,7 +95,17 @@ export async function startServer({
   let teamHtml = fs.readFileSync(teamHtmlPath, 'utf8');
   teamHtml = teamHtml.replace("connect-src 'none'", "connect-src 'self'");
   const store = new TeamStore(resolveDataDir(dataDir));
+  const waitBus = new EventEmitter();
   const submitKeyRequired = Boolean(submitKey);
+  const handleMcp = createMcpHttpHandler({
+    adminToken,
+    bearerEqual,
+    readBody,
+    json,
+    store,
+    waitBus,
+    maxBody
+  });
 
   function checkSubmitKey(req) {
     if (!submitKeyRequired) return;
@@ -120,6 +132,10 @@ export async function startServer({
     catch { json(res, 400, {error: 'Invalid request URL.'}); return; }
     const pathname = url.pathname;
     try {
+      if (pathname === '/mcp') {
+        await handleMcp(req, res, actualPort);
+        return;
+      }
       if (pathname === '/api/health' && req.method === 'GET') {
         json(res, 200, {service: SERVICE, version: 1});
         return;
@@ -154,6 +170,7 @@ export async function startServer({
           checkSubmitKey(req);
           const body = await readBody(req, maxBody);
           const result = store.submitFeedback(body);
+          waitBus.emit('submit', result.meta);
           json(res, 201, {id: result.id, status: result.status, summary: result.summary});
           return;
         }
@@ -251,6 +268,7 @@ export async function startServer({
     }
   });
 
+  server.requestTimeout = 65_000;
   await new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(port, host, () => {
@@ -258,7 +276,7 @@ export async function startServer({
       resolve();
     });
   });
-  return {server, port: server.address().port, store};
+  return {server, port: server.address().port, store, waitBus};
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

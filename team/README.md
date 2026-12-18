@@ -24,6 +24,18 @@ Default listen address: `127.0.0.1:7340` (override with `--host`, `--port`, or e
 | `http://<host>:7340/?key=<TEAM_SUBMIT_KEY>` | Same, with submit key stored in the browser |
 | `http://<host>:7340/inbox` | Owner inbox (admin token in the page) |
 
+## MCP (coding agents)
+
+Connect Claude Code or any MCP client over Streamable HTTP (JSON):
+
+```bash
+claude mcp add --transport http edithere-team http://<host>:7340/mcp --header "Authorization: Bearer <TEAM_ADMIN_TOKEN>"
+```
+
+Tools: `list_feedback`, `get_feedback`, `wait_for_feedback`, `set_feedback_status`, `list_drafts`. Auth uses the same `TEAM_ADMIN_TOKEN` as the CLI and inbox.
+
+**Watch recipe:** In Claude Code, run a `/loop` (or similar) with a prompt along these lines: *Call `wait_for_feedback` with the last cursor and `timeoutSeconds` 50; for each new item call `get_feedback`, summarise the annotations for me, and ask before implementing; after I approve, implement and then `set_feedback_status` to `done` with a short note.*
+
 ## CLI
 
 ```bash

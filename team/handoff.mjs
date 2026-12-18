@@ -114,6 +114,10 @@ export function writeHandoff({meta, feedback, annotatedPngs}, outDir) {
       fs.writeFileSync(path.join(outDir, item.name), item.buffer);
     }
   }
+  fs.writeFileSync(path.join(outDir, 'NOTES.md'), buildHandoffNotes(meta, feedback));
+}
+
+export function buildHandoffNotes(meta, feedback) {
   const {sections, groupNotes} = collectNotes(feedback);
   const lines = [];
   if (meta.title) lines.push(`# ${meta.title}`);
@@ -138,5 +142,5 @@ export function writeHandoff({meta, feedback, annotatedPngs}, outDir) {
     lines.push('');
   }
   lines.push('Original screenshots: page-*.png. Annotated previews: annotated-*.png. Coordinates in feedback.json are pixels of the original image; `movement` = requested move/resize.');
-  fs.writeFileSync(path.join(outDir, 'NOTES.md'), lines.join('\n'));
+  return lines.join('\n');
 }

@@ -7,6 +7,10 @@ description: Pull a teammate's EditHere UI feedback by id from the team hub and 
 
 When the owner assigns UI feedback from the team hub:
 
+**If MCP is connected** to `edithere-team` (`team/README.md`), prefer MCP tools: `wait_for_feedback` → `get_feedback` → implement → `set_feedback_status`. Use `list_feedback` / `list_drafts` when browsing.
+
+**Otherwise (CLI):**
+
 1. Pull the handoff folder (from the repo root):
 
 ```bash
