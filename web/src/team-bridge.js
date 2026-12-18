@@ -5,6 +5,7 @@
   const $ = (id) => document.getElementById(id);
   const app = globalThis.EditHereWeb;
   if (!app) return;
+  const t = (key) => globalThis.EditHereTeamI18n?.t(key) ?? key;
 
   const LS_AUTHOR = 'edithere-team-author';
   const LS_KEY = 'edithere-team-key';
@@ -46,13 +47,13 @@
       let data;
       try { data = await response.json(); } catch { data = {}; }
       if (!response.ok) {
-        const error = new Error(data.error || 'Team hub request failed');
+        const error = new Error(data.error || t('Team hub request failed'));
         error.status = response.status;
         throw error;
       }
       return data;
     } catch (error) {
-      if (error.name === 'AbortError') throw new Error('Team hub timed out — your edits are still saved locally.');
+      if (error.name === 'AbortError') throw new Error(t('Team hub timed out — your edits are still saved locally.'));
       throw error;
     } finally {
       clearTimeout(timer);
@@ -79,12 +80,12 @@
         dialog = document.createElement('dialog');
         dialog.id = 'team-identity-dialog';
         dialog.innerHTML = '<form method="dialog" class="card" style="min-width:min(92vw,28rem)">' +
-          '<h2>Send to team</h2>' +
-          '<label>Name <input name="author" required maxlength="80" autocomplete="name"></label>' +
-          '<label>Title <input name="title" maxlength="200"></label>' +
-          '<label>Page URL <input name="pageUrl" maxlength="2000"></label>' +
-          '<menu><button value="cancel" type="submit">Cancel</button>' +
-          '<button value="ok" class="primary" type="submit">Save</button></menu></form>';
+          '<h2>' + t('Send to team') + '</h2>' +
+          '<label>' + t('Name') + ' <input name="author" required maxlength="80" autocomplete="name"></label>' +
+          '<label>' + t('Title') + ' <input name="title" maxlength="200"></label>' +
+          '<label>' + t('Page URL') + ' <input name="pageUrl" maxlength="2000"></label>' +
+          '<menu><button value="cancel" type="submit">' + t('Cancel') + '</button>' +
+          '<button value="ok" class="primary" type="submit">' + t('Save') + '</button></menu></form>';
         document.body.append(dialog);
         dialog.querySelector('form').addEventListener('submit', (event) => {
           if (event.submitter?.value === 'cancel') return;
@@ -150,14 +151,14 @@
       chip.addEventListener('click', () => { ensureIdentityDialog(); });
     }
     const name = authorName();
-    chip.textContent = name ? '👤 ' + name : '👤 name';
-    chip.title = 'Edit your name and submission details';
+    chip.textContent = name ? '👤 ' + name : '👤 ' + t('name');
+    chip.title = t('Edit your name and submission details');
   }
 
   async function sendToTeam(button) {
     if (sending) return;
     if ($('note-dialog')?.open || $('group-note-dialog')?.open) {
-      app.notify('Close the note you are editing before sending.');
+      app.notify(t('Close the note you are editing before sending.'));
       return;
     }
     if (!authorName()) {
@@ -170,7 +171,7 @@
       payload = app.feedbackForDsh();
     } catch (error) {
       if (String(error.message || '').includes('视频') || app.project()?.kind === 'video') {
-        app.notify('Video feedback: use Export instead');
+        app.notify(t('Video feedback: use Export instead'));
         return;
       }
       app.notify(error.message);
@@ -187,7 +188,8 @@
       };
       const result = await apiFetch('/feedback', {method: 'POST', body});
       const count = result.summary?.annotations ?? 0;
-      app.notify('Sent to team as #' + result.id + ' — ' + count + ' notes');
+      const sent = t('Sent to team as #{id} — {count} notes');
+      app.notify(sent.replace('{id}', result.id).replace('{count}', String(count)));
       clientId = randomHex(16);
       lastDraftRevision = -1;
       document.body.dataset.teamDraft = 'sent';
@@ -221,8 +223,8 @@
     button.type = 'button';
     button.id = 'team-send';
     button.className = 'button primary';
-    button.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-send"></use></svg><span>Send to team</span>';
-    button.title = 'Send annotated feedback to the team hub';
+    button.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-send"></use></svg><span>' + t('Send to team') + '</span>';
+    button.title = t('Send annotated feedback to the team hub');
     button.setAttribute('aria-label', button.title);
     exportButton.before(button);
     button.addEventListener('click', () => { sendToTeam(button); });
