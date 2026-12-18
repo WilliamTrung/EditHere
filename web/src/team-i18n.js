@@ -2,6 +2,7 @@
 (() => {
   'use strict';
   const DICT = {
+  "点箭头": {en:"Click arrow", vi:"Bấm mũi tên"},
   " · 滚轮切换": {en:" · scroll to switch", vi:" · cuộn để chuyển"},
   " 个已批注页面将反馈给 AI；其余页面只保留名称索引。": {en:" annotated pages go to AI; other pages keep name index only.", vi:" trang có ghi chú gửi cho AI; các trang khác chỉ giữ chỉ mục tên."},
   " 个组件": {en:" components", vi:" thành phần"},
@@ -541,6 +542,8 @@
 
   const TRANSLATIONS_BRIDGE = {
     'Send to team': {en: 'Send to team', vi: 'Gửi cho nhóm'},
+    'Team build · modified by WilliamTrung': {en: 'Team build · modified by WilliamTrung', vi: 'Bản nhóm · chỉnh sửa bởi WilliamTrung'},
+    'Modified version of EditHere by Inginnng — not an official release': {en: 'Modified version of EditHere by Inginnng — not an official release', vi: 'Bản chỉnh sửa từ EditHere của Inginnng — không phải bản chính thức'},
     'Team hub request failed': {en: 'Team hub request failed', vi: 'Yêu cầu hub nhóm thất bại'},
     'Team hub timed out — your edits are still saved locally.': {
       en: 'Team hub timed out — your edits are still saved locally.',

@@ -4903,6 +4903,7 @@ function dilate(input,w,h,rx,ry) {
 (() => {
   'use strict';
   const DICT = {
+  "点箭头": {en:"Click arrow", vi:"Bấm mũi tên"},
   " · 滚轮切换": {en:" · scroll to switch", vi:" · cuộn để chuyển"},
   " 个已批注页面将反馈给 AI；其余页面只保留名称索引。": {en:" annotated pages go to AI; other pages keep name index only.", vi:" trang có ghi chú gửi cho AI; các trang khác chỉ giữ chỉ mục tên."},
   " 个组件": {en:" components", vi:" thành phần"},
@@ -5442,6 +5443,8 @@ function dilate(input,w,h,rx,ry) {
 
   const TRANSLATIONS_BRIDGE = {
     'Send to team': {en: 'Send to team', vi: 'Gửi cho nhóm'},
+    'Team build · modified by WilliamTrung': {en: 'Team build · modified by WilliamTrung', vi: 'Bản nhóm · chỉnh sửa bởi WilliamTrung'},
+    'Modified version of EditHere by Inginnng — not an official release': {en: 'Modified version of EditHere by Inginnng — not an official release', vi: 'Bản chỉnh sửa từ EditHere của Inginnng — không phải bản chính thức'},
     'Team hub request failed': {en: 'Team hub request failed', vi: 'Yêu cầu hub nhóm thất bại'},
     'Team hub timed out — your edits are still saved locally.': {
       en: 'Team hub timed out — your edits are still saved locally.',
@@ -5856,6 +5859,21 @@ function dilate(input,w,h,rx,ry) {
     exportButton.before(button);
     button.addEventListener('click', () => { sendToTeam(button); });
     mount(button);
+    markModified();
+  }
+
+  // Modified-version notice required by the fork: shown under the brand.
+  function markModified() {
+    if ($('team-modified')) return;
+    const note = document.createElement('a');
+    note.id = 'team-modified';
+    note.href = 'https://github.com/WilliamTrung/EditHere';
+    note.target = '_blank';
+    note.rel = 'noopener noreferrer';
+    note.textContent = t('Team build · modified by WilliamTrung');
+    note.title = t('Modified version of EditHere by Inginnng — not an official release');
+    note.style.cssText = 'position:fixed;left:16px;top:58px;z-index:30;font:11px/1.4 system-ui,sans-serif;color:var(--muted, #6b7280);text-decoration:none;opacity:.85';
+    document.body.append(note);
   }
 
   boot().catch(() => {});

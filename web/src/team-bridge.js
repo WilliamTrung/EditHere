@@ -229,6 +229,21 @@
     exportButton.before(button);
     button.addEventListener('click', () => { sendToTeam(button); });
     mount(button);
+    markModified();
+  }
+
+  // Modified-version notice required by the fork: shown under the brand.
+  function markModified() {
+    if ($('team-modified')) return;
+    const note = document.createElement('a');
+    note.id = 'team-modified';
+    note.href = 'https://github.com/WilliamTrung/EditHere';
+    note.target = '_blank';
+    note.rel = 'noopener noreferrer';
+    note.textContent = t('Team build · modified by WilliamTrung');
+    note.title = t('Modified version of EditHere by Inginnng — not an official release');
+    note.style.cssText = 'position:fixed;left:16px;top:58px;z-index:30;font:11px/1.4 system-ui,sans-serif;color:var(--muted, #6b7280);text-decoration:none;opacity:.85';
+    document.body.append(note);
   }
 
   boot().catch(() => {});
